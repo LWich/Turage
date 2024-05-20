@@ -23,6 +23,8 @@ class UserRepository:
         FROM {0} WHERE id={1})
         '''.format(tablename, id, first_name, last_name, image))
         await self.session.execute(stmt)
+    
+    async def insert_user_items(self, user_id: int):
         stmt = sa.insert(items.users_and_items).values({'user_id': id})
         await self.session.execute(stmt)
 

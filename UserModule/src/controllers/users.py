@@ -61,14 +61,16 @@ async def create_user(user: users.UserRequest,
     Create user if not exists
     """
     user_repo = user_repository.UserRepository(session)
-    resources_repo = resources_repository.ResourcesRepository(session)
-    await user_repo.insert_user(
-        user.id,
-        user.first_name,
-        user.last_name,
-        user.image
-    )
-    await resources_repo.insert_resources(user.id)
-    await session.commit()
-    response = base.BaseResponse(message='OK')
+    if not user_repo.is_exists(user.id):
+        resources_repo = resources_repository.ResourcesRepository(session)
+        await user_repo.insert_user(
+            user.id,
+            user.first_name,
+            user.last_name,
+            user.image
+        )
+        await user_repo.insert_user_items(user.id)
+        await resources_repo.insert_resources(user.id)
+        await session.commit()
+        response = base.BaseResponse(message='OK')
     return response.model_dump()
