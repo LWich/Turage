@@ -8,11 +8,7 @@ from fastapi import ( APIRouter, Depends )
 import lib.vk as vk
 import utils.depends as depends
 import storage.db as db
-import schemas.users as users
-import schemas.base as base
 import repositories.user as user_repository
-import utils.hash
-import utils.exceptions as exceptions
 
 
 router = APIRouter(prefix='/users/account')
@@ -21,7 +17,30 @@ router = APIRouter(prefix='/users/account')
 @router.get('/')
 async def get_account_info(payload: dict[str, Any]=Depends(depends.get_payload),
                            session: AsyncSession=Depends(db.get_session)):
-    ...
+    """
+    Return user info: resources and creditials
+    """
+    user_id = payload['user_id']
+    repo = user_repository.UserRepository(session)
+    user = await repo.select_user_by_id(user_id)
+    return {
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'image': user.image,
+        'energy': user.energy,
+        'poison': user.poison,
+        'makeshift': user.makeshift,
+        'knife': user.knife,
+        'strength': user.strength,
+        'authority': user.authority,
+        'rubles': user.rubles,
+        'sugar': user.sugar,
+        'condensed_milk': user.condensed_milk,
+        'soap': user.soap,
+        'toilet_paper': user.toilet_paper,
+        'tickets': user.tickets,
+        'chips': user.chips
+    }
 
 
 @router.get('/friends')

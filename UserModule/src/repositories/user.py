@@ -69,8 +69,24 @@ class UserRepository:
         '''.format(tablename, user_id))
         rows = await self.session.execute(stmt)
         return rows
+    
+    async def is_exists(self, user_id: int) -> bool:
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT EXISTS (SELECT 1 FROM {0} WHERE id={1})
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
 
     async def select_user_by_id(self, user_id: int):
-        stmt = sa.select(user.User).where(user.User.id == user_id)
-        user = await self.session.scalar(stmt)
-        return user
+        user_tablename = user.User.__tablename__
+        resources_tablename = resources.Resources.__tablename__
+        stmt = sa.text('''
+        SELECT {0}.first_name, {0}.last_name, {0}.image, {1}.energy, 
+        {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
+        {1}.rubles, {1}.sugar, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
+        {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
+        WHERE {0}.id = {2}
+        '''.format(user_tablename, resources_tablename, user_id))
+        rows = await self.session.execute(stmt)  
+        return rows.first()   
