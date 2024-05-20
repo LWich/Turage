@@ -1,6 +1,6 @@
 import sqlalchemy as sa
 
-import storage.db as db 
+import storage.db as db
 
 
 class AuthSession(db.Base):

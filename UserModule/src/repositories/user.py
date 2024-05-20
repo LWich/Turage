@@ -23,7 +23,6 @@ class UserRepository:
         FROM {0} WHERE id={1})
         '''.format(tablename, id, first_name, last_name, image))
         await self.session.execute(stmt)
-        tablename = items.users_and_items.__tablename__
         stmt = sa.insert(items.users_and_items).values({'user_id': id})
         await self.session.execute(stmt)
 
@@ -64,10 +63,10 @@ class UserRepository:
     async def select_resources(self, user_id: int):
         tablename = items.users_and_items.__tablename__
         stmt = sa.text('''
-        SELECT item_type
+        SELECT *
         FROM {0}
         WHERE user_id={1}
-        ''').format(tablename, user_id)
+        '''.format(tablename, user_id))
         rows = await self.session.execute(stmt)
         return rows
 

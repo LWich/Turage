@@ -3,13 +3,19 @@ from functools import lru_cache
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.ext.asyncio.session import async_sessionmaker
+from sqlalchemy import create_engine
 
 import config
 
+def get_async_engine():
+    return create_async_engine(config.get_async_postgres_url())
+
+def get_engine():
+    return create_engine(config.get_postgres_url())
 
 @lru_cache
 def get_session_maker() -> async_sessionmaker:
-    engine = create_async_engine(config.get_postgres_url())
+    engine = get_async_engine
     return async_sessionmaker(engine)
 
 

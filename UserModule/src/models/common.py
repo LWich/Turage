@@ -5,7 +5,7 @@ import storage.db as db
 
 class Common(db.Base):
     __tablename__ = 'commons'
-    id = sa.Column('id', sa.Integer, primary_key=True)
+    id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
     price = sa.Column('price', sa.Integer, default=0)
     energy = sa.Column('energy', sa.Integer, default=0)
     poison = sa.Column('poison', sa.Integer, default=0)

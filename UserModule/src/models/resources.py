@@ -6,7 +6,7 @@ import models.user as user
 
 class Resources(db.Base):
     __tablename__ = 'resources'
-    id = sa.Column('id', sa.Integer, primary_key=True)
+    id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
     user_id = sa.Column('user_id', sa.ForeignKey(user.User.id))
     energy = sa.Column('energy', sa.Integer, default=0)
     poison = sa.Column('poison', sa.Integer, default=0)

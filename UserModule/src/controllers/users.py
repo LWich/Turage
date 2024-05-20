@@ -35,7 +35,7 @@ async def get_users(user_id: int,
     """ 
     Return user's inventory
     """
-    repo = repository.SQLAlchemyRepository(session)
+    repo = user_repository.UserRepository(session)
     items = await repo.select_resources(user_id)
     resources = [{
             'id': item.user_id,

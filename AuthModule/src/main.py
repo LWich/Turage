@@ -5,10 +5,17 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import os
 import config
+from storage.db import get_engine
+from models import auth as auth_model
 import controllers.auth as auth
 
 if not os.path.exists("logs"):
     os.mkdir("logs")
+
+def create_tables():
+    engine = get_engine()
+    auth_model.AuthSession.metadata.create_all(engine)
+    engine.dispose()
 
 
 logging.basicConfig(
@@ -20,7 +27,7 @@ logging.basicConfig(
     ]
 )
 
-
+create_tables()
 app = FastAPI(debug=config.DEBUG)
 
 origins = ('*', )

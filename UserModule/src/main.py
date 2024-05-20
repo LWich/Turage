@@ -19,6 +19,7 @@ def create_tables():
     resources.Resources.metadata.create_all(engine)
     common.Common.metadata.create_all(engine)
     commons_user.CommonsUser.metadata.create_all(engine)
+    engine.dispose()
 
 
 if not os.path.exists("logs"):

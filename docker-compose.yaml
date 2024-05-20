@@ -23,6 +23,7 @@ services:
     image: postgres
     container_name: postgres_container
     restart: always
+    user: postgres
     environment:
       POSTGRES_USER_FILE: /run/secrets/db_user
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password

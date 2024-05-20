@@ -5,7 +5,7 @@ import storage.db as db
 
 class User(db.Base):
     __tablename__ = 'users'
-    id = sa.Column('id', sa.Integer, primary_key=True)
+    id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
     first_name = sa.Column('first_name', sa.String, nullable=False)
     last_name = sa.Column('last_name', sa.String, nullable=False)
     image = sa.Column('image', sa.String, nullable=False)
