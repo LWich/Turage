@@ -1,0 +1,19 @@
+from pydantic import BaseModel
+
+
+class UserRequest(BaseModel):
+    id: int 
+    first_name: str 
+    last_name: str 
+    image: str
+
+
+class RecourcesRequest(BaseModel):
+    authority: int = 0
+    rubles: int = 0
+    sugar: int = 0
+    condensed_milk: int = 0
+    soap: int = 0
+    toilet_paper: int = 0
+    tickets: int = 0
+    

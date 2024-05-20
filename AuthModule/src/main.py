@@ -1,0 +1,41 @@
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+import os
+import config
+import controllers.auth as auth
+
+if not os.path.exists("logs"):
+    os.mkdir("logs")
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] (%(funcName)s) %(message)s",
+    handlers=[
+        logging.FileHandler("logs/logs.log", encoding="utf-8"),
+        logging.StreamHandler()
+    ]
+)
+
+
+app = FastAPI(debug=config.DEBUG)
+
+origins = ('*', )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+app.include_router(auth.router)
+
+
+if __name__ == '__main__':
+    uvicorn.run(app, host=config.HOST, port=config.PORT)

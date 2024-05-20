@@ -1,0 +1,77 @@
+from typing import List, Dict
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+import models.user as user
+import models.users_and_items as items
+import models.resources as resources
+
+class UserRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def insert_user(self,
+                          id: int, 
+                          first_name: str, 
+                          last_name: str,
+                          image: str) -> None:
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        INSERT INTO {0} (id, first_name, last_name, image) 
+        SELECT {1}, \'{2}\', \'{3}\', \'{4}\' WHERE NOT EXISTS (SELECT 1 
+        FROM {0} WHERE id={1})
+        '''.format(tablename, id, first_name, last_name, image))
+        await self.session.execute(stmt)
+        tablename = items.users_and_items.__tablename__
+        stmt = sa.insert(items.users_and_items).values({'user_id': id})
+        await self.session.execute(stmt)
+
+    async def select_rating(self, limit: int):
+        user_tablename = user.User.__tablename__
+        resources_tablename = resources.Resources.__tablename__
+        stmt = sa.text('''
+        SELECT {0}.id, {0}.image, {1}.authority 
+        FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
+        ORDER BY {1}.authority DESC 
+        LIMIT {2}
+        '''.format(user_tablename, resources_tablename, limit))
+        rows = await self.session.execute(stmt)
+        return rows
+
+    async def select_friends_rating(self, limit: int, ids: List[int]):
+        users_tablename = user.User.__tablename__
+        resources_tablename = resources.Resources.__tablename__
+        stmt = sa.text('''
+        SELECT {0}.id, {0}.image, {1}.authority FROM {0} 
+        JOIN {1} ON {1}.user_id IN ({2})
+        WHERE {0}.id IN ({2}) LIMIT {3} 
+        '''.format(users_tablename, resources_tablename,
+                   ', '.join(str(id) for id in ids), limit))
+        rows = await self.session.execute(stmt)
+        return rows 
+    
+    async def update_resourses(self, user_id: int, resourses: Dict[str, int]):
+        tablename = user.User.__tablename__
+        whereclause = ','.join(f'{resourse}={resourse}+{value}' for resourse, value in resourses.items())
+        stmt = sa.text('''
+        UPDATE {0}
+        SET {1}
+        WHERE id={2}
+        '''.format(tablename, whereclause, user_id))
+        await self.session.execute(stmt)
+    
+    async def select_resources(self, user_id: int):
+        tablename = items.users_and_items.__tablename__
+        stmt = sa.text('''
+        SELECT item_type
+        FROM {0}
+        WHERE user_id={1}
+        ''').format(tablename, user_id)
+        rows = await self.session.execute(stmt)
+        return rows
+
+    async def select_user_by_id(self, user_id: int):
+        stmt = sa.select(user.User).where(user.User.id == user_id)
+        user = await self.session.scalar(stmt)
+        return user

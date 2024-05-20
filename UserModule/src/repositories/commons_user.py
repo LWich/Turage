@@ -1,0 +1,58 @@
+from datetime import ( datetime, timedelta )
+from typing import List
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+import models.commons_user as commons_user
+
+
+class CommonsUserRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def delete_common(self, id: int, user_id: int): 
+        stmt = sa.delete(commons_user.CommonsUser) \
+            .where(commons_user.CommonsUser.user_id == user_id, 
+                   commons_user.CommonsUser.common_id == id)
+        await self.session.execute(stmt)
+
+    async def get_users_commons(self, user_id: int) -> List[commons_user.CommonsUser]:
+        stmt = sa.select(commons_user.CommonsUser) \
+            .where(commons_user.CommonsUser.user_id == user_id)
+        scalars = await self.session.scalars(stmt)
+        return scalars.all()
+
+    async def has_common(self, user_id: int, common_id: int) -> bool:
+        tablename = commons_user.CommonsUser.__tablename__
+        stmt = sa.text('''
+        SELECT EXISTS (SELECT 1 FROM {0} WHERE user_id={1} AND common_id={2})
+        '''.format(tablename, user_id, common_id))
+        row = await self.session.execute(stmt)
+        return row.first()[0]
+
+    async def insert_common(self, user_id: int, common_id: int) -> None:
+        tablename = commons_user.CommonsUser.__tablename__
+        today = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
+        stmt = sa.text('''
+        INSERT INTO {0} (user_id, common_id, deadline) 
+        SELECT {1}, {2}, \'{3}\' WHERE NOT EXISTS (SELECT 1 
+        FROM {0} WHERE user_id={1} AND common_id={2})
+        '''.format(tablename, user_id, common_id, today))
+        await self.session.execute(stmt)
+    
+    async def update_take_common(self, user_id: int, common_id: int) -> None:
+        tablename = commons_user.CommonsUser.__tablename__
+        today = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
+        stmt = sa.text('''
+        UPDATE {0} SET take_date=\'{1}\'
+        WHERE user_id={2} AND common_id={3}
+        '''.format(tablename, today, user_id, common_id))
+        await self.session.execute(stmt)
+    
+    async def select_take(self, user_id: int, common_id: int):
+        stmt = sa.select(commons_user.CommonsUser.take_date) \
+            .where(commons_user.CommonsUser.user_id == user_id, commons_user.CommonsUser.common_id == common_id)
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
+    
