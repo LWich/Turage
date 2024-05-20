@@ -36,7 +36,7 @@ logging.basicConfig(
 )
 
 create_tables()
-app = FastAPI(debug=config.DEBUG)
+app = FastAPI(debug=config.DEBUG, openapi_url="/users/openapi.json")
 
 
 app.include_router(account.router)
