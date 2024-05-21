@@ -61,7 +61,7 @@ async def create_user(user: users.UserRequest,
     Create user if not exists
     """
     user_repo = user_repository.UserRepository(session)
-    if not user_repo.is_exists(user.id):
+    if not await user_repo.is_exists(user.id):
         resources_repo = resources_repository.ResourcesRepository(session)
         await user_repo.insert_user(
             user.id,
