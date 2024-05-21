@@ -9,12 +9,8 @@ if DEBUG:
     load_dotenv(dotenv_path='./.env.dev')
 
 PORT = 8000
-if DEBUG:
-    PORT = 8001
 
 HOST = '0.0.0.0'
-if DEBUG:
-    HOST = 'localhost'
 
 TOKEN_EXPIRE_IN = timedelta(hours=1)
 REFRESH_TOKEN_EXPIRE_IN = timedelta(days=30)

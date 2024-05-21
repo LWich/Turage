@@ -9,6 +9,11 @@ import lib.vk as vk
 import utils.depends as depends
 import storage.db as db
 import repositories.user as user_repository
+import repositories.resources as resources_repository
+import utils.hash
+import utils.exceptions as exceptions
+import schemas.users as users_schemas
+import schemas.base as base
 
 
 router = APIRouter(prefix='/account')
@@ -68,20 +73,20 @@ async def get_friends(limit: int=100,
     }
 
 
-# @router.post('/recources', response_model=base.BaseResponse)
-# async def add_recources(hash: str,
-#                         recources: users.RecourcesRequest,
-#                         payload: dict[str, Any]=Depends(depends.get_payload),
-#                         session: AsyncSession=Depends(db.get_session)):
-#     """
-#     Add resources to user
-#     """
-#     data = recources.model_dump()
-#     if not utils.hash.compare_hash(hash, data.values()):
-#         raise exceptions.IncorrectHash
+@router.put('/resources', response_model=base.BaseResponse)
+async def add_recources(hash: str,
+                        recources: users_schemas.RecourcesRequest,
+                        payload: dict[str, Any]=Depends(depends.get_payload),
+                        session: AsyncSession=Depends(db.get_session)):
+    """
+    Add resources to user
+    """
+    data = recources.model_dump()
+    if not utils.hash.compare_hash(hash, data.values()):
+        raise exceptions.IncorrectHash
     
-#     repo = repository.SQLAlchemyRepository(session)
-#     await repo.update_recources(payload['user_id'], data)
-#     await session.commit()
-#     response = base.BaseResponse(message='OK')
-#     return response.model_dump()
+    repo = resources_repository.ResourcesRepository(session)
+    await repo.update_recources(payload['user_id'], data)
+    await session.commit()
+    response = base.BaseResponse(message='OK')
+    return response.model_dump()
