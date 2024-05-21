@@ -73,7 +73,7 @@ async def get_friends(limit: int=100,
     }
 
 
-@router.post('/recources', response_model=base.BaseResponse)
+@router.put('/resources', response_model=base.BaseResponse)
 async def add_recources(hash: str,
                         recources: users_schemas.RecourcesRequest,
                         payload: dict[str, Any]=Depends(depends.get_payload),

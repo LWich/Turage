@@ -8,8 +8,6 @@ if DEBUG:
     load_dotenv(dotenv_path='./.env.dev')
 
 HOST = '0.0.0.0'
-if DEBUG:
-    HOST = 'localhost'
 
 VK_API_ENDPOINT = 'https://api.vk.com'
 

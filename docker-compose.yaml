@@ -9,14 +9,6 @@ networks:
 configs:
   nginx:
     file: ./nginx/default.conf
-  
-secrets:
-  db_user:
-    environment: "DB_USER"
-  db_name:
-    environment: "DB_NAME"
-  db_password:
-    environment: "DB_PASSWORD"
 
 services:
   database:
@@ -25,9 +17,9 @@ services:
     restart: always
     user: postgres
     environment:
-      POSTGRES_USER_FILE: /run/secrets/db_user
-      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-      POSTGRES_DB_FILE: /run/secrets/db_name
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready", '-U', "postgres", "-d", "postgres"]
       interval: 30s
@@ -36,10 +28,6 @@ services:
       start_period: 80s
     networks:
       - common
-    secrets:
-      - db_password
-      - db_user
-      - db_name
     volumes:
       - db:/var/lib/postgresql/data
   
@@ -53,7 +41,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY: ${SECRET_KEY}
       CLIENT_SECRET: ${CLIENT_SECRET}
-      CLIENT_ID: 51858818
+      CLIENT_ID: 51926277
+      DEBUG: 1
     build: 
       context: .
       dockerfile: AuthModule/Dockerfile
