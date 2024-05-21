@@ -11,7 +11,7 @@ import storage.db as db
 import repositories.user as user_repository
 
 
-router = APIRouter(prefix='/users/account')
+router = APIRouter(prefix='/account')
 
 
 @router.get('/')

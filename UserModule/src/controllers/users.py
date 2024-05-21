@@ -72,5 +72,5 @@ async def create_user(user: users.UserRequest,
         await user_repo.insert_user_items(user.id)
         await resources_repo.insert_resources(user.id)
         await session.commit()
-        response = base.BaseResponse(message='OK')
+    response = base.BaseResponse(message='OK')
     return response.model_dump()
