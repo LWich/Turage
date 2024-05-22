@@ -48,7 +48,7 @@ class UserRepository:
         '''.format(users_tablename, resources_tablename,
                    ', '.join(str(id) for id in ids), limit))
         rows = await self.session.execute(stmt)
-        return rows 
+        return rows
     
     async def update_resourses(self, user_id: int, resourses: Dict[str, int]):
         tablename = user.User.__tablename__

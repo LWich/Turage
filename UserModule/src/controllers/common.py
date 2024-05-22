@@ -107,7 +107,7 @@ async def buy_common(id: int,
                      payload: dict[str, Any]=Depends(depends.get_payload),
                      session: AsyncSession=Depends(db.get_session)):
     """
-    But common
+    Buy common
     """
     user_id = payload['user_id']
     body = base.BaseResponse(message='')

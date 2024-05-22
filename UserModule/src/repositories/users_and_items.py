@@ -1,0 +1,26 @@
+from datetime import ( datetime, timedelta )
+from typing import List
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+import models.users_and_items as users_and_items
+
+
+class UsersItemsRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+    
+    async def get_inventory(self, id):
+        tablename = users_and_items.users_and_items.__tablename__
+        stmt = sa.text('''
+        SELECT * FROM {0} JOIN items ON items.id={0}.item_id WHERE user_id={1}'''.format(tablename, id))
+        res = await self.session.execute(stmt)
+        return res
+
+    async def add_item(self, user_id, item_id, active=False):
+        tablename = users_and_items.users_and_items.__tablename__
+        stmt = sa.text('''
+        INSERT INTO {0} (user_id, item_id, active)
+        VALUES ({1}, {2}, {3})'''.format(tablename, user_id, item_id, active))
+        await self.session.execute(stmt)

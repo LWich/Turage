@@ -25,6 +25,13 @@ class ResourcesRepository:
         rows = await self.session.execute(stmt)
         return rows.first()
     
+    async def has_enough_resources(self, user_id: int, **resources):
+        res = await self.select_resources_by_user_id(user_id, keys := resources.keys())
+        for users_val, required in zip(res, keys):
+            if users_val < resources[required]:
+                return False
+        return True
+    
     async def update_recources(self, user_id: int, resources: Dict[str, int]):
         tablename = resources_model.Resources.__tablename__
         whereclause = ','.join(f'{resource}={resource}{'+' + str(value) if value >= 0 else value}' for resource, value in resources.items())

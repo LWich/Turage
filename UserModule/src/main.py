@@ -7,19 +7,7 @@ import config
 import controllers.account as account
 import controllers.users as users
 import controllers.common as routing_common
-from models import user, users_and_items, resources, common, commons_user
-from storage.db import get_engine
 import os
-
-
-def create_tables():
-    engine = get_engine()
-    user.User.metadata.create_all(engine)
-    users_and_items.users_and_items.metadata.create_all(engine)
-    resources.Resources.metadata.create_all(engine)
-    common.Common.metadata.create_all(engine)
-    commons_user.CommonsUser.metadata.create_all(engine)
-    engine.dispose()
 
 
 if not os.path.exists("logs"):
@@ -35,7 +23,6 @@ logging.basicConfig(
     ]
 )
 
-create_tables()
 app = FastAPI(debug=config.DEBUG, openapi_url="/users/openapi.json")
 
 
