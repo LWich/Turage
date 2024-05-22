@@ -4,6 +4,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 import models.resources as resources_model
+import logging
 
 
 class ResourcesRepository:
@@ -25,10 +26,14 @@ class ResourcesRepository:
         rows = await self.session.execute(stmt)
         return rows.first()
     
-    async def has_enough_resources(self, user_id: int, **resources):
-        res = await self.select_resources_by_user_id(user_id, keys := resources.keys())
-        for users_val, required in zip(res, keys):
-            if users_val < resources[required]:
+    async def has_enough_resources(self, user_id: int, resources):
+        tablename = resources_model.Resources.__tablename__
+        keys = list(resources.keys())
+        stmt = sa.text('''SELECT ({2}) FROM {0} WHERE user_id={1}'''.format(tablename, user_id, ",".join(keys)))
+        res = await self.session.execute(stmt)
+        res = res.first()
+        for i, key in enumerate(keys):
+            if res[i] < resources[key]:
                 return False
         return True
     

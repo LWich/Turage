@@ -16,11 +16,11 @@ class ItemsRepository:
         stmt = sa.text('''
         SELECT {2} FROM {0} WHERE name={1}'''.format(tablename, name, parameter))
         rows = await self.session.execute(stmt)
-        return rows.first().cost
+        return rows.first()[0]
     
     async def get_by_id(self, id, parameter: str):
         tablename = items.Items.__tablename__
         stmt = sa.text('''
         SELECT {2} FROM {0} WHERE id={1}'''.format(tablename, id, parameter))
         rows = await self.session.execute(stmt)
-        return rows.first().cost
+        return rows.first()[0]

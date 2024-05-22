@@ -13,6 +13,17 @@ import repositories.items as items_repository
 import repositories.users_and_items as users_items_repository
 import repositories.resources as resources_repository
 import utils.depends as depends
+import logging
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] (%(funcName)s) %(message)s",
+    handlers=[
+        logging.FileHandler("logs/logs.log", encoding="utf-8"),
+        logging.StreamHandler()
+    ]
+)
 
 
 router = APIRouter(prefix='/users')
@@ -66,11 +77,13 @@ async def buy_item(item_name: str,
     users_and_items_repo = users_items_repository.UsersItemsRepository(session)
     cost = json.loads(await items_repo.get_by_name(item_name, "cost"))
     if not await src_repo.has_enough_resources(user_id, cost):
+        logging.info("Not enough")
         return
     cost = {key: -value for key, value in cost.items()}
     await user_repo.update_resourses(user_id, cost)
     item_id = await items_repo.get_by_name(item_name, "id")
     await users_and_items_repo.add_item(user_id, item_id)
+    await session.commit()
 
 
 @router.post('/', status_code=status.HTTP_201_CREATED, response_model=base.BaseResponse)
