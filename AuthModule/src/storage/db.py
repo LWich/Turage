@@ -15,7 +15,7 @@ def get_engine():
 
 @lru_cache
 def get_session_maker() -> async_sessionmaker:
-    engine = get_async_engine
+    engine = get_async_engine()
     return async_sessionmaker(engine)
 
 

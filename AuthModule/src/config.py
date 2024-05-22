@@ -9,17 +9,13 @@ if DEBUG:
     load_dotenv(dotenv_path='./.env.dev')
 
 PORT = 8000
-if DEBUG:
-    PORT = 8001
 
 HOST = '0.0.0.0'
-if DEBUG:
-    HOST = 'localhost'
 
 TOKEN_EXPIRE_IN = timedelta(hours=1)
 REFRESH_TOKEN_EXPIRE_IN = timedelta(days=30)
 
-USER_SERVICE = 'http://localhost:8000/users'
+USER_SERVICE = 'http://users:8000/users'
 
 VK_OAUTH_ENDPOINT = 'https://oauth.vk.com'
 VK_API_ENDPOINT = 'https://api.vk.com'
@@ -32,7 +28,7 @@ CLIENT_SECRET = os.getenv('CLIENT_SECRET')
 if DEBUG:
     REDIRECT_URL = 'https://oauth.vk.com/blank.html'
 else:
-    REDIRECT_URL = 'https://prison-day.ru/callback'
+    REDIRECT_URL = 'https://prisons-day.ru/auth/callback'
 
 SCOPE = 65538
 

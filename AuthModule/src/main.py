@@ -1,13 +1,15 @@
+import os
 import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-import os
+
 import config
 from storage.db import get_engine
 from models import auth as auth_model
 import controllers.auth as auth
+
 
 if not os.path.exists("logs"):
     os.mkdir("logs")

@@ -9,6 +9,7 @@ class Common(db.Base):
     price = sa.Column('price', sa.Integer, default=0)
     energy = sa.Column('energy', sa.Integer, default=0)
     poison = sa.Column('poison', sa.Integer, default=0)
+    cigarettes = sa.Column('cigarettes', sa.Integer, default=0)
     makeshift = sa.Column('makeshift', sa.Integer, default=0)
     knife = sa.Column('knife', sa.Integer, default=0)
     strength = sa.Column('strength', sa.Integer, default=0)

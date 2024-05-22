@@ -19,7 +19,6 @@ class SQLAlchemyRepository:
 
     async def get_refresh_token_by_user_id(self,
                                            user_id: int) -> str:
-        print(user_id)
         stmt = sa.select(auth.AuthSession.refresh_token, auth.AuthSession.expires_in).where(
             auth.AuthSession.user_id == user_id
         )

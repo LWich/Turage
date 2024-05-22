@@ -12,8 +12,12 @@ class RecourcesRequest(BaseModel):
     authority: int = 0
     rubles: int = 0
     sugar: int = 0
+    poison: int = 0
+    makeshift: int = 0
+    cigarettes: int = 0
+    knife: int = 0
+    energy: int = 0
     condensed_milk: int = 0
     soap: int = 0
     toilet_paper: int = 0
-    tickets: int = 0
     
