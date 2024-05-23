@@ -45,13 +45,14 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
             days = (datetime.combine(user_commons[common.id], datetime.now().time()) 
                     - datetime.today()).days
             take_date = await commons_user_repo.select_take(user_id, common.id)
-            take_days = (datetime.today() - datetime \
-                         .combine(take_date, datetime.now().time())).days
+            if take_date:
+                take_days = (datetime.today() - datetime \
+                            .combine(take_date, datetime.now().time())).days
+                if take_days > 0:
+                    is_taked = True
             if days < 0:
                 days = -1
                 await user_commons_repo.delete_common(common.id, user_id)
-            if take_days > 0:
-                is_taked = True
         
         response[common.id] = {
             'days': days,
