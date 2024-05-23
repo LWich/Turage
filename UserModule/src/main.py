@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 import config
 import controllers.account as account
 import controllers.users as users
-import controllers.common as routing_common
+import controllers.common as common
+import controllers.boss as boss
 import os
 
 
@@ -41,7 +42,8 @@ app.add_middleware(
 
 app.include_router(account.router)
 app.include_router(users.router)
-app.include_router(routing_common.router)
+app.include_router(common.router)
+app.include_router(boss.router)
 
 
 if __name__ == '__main__':

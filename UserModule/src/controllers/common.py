@@ -41,7 +41,7 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
     for common in commons:
         days = -1
         is_taked = False
-        if common.id in user_commons.keys():
+        if common.id not in user_commons.keys():
             days = (datetime.combine(user_commons[common.id], datetime.now().time()) 
                     - datetime.today()).days
             take_date = await commons_user_repo.select_take(user_id, common.id)
@@ -92,7 +92,7 @@ async def take_common(id: int,
     take_date = await commons_user_repo.select_take(user_id, id)
     if take_date:
         delta = (datetime.today() - datetime.combine(take_date, datetime.now().time())).days
-        if delta < 1:
+        if delta < 0:
             body.message = 'you can not take common'
             return JSONResponse(body.model_dump(), 
                                 status_code=status.HTTP_302_FOUND)
@@ -101,6 +101,7 @@ async def take_common(id: int,
         'energy': common.energy,
         'poison': common.poison,
         'makeshift': common.makeshift,
+        'cigarettes': common.cigarettes,
         'knife': common.knife,
         'strength': common.strength,
         'rubles': common.rubles,
