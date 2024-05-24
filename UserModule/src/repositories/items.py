@@ -1,9 +1,5 @@
-from datetime import ( datetime, timedelta )
-from typing import List
-
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
-import models.users_and_items as users_and_items
 import models.items as items
 
 

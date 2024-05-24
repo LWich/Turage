@@ -4,11 +4,12 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from fastapi import ( APIRouter, Depends, status )
-from fastapi.responses import ( JSONResponse, RedirectResponse )
+from fastapi.responses import JSONResponse
 
 import utils.depends as depends
 import storage.db as db
 import schemas.base as base
+import schemas.common as common_schema
 import repositories.commons_user as commons_user_repository
 import repositories.common as common_repository
 import repositories.resources as resources_repository
@@ -30,6 +31,7 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
     user_commons_repo = commons_user_repository \
         .CommonsUserRepository(session)
     common_repo = common_repository.CommonRepository(session)
+    commons_user_repo = commons_user_repository.CommonsUserRepository(session)
     commons = await common_repo.select_commons()
     user_commons = await user_commons_repo \
         .get_users_commons(user_id)
@@ -38,12 +40,20 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
     response = {}
     for common in commons:
         days = -1
+        is_taked = False
         if common.id in user_commons.keys():
             days = (datetime.combine(user_commons[common.id], datetime.now().time()) 
                     - datetime.today()).days
+            take_date = await commons_user_repo.select_take(user_id, common.id)
+            if take_date:
+                take_days = (datetime.today() - datetime \
+                            .combine(take_date, datetime.now().time())).days
+                if take_days <= -1:
+                    is_taked = True
             if days < 0:
                 days = -1
                 await user_commons_repo.delete_common(common.id, user_id)
+        
         response[common.id] = {
             'days': days,
             'price': common.price,
@@ -56,13 +66,14 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
             'rubles': common.rubles,
             'condensed_milk': common.condensed_milk,
             'toilet_paper': common.toilet_paper,
-            'chips': common.chips
+            'chips': common.chips,
+            'is_taked': is_taked
         }
     await session.commit()
     return response
 
 
-@router.put('/{id}')
+@router.post('/{id}/take', response_model=common_schema.TakeCommonResponse)
 async def take_common(id: int,
                       payload: dict[str, Any]=Depends(depends.get_payload),
                       session: AsyncSession=Depends(db.get_session)):
@@ -81,7 +92,7 @@ async def take_common(id: int,
     take_date = await commons_user_repo.select_take(user_id, id)
     if take_date:
         delta = (datetime.today() - datetime.combine(take_date, datetime.now().time())).days
-        if delta < 1:
+        if delta < 0:
             body.message = 'you can not take common'
             return JSONResponse(body.model_dump(), 
                                 status_code=status.HTTP_302_FOUND)
@@ -90,6 +101,7 @@ async def take_common(id: int,
         'energy': common.energy,
         'poison': common.poison,
         'makeshift': common.makeshift,
+        'cigarettes': common.cigarettes,
         'knife': common.knife,
         'strength': common.strength,
         'rubles': common.rubles,
@@ -99,11 +111,10 @@ async def take_common(id: int,
     })
     await commons_user_repo.update_take_common(user_id, id)
     await session.commit()
-    body.message = 'OK'
-    return JSONResponse(body.model_dump())
+    return common_schema.TakeCommonResponse(days=30).model_dump()
 
 
-@router.post('/{id}')
+@router.post('/{id}', response_model=common_schema.BuyCommonResponse)
 async def buy_common(id: int,
                      payload: dict[str, Any]=Depends(depends.get_payload),
                      session: AsyncSession=Depends(db.get_session)):
@@ -121,11 +132,15 @@ async def buy_common(id: int,
                             status_code=status.HTTP_302_FOUND)
     price = await common_repo.select_common_price(id)
     soap = await resources_repo.select_resources_by_user_id(user_id, resources.Resources.soap)
-    if price > soap[0]:
+    if price > soap:
         body.message = 'not enough soap'
-        return  JSONResponse(body.model_dump(),
-                             status_code=status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(body.model_dump(),
+                            status_code=status.HTTP_400_BAD_REQUEST)
     await resources_repo.update_recources(user_id, {'soap': -price})
     await commons_user_repo.insert_common(user_id, id)
     await session.commit()
-    return RedirectResponse(url=f'/common/{id}/take')
+    return JSONResponse(common_schema.BuyCommonResponse(
+                            soap=soap-price,
+                            days=30,
+                        ).model_dump(),
+                        status_code=status.HTTP_201_CREATED)

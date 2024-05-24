@@ -7,7 +7,7 @@ from yoyo import step
 __depends__ = {'20240519_02_GnZ8u-create-table-users-resources-and-commons-user'}
 
 UPGRADE = """
-CREATE TABLE items (
+CREATE TABLE IF NOT EXISTS items (
     id SERIAL PRIMARY KEY,
     type VARCHAR NOT NULL,
     name VARCHAR NOT NULL UNIQUE,
@@ -18,7 +18,7 @@ CREATE TABLE items (
     time INTEGER DEFAULT 0
 );
 
-CREATE TABLE users_and_items (
+CREATE TABLE IF NOT EXISTS users_and_items (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     item_id INTEGER REFERENCES items(id) ON DELETE CASCADE,

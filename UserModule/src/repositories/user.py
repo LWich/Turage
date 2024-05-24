@@ -6,17 +6,7 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 import models.user as user
 import models.users_and_items as items
 import models.resources as resources
-import logging
 
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] (%(funcName)s) %(message)s",
-    handlers=[
-        logging.FileHandler("logs/logs.log", encoding="utf-8"),
-        logging.StreamHandler()
-    ]
-)
 
 class UserRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -71,7 +61,6 @@ class UserRepository:
         SET {1}
         WHERE user_id={2}
         '''.format(tablename, whereclause, user_id))
-        logging.info(stmt.text)
         await self.session.execute(stmt)
     
     async def select_resources(self, user_id: int):

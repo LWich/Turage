@@ -33,17 +33,17 @@ class CommonsUserRepository:
 
     async def insert_common(self, user_id: int, common_id: int) -> None:
         tablename = commons_user.CommonsUser.__tablename__
-        today = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
+        deadline = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
         stmt = sa.text('''
         INSERT INTO {0} (user_id, common_id, deadline) 
         SELECT {1}, {2}, \'{3}\' WHERE NOT EXISTS (SELECT 1 
         FROM {0} WHERE user_id={1} AND common_id={2})
-        '''.format(tablename, user_id, common_id, today))
+        '''.format(tablename, user_id, common_id, deadline))
         await self.session.execute(stmt)
     
     async def update_take_common(self, user_id: int, common_id: int) -> None:
         tablename = commons_user.CommonsUser.__tablename__
-        today = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
+        today = datetime.today().strftime('%Y-%m-%d')
         stmt = sa.text('''
         UPDATE {0} SET take_date=\'{1}\'
         WHERE user_id={2} AND common_id={3}
