@@ -45,6 +45,5 @@ class ResourcesRepository:
         SET {1} 
         WHERE user_id={2}
         '''.format(tablename, whereclause, user_id))
-        print(stmt)
         await self.session.execute(stmt)
     

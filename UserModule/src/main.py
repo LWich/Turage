@@ -1,13 +1,14 @@
 import logging
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import controllers.account as account
 import controllers.users as users
 import controllers.common as routing_common
+import controllers.katala as katala
 import os
 
 
@@ -42,7 +43,9 @@ app.add_middleware(
 app.include_router(account.router)
 app.include_router(users.router)
 app.include_router(routing_common.router)
-
+yard_router = APIRouter(prefix="/yard")
+yard_router.include_router(katala.router)
+app.include_router(yard_router)
 
 if __name__ == '__main__':
     uvicorn.run(app, host=config.HOST)
