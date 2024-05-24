@@ -4,7 +4,6 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 import models.resources as resources_model
-import logging
 
 
 class ResourcesRepository:
@@ -24,7 +23,7 @@ class ResourcesRepository:
         stmt = sa.select(*resources_list) \
             .where(resources_model.Resources.user_id == user_id)
         rows = await self.session.execute(stmt)
-        return rows.first()
+        return rows.first()[0]
     
     async def has_enough_resources(self, user_id: int, resources):
         tablename = resources_model.Resources.__tablename__

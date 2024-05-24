@@ -7,14 +7,14 @@ from yoyo import step
 __depends__ = {'20240519_01_YTHSd-create-commons'}
 
 UPGRADE = """
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     first_name VARCHAR NOT NULL,
     last_name VARCHAR NOT NULL,
     image VARCHAR NOT NULL
 );
 
-CREATE TABLE resources (
+CREATE TABLE IF NOT EXISTS resources (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     energy INTEGER DEFAULT 0,
@@ -33,7 +33,7 @@ CREATE TABLE resources (
     chips INTEGER DEFAULT 0
 );
 
-CREATE TABLE commons_user (
+CREATE TABLE IF NOT EXISTS commons_user (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     common_id INTEGER REFERENCES commons(id) ON DELETE CASCADE,

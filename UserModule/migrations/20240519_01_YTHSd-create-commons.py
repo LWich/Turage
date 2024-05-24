@@ -7,7 +7,7 @@ from yoyo import step
 depends = {}
 
 UPGRADE = """
-CREATE TABLE commons (
+CREATE TABLE IF NOT EXISTS commons (
     id SERIAL PRIMARY KEY,
     price INTEGER DEFAULT 0,   
     energy INTEGER DEFAULT 0,

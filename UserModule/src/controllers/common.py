@@ -132,7 +132,7 @@ async def buy_common(id: int,
                             status_code=status.HTTP_302_FOUND)
     price = await common_repo.select_common_price(id)
     soap = await resources_repo.select_resources_by_user_id(user_id, resources.Resources.soap)
-    if price > soap[0]:
+    if price > soap:
         body.message = 'not enough soap'
         return JSONResponse(body.model_dump(),
                             status_code=status.HTTP_400_BAD_REQUEST)
@@ -140,7 +140,7 @@ async def buy_common(id: int,
     await commons_user_repo.insert_common(user_id, id)
     await session.commit()
     return JSONResponse(common_schema.BuyCommonResponse(
-                            soap=soap[0]-price,
+                            soap=soap-price,
                             days=30,
                         ).model_dump(),
                         status_code=status.HTTP_201_CREATED)

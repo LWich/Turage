@@ -1,15 +1,16 @@
 import logging
+import os
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
+import storage.db
 import controllers.account as account
 import controllers.users as users
 import controllers.common as common
-import controllers.boss as boss
-import os
+import controllers.jails as jails
 
 
 if not os.path.exists("logs"):
@@ -43,7 +44,12 @@ app.add_middleware(
 app.include_router(account.router)
 app.include_router(users.router)
 app.include_router(common.router)
-app.include_router(boss.router)
+app.include_router(jails.router)
+
+
+@app.on_event('startup')
+async def startup():
+    storage.db.init_tables()
 
 
 if __name__ == '__main__':
