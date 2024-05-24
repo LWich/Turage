@@ -41,14 +41,14 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
     for common in commons:
         days = -1
         is_taked = False
-        if common.id not in user_commons.keys():
+        if common.id in user_commons.keys():
             days = (datetime.combine(user_commons[common.id], datetime.now().time()) 
                     - datetime.today()).days
             take_date = await commons_user_repo.select_take(user_id, common.id)
             if take_date:
                 take_days = (datetime.today() - datetime \
                             .combine(take_date, datetime.now().time())).days
-                if take_days > 0:
+                if take_days <= -1:
                     is_taked = True
             if days < 0:
                 days = -1
