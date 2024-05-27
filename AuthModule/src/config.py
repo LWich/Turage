@@ -28,7 +28,7 @@ CLIENT_SECRET = os.getenv('CLIENT_SECRET')
 if DEBUG:
     REDIRECT_URL = 'https://oauth.vk.com/blank.html'
 else:
-    REDIRECT_URL = 'https://oauth.vk.com/blank.html'
+    REDIRECT_URL = 'https://prisons-day.ru/auth/callback'
 
 SCOPE = 65538
 
