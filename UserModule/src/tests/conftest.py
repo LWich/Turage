@@ -9,6 +9,7 @@ from sqlalchemy import ( create_engine, text )
 from yoyo import ( get_backend, read_migrations )
 
 import main
+import utils.token as token
 
 
 @pytest.fixture(scope='module')
@@ -40,7 +41,7 @@ def database_setup(request):
     connection.execute(text('INSERT INTO users VALUES (1, \'test\', \'test\', \'\')'))
     connection.execute(text('INSERT INTO resources (user_id, energy, soap) VALUES (1, 1000000, 100000)'))
     
-    yield connection 
+    yield (connection, token.encode_token(1))
 
     connection.close()
 

@@ -20,7 +20,7 @@ router = APIRouter(prefix='/katala')
 
 @router.get("/start")
 async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
-                        session: AsyncSession=Depends(db.get_session)):
+                    session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     started, result = await katala_repo.start_game(user_id)
@@ -30,7 +30,7 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
 
 @router.get("/stop")
 async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
-                        session: AsyncSession=Depends(db.get_session)):
+                    session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     code = await katala_repo.stop_game(user_id)
@@ -42,8 +42,8 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
 
 @router.get("/switch")
 async def switch_card(num: int,
-                    payload: Dict[str, Any] = Depends(depends.get_payload),
-                    session: AsyncSession=Depends(db.get_session)):
+                      payload: Dict[str, Any] = Depends(depends.get_payload),
+                      session: AsyncSession=Depends(db.get_session)):
     if num not in [0, 1]:
         return
     user_id = payload["user_id"]

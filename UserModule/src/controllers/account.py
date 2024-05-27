@@ -1,5 +1,5 @@
 import aiohttp
-from typing import Any
+from typing import ( Any, List )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -14,6 +14,8 @@ import utils.hash
 import utils.exceptions as exceptions
 import schemas.users as users_schemas
 import schemas.base as base
+from repositories.cards import CardsRepository
+from schemas.jail import Card
 
 
 router = APIRouter(prefix='/account')
@@ -90,3 +92,35 @@ async def add_recources(hash: str,
     await session.commit()
     response = base.BaseResponse(message='OK')
     return response.model_dump()
+
+
+@router.get('/cards', response_model=List[Card])
+async def get_cards(payload: dict[str, Any]=Depends(depends.get_payload),
+                    session: AsyncSession=Depends(db.get_session)):
+    """
+    Return cards for jails
+    """
+    user_id = payload['user_id']
+    repo = CardsRepository(session)
+    cards = await repo.select_jails_cards(user_id)
+    return [Card(jail_id=card.jail_id,
+                 jail_name=card.jail_name,
+                 jail_image=card.jail_image,
+                 category_id=card.category_id,
+                 sugar=card.sugar,
+                 cigarettes=card.cigarettes,
+                 amount_1=card.amount_1,
+                 card_1_image=card.card_1_image or '',
+                 amount_2=card.amount_2,
+                 card_2_image=card.card_2_image or '',
+                 amount_3=card.amount_3,
+                 card_3_image=card.card_3_image or '',
+                 amount_4=card.amount_4,
+                 card_4_image=card.card_4_image or '',
+                 amount_5=card.amount_5,
+                 card_5_image=card.card_5_image or '',
+                 amount_6=card.amount_6,
+                 card_6_image=card.card_6_image or '',
+                 amount_7=card.amount_7,
+                 card_7_image=card.card_7_image or '').model_dump()
+            for card in cards]

@@ -1,5 +1,5 @@
 from datetime import ( datetime, timedelta )
-from typing import List, Dict, Any
+from typing import ( Dict, Any )
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -7,7 +7,7 @@ import models.katala as katala_table
 import repositories.resources as resources_repository
 import repositories.users_and_items as items_repository
 import random
-import itertools
+
 
 (CARDS := [str(i) for i in range(2, 11)]).extend(["J", "Q", "K", "A"])
 CHANGES = {0: 0, 5: 1, 10: 2, 30: 3, 50: 4, 70: 5, 80: 6, 90: 7}
@@ -16,6 +16,7 @@ PRIZES = {"A,A": {"authority": 10000}, "K,K": {"authority": 7000},
           "10,10": {"poison": 500}, "7,7": {"authority": 500},
           "default": {"authority": 50}}
 HAT_ID = ...
+
 
 class KatalaRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -32,7 +33,7 @@ class KatalaRepository:
         stmt = sa.text("""UPDATE {0} SET {1} WHERE user_id={2};""".format(tablename,
                                                                  ", ".join(f"{attr}={val}" for attr, val in characteristics.items()),
                                                                   user_id))
-        res = await self.session.execute(stmt)
+        await self.session.execute(stmt)
     
     async def setup_table(self, user_id: int):
         tablename = katala_table.Katala.__tablename__
@@ -130,3 +131,4 @@ class KatalaRepository:
         cards[num] = random.choice(CARDS)
         await self.set_characteristic(user_id, cards=f"'{cards[0]},{cards[1]}'", changes=changes-1)
         return 200, {"cards": f"'{cards[0]},{cards[1]}'"}
+    
