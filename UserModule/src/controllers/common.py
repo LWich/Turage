@@ -110,8 +110,12 @@ async def take_common(id: int,
         'chips': common.chips
     })
     await commons_user_repo.update_take_common(user_id, id)
+    commons_user_repo = commons_user_repository.CommonsUserRepository(session)
+    common = await commons_user_repo.get_user_common_by_id(id, user_id)
+    days = (datetime.combine(common.deadline, datetime.now().time()) 
+                    - datetime.today()).days
     await session.commit()
-    return common_schema.TakeCommonResponse(days=30).model_dump()
+    return common_schema.TakeCommonResponse(days=days).model_dump()
 
 
 @router.post('/{id}', response_model=common_schema.BuyCommonResponse)

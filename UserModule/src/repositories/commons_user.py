@@ -23,6 +23,14 @@ class CommonsUserRepository:
         scalars = await self.session.scalars(stmt)
         return scalars.all()
 
+    async def get_user_common_by_id(self, id: int, user_id: int) -> commons_user.CommonsUser:
+        stmt = sa.select(commons_user.CommonsUser) \
+            .where(commons_user.CommonsUser.common_id == id, 
+                   commons_user.CommonsUser.user_id == user_id)
+        scalar = await self.session.scalar(stmt)
+        return scalar
+        
+
     async def has_common(self, user_id: int, common_id: int) -> bool:
         tablename = commons_user.CommonsUser.__tablename__
         stmt = sa.text('''

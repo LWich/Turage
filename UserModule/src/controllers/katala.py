@@ -29,7 +29,7 @@ router = APIRouter(prefix='/katala')
 
 @router.get("/start")
 async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
-                        session: AsyncSession=Depends(db.get_session)):
+                    session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     resources_repo = resources_repository.ResourcesRepository(session)
@@ -50,7 +50,7 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
 
 @router.get("/stop")
 async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
-                        session: AsyncSession=Depends(db.get_session)):
+                    session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     resources_repo = resources_repository.ResourcesRepository(session)
