@@ -14,8 +14,7 @@ PRIZES = {"A,A": {"authority": 10000}, "K,K": {"authority": 7000},
           "Q,Q": {"authority": 5000}, "J,J": {"tickets": 1},
           "10,10": {"poison": 500}, "7,7": {"authority": 500},
           "default": {"authority": 50}}
-SUITS = {"H", "S", "D", "C"}
-HAT_ID = ...
+SUITS = ["H", "S", "D", "C"]
 DATE_FMT = "%Y-%m-%d"
 
 class PokerRepository:
@@ -41,7 +40,7 @@ class PokerRepository:
         res = await self.session.execute(stmt)
         if (m := res.first()) is None:
             return False, None, None, None, None
-        in_process, games_today, current_day, level = res.first()
+        in_process, games_today, current_day, level = m
         return True, in_process, games_today, current_day, level
 
     async def setup_table(self, user_id: int):
@@ -68,7 +67,9 @@ class PokerRepository:
         if (m := datetime.now().strftime(DATE_FMT)) != current_day:
             games_today = 1
             current_day = m
-        await self.set_characteristic(user_id, games_total=games_total, games_today=games_today, level=level, in_process="FALSE", current_day=current_day)
+        else:
+            games_today += 1
+        await self.set_characteristic(user_id, games_total=games_total, games_today=games_today, level=level, in_process="FALSE", current_day=f"'{current_day}'")
 
     async def take_cards(self, user_id: int):
         cards = list()
@@ -81,7 +82,6 @@ class PokerRepository:
 
     async def pick_new(self, user_id: int, num: int) -> tuple[int, str]:
         result = await self.get_characteristic(user_id, "cards", "in_process", "changes")
-        result = result.first()
         if result is None:
             return {"error": "game wasn't started"}
         cards, in_progress, changes = result

@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS resources (
     authority INTEGER DEFAULT 0,
     rubles INTEGER DEFAULT 0,
     sugar INTEGER DEFAULT 0,
+    match INTEGER DEFAULT 0,
     condensed_milk INTEGER DEFAULT 0,
     soap INTEGER DEFAULT 0,
     toilet_paper INTEGER DEFAULT 0,

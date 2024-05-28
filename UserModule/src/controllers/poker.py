@@ -32,9 +32,9 @@ async def start_game(resource: str,
     user_id = payload["user_id"]
     resources_repo = resources_repository.ResourcesRepository(session)
     poker_repo = poker_repository.PokerRepository(session)
-    table_exists, in_process, games_today, current_day, level = poker_repo.check_table(user_id)
+    table_exists, in_process, games_today, current_day, level = await poker_repo.check_table(user_id)
     if not table_exists:
-        await poker_repo.setup_table()
+        await poker_repo.setup_table(user_id)
         in_process, games_today, current_day, level = False, 0, datetime.now().strftime(DATE_FMT), 1
     if in_process:
         return {"error": "game already in process"}
@@ -65,31 +65,30 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     resources_repo = resources_repository.ResourcesRepository(session)
     poker_repo = poker_repository.PokerRepository(session)
     items_repo = users_items_repository.UsersItemsRepository(session)
-    table_exists, in_process, games_today, current_day, level = poker_repo.check_table(user_id)
+    table_exists, in_process, games_today, current_day, level = await poker_repo.check_table(user_id)
     if not table_exists or not in_process:
         return {"error": "game wasn't started"}
-    cards = await poker_repo.get_characteristic(user_id, "cards")
-    cards = cards.first()
+    cards, = await poker_repo.get_characteristic(user_id, "cards")
     if check_combo(cards, "10S,JS,QS,KS,AS"):
-        items_repo.add_item(user_id, CROW_ID)
+        await items_repo.add_item(user_id, CROW_ID)
     elif check_combo(cards, "3S,4S,5S,6S,7S"):
-        items_repo.add_item(user_id, KEYS_ID)
+        await items_repo.add_item(user_id, KEYS_ID)
     elif check_combo(cards, "10S,10H,10D,10C,KD"):
-        resources_repo.update_recources(user_id, {"soap": 1000})
+        await resources_repo.update_recources(user_id, {"soap": 1000})
     elif check_combo(cards, "7D,7S,JC,JD,JH"):
-        resources_repo.update_recources(user_id, {"poison": 50000})
+        await resources_repo.update_recources(user_id, {"poison": 50000})
     elif check_combo(cards, "2S,3S,6S,9S,QS"):
-        resources_repo.update_recources(user_id, {"soap": 100})
+        await resources_repo.update_recources(user_id, {"soap": 100})
     elif check_combo(cards, "6H,7S,8D,9D,10C"):
-        resources_repo.update_recources(user_id, {"makeshift": 20000})
+        await resources_repo.update_recources(user_id, {"makeshift": 20000})
     elif check_combo(cards, "3D,5C,QC,QS,QH"):
-        resources_repo.update_recources(user_id, {"match": 300})
+        await resources_repo.update_recources(user_id, {"match": 300})
     elif check_combo(cards, "2D,6D,6C,10S,10H"):
-        resources_repo.update_recources(user_id, {"knife": 10000})
+        await resources_repo.update_recources(user_id, {"knife": 10000})
     elif check_combo(cards, "6S,8C,8D,9D,QS"):
-        resources_repo.update_recources(user_id, {"tickets": 50})
+        await resources_repo.update_recources(user_id, {"tickets": 50})
     elif check_combo(cards, "2S,3D,6H,9D,10C"):
-        resources_repo.update_recources(user_id, {"match": 50})
+        await resources_repo.update_recources(user_id, {"match": 50})
     await poker_repo.stop_game(user_id)
     await session.commit()
 

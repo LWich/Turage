@@ -10,6 +10,7 @@ import storage.db
 import controllers.account as account
 import controllers.users as users
 import controllers.katala as katala
+import controllers.poker as poker
 import os
 import controllers.common as common
 import controllers.jails as jails
@@ -47,6 +48,7 @@ app.include_router(account.router)
 app.include_router(users.router)
 yard_router = APIRouter(prefix="/yard")
 yard_router.include_router(katala.router)
+yard_router.include_router(poker.router)
 app.include_router(yard_router)
 app.include_router(common.router)
 app.include_router(jails.router)

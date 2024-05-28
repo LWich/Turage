@@ -24,7 +24,12 @@ CREATE TABLE IF NOT EXISTS users_and_items (
     item_id INTEGER REFERENCES items(id) ON DELETE CASCADE,
     active BOOLEAN DEFAULT FALSE
 );
-"""
+
+INSERT INTO items (id, type, name, image, cost) VALUES (0, 'crow', 'crow', 'crow', '{"rubles": 1000}'),
+(1, 'arms', 'keys', 'keys', '{"rubles": 1000}'),
+(2, 'arms', 'cards', 'cards', '{"rubles": 1000}'),
+(3, 'hat', 'cardsman hat', 'cardsman_hat', '{"rubles": 1000}'),
+(4, 'pants', 'underpants', 'underpants', '{"rubles": 1000}')"""
 
 DOWNGRADE = """
 DROP TABLE items CASCADE;
