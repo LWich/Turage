@@ -41,21 +41,24 @@ async def get_jails(session: AsyncSession=Depends(db.get_session)):
 
 # TODO add empty loupes
 # TODO fix response
-@router.get('/{id}/loupes', response_model=List[Loupe])
+@router.get('/{id}/loupes', response_model=Loupe)
 async def get_loupes(id: int,
+                     payload: dict[str, Any]=Depends(depends.get_payload),
                      session: AsyncSession=Depends(db.get_session)):
+    user_id = payload['user_id']
     repo = JailLoupesRepository(session)
-    loupes = await repo.select_loupes(id)
-    return [
-        Loupe(
-            amount_1=loupe.amount_1 or 0,
-            amount_2=loupe.amount_2 or 0,
-            amount_3=loupe.amount_3 or 0,
-            amount_4=loupe.amount_4 or 0,
-            amount_5=loupe.amount_5 or 0,
-            amount_6=loupe.amount_6 or 0
-        ).model_dump()
-        for loupe in loupes]
+    await repo.insert_loupes(user_id, id)
+    loupe = await repo.select_loupes(id, user_id)
+    await session.commit()
+    return Loupe(
+        hodki=loupe.hodki or 0,
+        amount_1=loupe.amount_1 or 0,
+        amount_2=loupe.amount_2 or 0,
+        amount_3=loupe.amount_3 or 0,
+        amount_4=loupe.amount_4 or 0,
+        amount_5=loupe.amount_5 or 0,
+        amount_6=loupe.amount_6 or 0
+    ).model_dump()
 
 
 @router.post('/{id}', response_model=Card)
@@ -69,7 +72,6 @@ async def triger_loupe(id: int,
     """
     user_id = payload['user_id']
     loupes_repo = JailLoupesRepository(session)
-    await loupes_repo.insert_loupes(user_id, id)
     
     jail_repo = JailRepository(session)
     resources_repo = ResourcesRepository(session)

@@ -10,6 +10,7 @@ class LoupeRequest(BaseModel):
     loupe_id: int 
 
 class Loupe(BaseModel):
+    hodki: int
     amount_1: int
     amount_2: int
     amount_3: int
