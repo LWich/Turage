@@ -47,15 +47,25 @@ async def get_loupes(id: int,
     user_id = payload['user_id']
     repo = JailLoupesRepository(session)
     loupe = await repo.select_loupes(id, user_id)
+    if loupe:
+        return Loupe(
+            hodki=loupe.hodki,
+            amount_1=loupe.amount_1,
+            amount_2=loupe.amount_2,
+            amount_3=loupe.amount_3,
+            amount_4=loupe.amount_4,
+            amount_5=loupe.amount_5,
+            amount_6=loupe.amount_6
+        ).model_dump()
     return Loupe(
-        hodki=loupe.hodki or 0,
-        amount_1=loupe.amount_1 or 0,
-        amount_2=loupe.amount_2 or 0,
-        amount_3=loupe.amount_3 or 0,
-        amount_4=loupe.amount_4 or 0,
-        amount_5=loupe.amount_5 or 0,
-        amount_6=loupe.amount_6 or 0
-    ).model_dump()
+            hodki=0,
+            amount_1=0,
+            amount_2=0,
+            amount_3=0,
+            amount_4=0,
+            amount_5=0,
+            amount_6=0
+        ).model_dump()
 
 
 @router.post('/{id}', response_model=Card)
