@@ -24,6 +24,7 @@ router = APIRouter(
 templates = Jinja2Templates(directory="src/templates")
 
 
+# TODO fix refresh token
 @router.get('/refresh')
 async def refresh_tokens(refresh_token: str=Depends(depends.get_refresh_token),
                          payload: dict=Depends(depends.get_payload),
