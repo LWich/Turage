@@ -10,6 +10,6 @@ class CommonsUser(db.Base):
     id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
     user_id = sa.Column('user_id', sa.ForeignKey(user.User.id))
     common_id = sa.Column('common_id', sa.ForeignKey(common.Common.id))
-    deadline = sa.Column('deadline', sa.Date, nullable=False)
+    days = sa.Column('days', sa.Integer, nullable=False)
     take_date = sa.Column('take_date', sa.Date)
     

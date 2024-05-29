@@ -35,15 +35,14 @@ async def get_commons(payload: dict[str, Any]=Depends(depends.get_payload),
     commons = await common_repo.select_commons()
     user_commons = await user_commons_repo \
         .get_users_commons(user_id)
-    user_commons = {user_common.common_id: user_common.deadline 
-                    for user_common in user_commons}
+    user_commons = {user_common.common_id: user_common.days 
+                  for user_common in user_commons}
     response = {}
     for common in commons:
         days = -1
         is_taked = False
         if common.id in user_commons.keys():
-            days = (datetime.combine(user_commons[common.id], datetime.now().time()) 
-                    - datetime.today()).days
+            days = user_commons[common.id]
             take_date = await commons_user_repo.select_take(user_id, common.id)
             if take_date:
                 take_days = (datetime.today() - datetime \
@@ -109,11 +108,7 @@ async def take_common(id: int,
         'toilet_paper': common.toilet_paper,
         'chips': common.chips
     })
-    await commons_user_repo.update_take_common(user_id, id)
-    commons_user_repo = commons_user_repository.CommonsUserRepository(session)
-    common = await commons_user_repo.get_user_common_by_id(id, user_id)
-    days = (datetime.combine(common.deadline, datetime.now().time()) 
-                    - datetime.today()).days
+    days = await commons_user_repo.update_take_common(user_id, id)
     await session.commit()
     return common_schema.TakeCommonResponse(days=days).model_dump()
 

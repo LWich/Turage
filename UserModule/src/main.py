@@ -11,7 +11,6 @@ import controllers.account as account
 import controllers.users as users
 import controllers.katala as katala
 import controllers.poker as poker
-import os
 import controllers.common as common
 import controllers.jails as jails
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth

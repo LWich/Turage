@@ -15,11 +15,11 @@ class JailRepository:
         jail_table = jail.Jail.__tablename__
         jail_loupes_table = jail_loupes.JailLoupes.__tablename__
         stmt = sa.text('''
-        SELECT {0}.id, {0}.name, {0}.image, COALESCE((
+        SELECT {0}.id, {0}.name, COALESCE((
             SELECT {1}.image FROM {1} 
             INNER JOIN {2} ON {1}.id = {2}.user_id
             WHERE {2}.jail_id = {0}.id 
-            ORDER BY ({2}.amount_1 + {2}.amount_2 + {2}.amount_3 + {2}.amount_4 + {2}.amount_5 + {2}.amount_6) DESC
+            ORDER BY ({2}.amount_1 + {2}.amount_2 + {2}.amount_3 + {2}.amount_4 + {2}.amount_5 + {2}.amount_6 + {2}.hodki * 20 * 6) DESC
             LIMIT 1
         ), '') AS user_image
         FROM {0} 
