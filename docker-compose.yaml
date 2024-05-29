@@ -63,6 +63,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY: ${SECRET_KEY}
       HASH_SALT: ${HASH_SALT}
+      ROOT_USERNAME: ${ROOT_USERNAME}
+      ROOT_PASSWORD: ${ROOT_PASSWORD}
     build: 
       context: .
       dockerfile: UserModule/Dockerfile

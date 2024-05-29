@@ -18,6 +18,8 @@ API_VERSION = "5.131"
 
 SECRET_KEY = os.getenv('SECRET_KEY')
 HASH_SALT = os.getenv('HASH_SALT')
+root_username = os.getenv('ROOT_USERNAME')
+root_password = os.getenv('ROOT_PASSWORD')
 
 
 def get_postgres_async_url() -> str:

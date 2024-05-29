@@ -25,9 +25,11 @@ mdurl==0.1.2
 multidict==6.0.5
 orjson==3.10.3
 psycopg2-binary==2.9.9
+sqladmin==0.17.0
 pydantic==2.7.1
 pydantic_core==2.18.2
 Pygments==2.18.0
+itsdangerous==2.2.0
 PyJWT==2.8.0
 python-dotenv==1.0.1
 python-multipart==0.0.9

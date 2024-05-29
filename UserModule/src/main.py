@@ -14,6 +14,8 @@ import controllers.poker as poker
 import os
 import controllers.common as common
 import controllers.jails as jails
+from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
+from sqladmin import Admin
 
 
 if not os.path.exists("logs"):
@@ -52,6 +54,17 @@ yard_router.include_router(poker.router)
 app.include_router(yard_router)
 app.include_router(common.router)
 app.include_router(jails.router)
+engine = storage.db.get_engine()
+authentication_backend = AdminAuth(secret_key="...")
+admin = Admin(app=app, engine=engine, authentication_backend=authentication_backend)
+admin.add_view(UserView)
+admin.add_view(PokerView)
+admin.add_view(KatalaView)
+admin.add_view(ResourcesView)
+admin.add_view(ItemsView)
+admin.add_view(UsersCommonView)
+admin.add_view(UsersItemsView)
+admin.add_view(CommonView)
 
 
 @app.on_event('startup')
