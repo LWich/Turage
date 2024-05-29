@@ -1,3 +1,5 @@
+from typing import List
+
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -7,6 +9,11 @@ import models.jail_loupes as jail_loupes
 class JailLoupesRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session 
+
+    async def select_loupes(self, jail_id: int) -> List[jail_loupes.JailLoupes]:
+        stmt = sa.select(jail_loupes.JailLoupes).where(jail_loupes.JailLoupes.jail_id == jail_id)
+        scalars = await self.session.scalars(stmt)
+        return scalars.all()
 
     async def insert_loupes(self, user_id: int, jail_id: int):
         tablename = jail_loupes.JailLoupes.__tablename__

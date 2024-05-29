@@ -2,6 +2,7 @@ version: '3.8'
 
 volumes:
   db:
+  cache:
 
 networks:
   common:
@@ -63,6 +64,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY: ${SECRET_KEY}
       HASH_SALT: ${HASH_SALT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     build: 
       context: .
       dockerfile: UserModule/Dockerfile
@@ -73,6 +76,33 @@ services:
       - common
     depends_on:
       - database
+      - redis
+
+  worker:
+    container_name: worker_service_container
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      HASH_SALT: ${HASH_SALT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    build: 
+      context: .
+      dockerfile: UserModule/Dockerfile
+    volumes:
+      - ./UserModule:/app/UserModule
+    working_dir: /app/UserModule
+    networks:
+      - common
+    command: celery -A src.tasks.celery worker --beat --loglevel=info
+    depends_on:
+      - database
+      - redis
+    
 
   nginx:
     image: nginx:1.24.0
@@ -88,3 +118,11 @@ services:
       - "80:80"
     environment:
       NGINX_ENTRYPOINT_QUIET_LOGS: 1
+
+  redis:
+    image: redis:latest
+    restart: always
+    networks:
+      - common
+    volumes:
+      - cache:/root/redis

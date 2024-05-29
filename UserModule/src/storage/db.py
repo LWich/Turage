@@ -11,6 +11,7 @@ from yoyo import ( get_backend, read_migrations )
 
 import config
 
+
 def get_async_engine():
     engine = create_async_engine(config.get_postgres_async_url())
     if config.DEBUG:
@@ -24,7 +25,6 @@ def get_engine():
 def get_session_maker() -> async_sessionmaker:
     engine = get_async_engine()
     return async_sessionmaker(engine, autoflush=False, autocommit=False)
-
 
 async def get_session():
     cached_sessionmaker = get_session_maker()

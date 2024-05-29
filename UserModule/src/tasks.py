@@ -1,0 +1,52 @@
+import os
+
+from celery import Celery
+import psycopg2
+
+
+def get_redis_url() -> str:
+    port = os.getenv('REDIS_PORT')
+    host = os.getenv('REDIS_HOST')
+    return f'redis://{host}:{port}/0'
+
+celery = Celery(__name__)
+celery.conf.broker_url = get_redis_url()
+
+
+@celery.task
+def update_resources():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    cur.execute('''
+    UPDATE resources SET makeshift=makeshift+100, knife=knife+100,
+    soap=soap+100, poison=poison+100 WHERE user_id IN 
+    (SELECT users.id FROM users
+    INNER JOIN jail_loupes ON users.id = jail_loupes.user_id
+    WHERE jail_loupes.jail_id IN (
+        SELECT DISTINCT jail_id
+        FROM jail_loupes
+    )
+    ORDER BY (jail_loupes.amount_1 + jail_loupes.amount_2 + 
+    jail_loupes.amount_3 + jail_loupes.amount_4 + jail_loupes.amount_5 + 
+    jail_loupes.amount_6 + jail_loupes.hodki * 20 * 6) DESC
+    LIMIT 6)
+    ''')
+
+    conn.commit()
+    conn.close()
+
+
+@celery.on_after_configure.connect
+def setup_periodic_tasks(sender, **kwargs):
+    sender.add_periodic_task(604800.0, 
+                             update_resources.s(), 
+                             name='get rewards every week')
+    

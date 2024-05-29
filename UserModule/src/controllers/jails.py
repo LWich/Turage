@@ -3,16 +3,21 @@ from typing import ( List, Any )
 from fastapi import ( APIRouter, Depends, HTTPException )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
+from redis import asyncio as aioredis
 
 import storage.db as db
+import storage.cache as cache
 import utils.depends as depends
-from schemas.jail import ( Jail, LoupeRequest, Card, CardChance )
+
+from schemas.jail import ( Jail, LoupeRequest, Loupe, Card )
 from schemas.base import BaseResponse
+
+from services.cards import get_random_card
 from repositories.resources import ResourcesRepository
 from repositories.jail import JailRepository
 from repositories.jail_loupes import JailLoupesRepository
 from repositories.cards_users import CardsUsersRepository
-from repositories.cards import CardsRepository
+from repositories.cards_categories import CardsCategoriesRepository
 
 
 router = APIRouter(
@@ -20,6 +25,7 @@ router = APIRouter(
 )
 
 
+# TODO add cache
 @router.get('/', response_model=List[Jail])
 async def get_jails(session: AsyncSession=Depends(db.get_session)):
     """
@@ -28,17 +34,36 @@ async def get_jails(session: AsyncSession=Depends(db.get_session)):
     jail_repo = JailRepository(session)
     jails = await jail_repo.select_jails()
     return [Jail(id=jail.id, 
-                 name=jail.name, 
-                 image=jail.image, 
+                 name=jail.name,  
                  user_image=jail.user_image).model_dump() 
             for jail in jails]
 
 
-@router.post('/{id}', response_model=BaseResponse)
+# TODO add empty loupes
+# TODO fix response
+@router.get('/{id}/loupes', response_model=List[Loupe])
+async def get_loupes(id: int,
+                     session: AsyncSession=Depends(db.get_session)):
+    repo = JailLoupesRepository(session)
+    loupes = await repo.select_loupes(id)
+    return [
+        Loupe(
+            amount_1=loupe.amount_1 or 0,
+            amount_2=loupe.amount_2 or 0,
+            amount_3=loupe.amount_3 or 0,
+            amount_4=loupe.amount_4 or 0,
+            amount_5=loupe.amount_5 or 0,
+            amount_6=loupe.amount_6 or 0
+        ).model_dump()
+        for loupe in loupes]
+
+
+@router.post('/{id}', response_model=Card)
 async def triger_loupe(id: int, 
                        request: LoupeRequest, 
                        payload: dict[str, Any]=Depends(depends.get_payload),
-                       session: AsyncSession=Depends(db.get_session)):
+                       session: AsyncSession=Depends(db.get_session),
+                       cache_session: aioredis.Redis=Depends(cache.get_session)):
     """
     Create loupes for jail and update amount
     """
@@ -55,19 +80,22 @@ async def triger_loupe(id: int,
     await loupes_repo.increament_loupes(user_id, id, request.loupe_id)
     await resources_repo.update_recources(user_id, {'energy': -energy})
     
+    categories_ids = await cache_session.lrange('categories_ids', 0, -1)
+    if not categories_ids:
+        ids = await CardsCategoriesRepository(session).select_categories_ids(id)
+        await cache_session.lpush('categories_ids', *ids)
+        await cache_session.expire('categories_ids', 2*10**6)
+        categories_ids = ids
+    response = Card(id=-1, category_id=-1)
+    res = get_random_card(categories_ids)
+    cards_repo = CardsUsersRepository(session)
+    if res:
+        response.id = res[1]
+        response.category_id = res[0]
+        await cards_repo.add_card(res[0], res[1], user_id)
     await session.commit()
 
-    return BaseResponse(message='OK').model_dump()
-
-@router.put('/{id}/cards/{category_id}')
-async def add_card(id: int,
-                   category_id: int,
-                   hash: str,
-                   payload: dict[str, Any]=Depends(depends.get_payload),
-                   session: AsyncSession=Depends(db.get_session)):
-    """
-    Add card to user
-    """
+    return response.model_dump()
 
 
 @router.post('/{id}/cards/{category_id}/take', response_model=BaseResponse)
@@ -90,19 +118,3 @@ async def take_card_rewards(id: int,
     })
     await session.commit()
     return BaseResponse(message='OK').model_dump()
-
-
-@router.get('/{id}/cards/{category_id}/chances', response_model=List[CardChance])
-async def get_chances(id: int,
-                      category_id: int,
-                      session: AsyncSession=Depends(db.get_session)):
-    """
-    Get chances
-    """
-    cards_repo = CardsRepository(session)
-    cards = await cards_repo.select_chances(id, category_id)
-    return [
-        CardChance(id=card.id,
-                   category_id=category_id,
-                   chance=card.chance).model_dump()
-        for card in cards]

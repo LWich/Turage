@@ -10,7 +10,6 @@ UPGRADE = """
 CREATE TABLE IF NOT EXISTS jails (
     id SERIAL PRIMARY KEY,
     energy INTEGER DEFAULT 0,
-    image VARCHAR NOT NULL,
     name VARCHAR NOT NULL
 );
 

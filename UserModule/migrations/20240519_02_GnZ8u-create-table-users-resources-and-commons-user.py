@@ -6,6 +6,7 @@ from yoyo import step
 
 __depends__ = {'20240519_01_YTHSd-create-commons'}
 
+
 UPGRADE = """
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS commons_user (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     common_id INTEGER REFERENCES commons(id) ON DELETE CASCADE,
-    deadline DATE NOT NULL,
+    days INTEGER DEFAULT 30,
     take_date DATE
 );
 """

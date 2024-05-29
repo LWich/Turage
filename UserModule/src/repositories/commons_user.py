@@ -1,4 +1,4 @@
-from datetime import ( datetime, timedelta )
+from datetime import datetime 
 from typing import List
 
 import sqlalchemy as sa
@@ -41,22 +41,23 @@ class CommonsUserRepository:
 
     async def insert_common(self, user_id: int, common_id: int) -> None:
         tablename = commons_user.CommonsUser.__tablename__
-        deadline = (datetime.today() + timedelta(days=31)).strftime('%Y-%m-%d')
         stmt = sa.text('''
-        INSERT INTO {0} (user_id, common_id, deadline) 
-        SELECT {1}, {2}, \'{3}\' WHERE NOT EXISTS (SELECT 1 
+        INSERT INTO {0} (user_id, common_id) 
+        SELECT {1}, {2}  WHERE NOT EXISTS (SELECT 1 
         FROM {0} WHERE user_id={1} AND common_id={2})
-        '''.format(tablename, user_id, common_id, deadline))
+        '''.format(tablename, user_id, common_id))
         await self.session.execute(stmt)
     
-    async def update_take_common(self, user_id: int, common_id: int) -> None:
+    async def update_take_common(self, user_id: int, common_id: int) -> int:
         tablename = commons_user.CommonsUser.__tablename__
         today = datetime.today().strftime('%Y-%m-%d')
         stmt = sa.text('''
-        UPDATE {0} SET take_date=\'{1}\'
+        UPDATE {0} SET take_date=\'{1}\', days=days-1
         WHERE user_id={2} AND common_id={3}
+        RETURNING days
         '''.format(tablename, today, user_id, common_id))
-        await self.session.execute(stmt)
+        row = await self.session.execute(stmt)
+        return row.first()[0]
     
     async def select_take(self, user_id: int, common_id: int):
         stmt = sa.select(commons_user.CommonsUser.take_date) \

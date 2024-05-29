@@ -19,6 +19,8 @@ API_VERSION = "5.131"
 SECRET_KEY = os.getenv('SECRET_KEY')
 HASH_SALT = os.getenv('HASH_SALT')
 
+CARD_CHANCE = 0.6
+
 
 def get_postgres_async_url() -> str:
     host = os.environ.get('DB_HOST', 'localhost')
@@ -35,3 +37,8 @@ def get_postgres_url() -> str:
     user = os.environ.get('DB_USER')
     db_name = os.environ.get('DB_NAME')
     return f'postgresql+psycopg2://{user}:{password}@{host}:{port}/{db_name}'
+
+def get_redis_url() -> str:
+    port = os.getenv('REDIS_PORT')
+    host = os.getenv('REDIS_HOST')
+    return f'redis://{host}:{port}/redis'

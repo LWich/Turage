@@ -3,7 +3,6 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 
 import models.cards_user as cards_user
 import models.cards_category as cards_category
-import models.card as card
 import models.jail as jail
 
 
@@ -12,24 +11,12 @@ class CardsUsersRepository:
         self.session: AsyncSession = session
 
     async def insert_cards_user(self, user_id: int):
-        cards_tablename = card.Card.__tablename__
         users_cards_tablename = cards_user.CardsUser.__tablename__
         category_tablename = cards_category.CardsCategory.__tablename__
         stmt = sa.text('''
-        INSERT INTO {0} (category_id, user_id, card_1_id, card_2_id, card_3_id, 
-        card_4_id, card_5_id, card_6_id, card_7_id)
-        SELECT category_id, user_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1) AS card_1_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 1) AS card_2_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 2) AS card_3_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 3) AS card_4_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 4) AS card_5_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 5) AS card_6_id,
-        (SELECT id FROM {2} WHERE category_id=cc.category_id ORDER BY id LIMIT 1 OFFSET 6) AS card_7_id 
-        FROM (SELECT DISTINCT id AS category_id FROM {1}) cc 
-        CROSS JOIN (SELECT {3} AS user_id)
-        '''.format(users_cards_tablename, category_tablename, 
-                   cards_tablename, user_id))
+        INSERT INTO {0} (category_id, user_id)
+        SELECT id, {2} AS user_id FROM {1}
+        '''.format(users_cards_tablename, category_tablename, user_id))
         await self.session.execute(stmt)
 
     async def has_enough_cards(self, jail_id: int, category_id: int, user_id: int):
@@ -68,4 +55,13 @@ class CardsUsersRepository:
         '''.format(category_tablename, jail_id, category_id))
         row = await self.session.execute(stmt)
         return row.first()
+    
+    async def add_card(self, category_id: int, card_id: int, user_id: int):
+        users_cards_tablename = cards_user.CardsUser.__tablename__
+        stmt = sa.text('''
+        UPDATE {0} 
+        SET amount_{1}=amount_{1}+1 
+        WHERE user_id={2} AND category_id={3}
+        '''.format(users_cards_tablename, card_id, user_id, category_id))
+        await self.session.execute(stmt)
     

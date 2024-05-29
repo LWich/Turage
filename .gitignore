@@ -4,6 +4,7 @@
 # Python
 **/venv
 **/__pycache__
+celerybeat-schedule
 
 # Environment
 .env 
