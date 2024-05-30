@@ -6,37 +6,100 @@ import jwt
 
 
 class UserView(ModelView, model=user.User):
-    pass
+    can_create = False
+    column_list = [user.User.id, 
+                   user.User.first_name,
+                   user.User.last_name,
+                   user.User.image]
 
 
 class ResourcesView(ModelView, model=resources.Resources):
     name_plural = "Resources"
+    can_create = False 
+    column_list = [resources.Resources.id, 
+                   resources.Resources.user_id,
+                   resources.Resources.energy,
+                   resources.Resources.poison,
+                   resources.Resources.makeshift,
+                   resources.Resources.knife,
+                   resources.Resources.strength,
+                   resources.Resources.cigarettes,
+                   resources.Resources.authority,
+                   resources.Resources.rubles,
+                   resources.Resources.match,
+                   resources.Resources.sugar,
+                   resources.Resources.condensed_milk,
+                   resources.Resources.soap,
+                   resources.Resources.toilet_paper,
+                   resources.Resources.tickets,
+                   resources.Resources.chips]
 
 
 class ItemsView(ModelView, model=items.Items):
     name_plural = "Items"
+    column_list = [items.Items.id,
+                   items.Items.cost,
+                   items.Items.damage,
+                   items.Items.energy,
+                   items.Items.name,
+                   items.Items.type,
+                   items.Items.time]
 
 
 class UsersItemsView(ModelView, model=users_and_items.users_and_items):
     name = "Users and items"
     name_plural = name
+    column_list = [users_and_items.users_and_items.id,
+                   users_and_items.users_and_items.user_id,
+                   users_and_items.users_and_items.item_id,
+                   users_and_items.users_and_items.active]
 
 
 class PokerView(ModelView, model=poker.Poker):
     name_plural = "Poker"
+    column_list = [poker.Poker.user_id,
+                   poker.Poker.games_total,
+                   poker.Poker.level,
+                   poker.Poker.games_today,
+                   poker.Poker.current_day,
+                   poker.Poker.cards,
+                   poker.Poker.changes,
+                   poker.Poker.in_process]
 
 
 class KatalaView(ModelView, model=katala.Katala):
     name_plural = "Katala"
+    column_list = [katala.Katala.user_id,
+                   katala.Katala.games,
+                   katala.Katala.level,
+                   katala.Katala.last_game,
+                   katala.Katala.cards,
+                   katala.Katala.changes,
+                   katala.Katala.in_process]
 
 
 class CommonView(ModelView, model=common.Common):
-    pass
+    column_list = [common.Common.id,
+                   common.Common.price,
+                   common.Common.energy,
+                   common.Common.poison,
+                   common.Common.cigarettes,
+                   common.Common.makeshift,
+                   common.Common.knife,
+                   common.Common.strength,
+                   common.Common.rubles,
+                   common.Common.condensed_milk,
+                   common.Common.toilet_paper,
+                   common.Common.chips]
 
 
 class UsersCommonView(ModelView, model=commons_user.CommonsUser):
     name_plural = "Users commons"
     name = name_plural
+    column_list = [commons_user.CommonsUser.id,
+                   commons_user.CommonsUser.common_id,
+                   commons_user.CommonsUser.days,
+                   commons_user.CommonsUser.take_date]
 
 
 class AdminAuth(AuthenticationBackend):

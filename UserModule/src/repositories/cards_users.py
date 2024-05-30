@@ -39,7 +39,7 @@ class CardsUsersRepository:
         stmt = sa.text('''
         UPDATE {0} 
         SET amount_1=amount_1-1, amount_2=amount_2-1, amount_3=amount_3-1,
-        amount_4=amount_4-1, amount_5=amount_5-1, amount_6=amount6-1,
+        amount_4=amount_4-1, amount_5=amount_5-1, amount_6=amount_6-1,
         amount_7=amount_7-1 
         WHERE user_id={1} AND category_id={2}
         '''.format(users_cards_tablename, user_id, category_id))

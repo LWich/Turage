@@ -53,6 +53,7 @@ yard_router.include_router(poker.router)
 app.include_router(yard_router)
 app.include_router(common.router)
 app.include_router(jails.router)
+
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")
 admin = Admin(app=app, engine=engine, authentication_backend=authentication_backend)
