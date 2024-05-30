@@ -39,7 +39,6 @@ async def get_jails(session: AsyncSession=Depends(db.get_session)):
             for jail in jails]
 
 
-# TODO add empty loupes
 @router.get('/{id}/loupes', response_model=Loupe)
 async def get_loupes(id: int,
                      payload: dict[str, Any]=Depends(depends.get_payload),
@@ -121,9 +120,8 @@ async def take_all_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
     return BaseResponse(message='OK').model_dump()
 
 
-@router.post('/{id}/cards/{category_id}/take', response_model=BaseResponse)
-async def take_card_rewards(id: int, 
-                            category_id: int,
+@router.post('/cards/{category_id}/take', response_model=BaseResponse)
+async def take_card_rewards(category_id: int,
                             payload: dict[str, Any]=Depends(depends.get_payload),
                             session: AsyncSession=Depends(db.get_session)):
     """
@@ -132,12 +130,13 @@ async def take_card_rewards(id: int,
     user_id = payload['user_id']
     cards_users_repo = CardsUsersRepository(session)
     resources_repo = ResourcesRepository(session)
-    if not await cards_users_repo.has_enough_cards(id, category_id, user_id):
+    if not await cards_users_repo.has_enough_cards(category_id, user_id):
         raise HTTPException(400, detail='not enough cards')
-    rewards = await cards_users_repo.select_rewards(id, category_id)
+    rewards = await cards_users_repo.select_rewards(category_id)
     await resources_repo.update_recources(user_id, {
         'sugar': rewards.sugar,
         'cigarettes': rewards.cigarettes
     })
+    await cards_users_repo.update_cards(user_id, category_id)
     await session.commit()
     return BaseResponse(message='OK').model_dump()
