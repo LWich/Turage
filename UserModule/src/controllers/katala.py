@@ -19,7 +19,8 @@ import random
 DATE_FMT = "%Y-%m-%d"
 PRIZES = {"A,A": {"authority": 10000}, "K,K": {"authority": 7000},
           "Q,Q": {"authority": 5000}, "J,J": {"tickets": 1},
-          "10,10": {"poison": 500}, "7,7": {"authority": 500},
+          "10,10": {"poison": 500}, "9,9": {"makeshift": 500},
+          "8,8": {"knife": 500}, "7,7": {"authority": 500},
           "default": {"authority": 50}}
 HAT_ID = 3
 CARDS_ID = 2
