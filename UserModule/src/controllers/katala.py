@@ -30,7 +30,7 @@ router = APIRouter(prefix='/katala')
 
 @router.get("/start")
 async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
-                    session: AsyncSession=Depends(db.get_session)):
+                     session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     resources_repo = resources_repository.ResourcesRepository(session)
@@ -60,7 +60,6 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     if not table_exists or not in_process:
         return {"error": "game wasn't started"}
     cards, = await katala_repo.get_characteristic(user_id, "cards")
-    print(cards)
     cards = ",".join(list(map(lambda x: x[:-1], cards.split(','))))
     match cards:
         case "A,A":
@@ -76,14 +75,14 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
             await resources_repo.update_recources(user_id, PRIZES[combo])
         case _:
             await resources_repo.update_recources(user_id, PRIZES["default"])
-    code = await katala_repo.stop_game(user_id)
+    await katala_repo.stop_game(user_id)
     await session.commit()
 
 
 @router.get("/switch")
 async def switch_card(num: int,
-                    payload: Dict[str, Any] = Depends(depends.get_payload),
-                    session: AsyncSession=Depends(db.get_session)):
+                      payload: Dict[str, Any] = Depends(depends.get_payload),
+                      session: AsyncSession=Depends(db.get_session)):
     if num not in [0,1]:
         return
     user_id = payload["user_id"]

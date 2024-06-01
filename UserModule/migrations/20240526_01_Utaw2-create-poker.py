@@ -7,7 +7,7 @@ from yoyo import step
 __depends__ = {'20240522_01_l3QBi-katala-table', '20240523_01_QN5GC-create-jail'}
 
 UPGRADE = """
-CREATE TABLE poker (
+CREATE TABLE IF NOT EXISTS poker (
     user_id SERIAL PRIMARY KEY,
     current_day VARCHAR NOT NULL,
     games_today INTEGER NOT NULL,
