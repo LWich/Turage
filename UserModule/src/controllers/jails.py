@@ -25,7 +25,6 @@ router = APIRouter(
 )
 
 
-# TODO add cache
 @router.get('/', response_model=List[Jail])
 async def get_jails(session: AsyncSession=Depends(db.get_session)):
     """
@@ -89,12 +88,7 @@ async def triger_loupe(id: int,
     await loupes_repo.increament_loupes(user_id, id, request.loupe_id)
     await resources_repo.update_recources(user_id, {'energy': -energy})
     
-    categories_ids = await cache_session.lrange('categories_ids', 0, -1)
-    if not categories_ids:
-        ids = await CardsCategoriesRepository(session).select_categories_ids(id)
-        await cache_session.lpush('categories_ids', *ids)
-        await cache_session.expire('categories_ids', 2*10**6)
-        categories_ids = ids
+    categories_ids = await CardsCategoriesRepository(session).select_categories_ids(id)
     response = Card(id=-1, category_id=-1)
     res = get_random_card(categories_ids)
     cards_repo = CardsUsersRepository(session)

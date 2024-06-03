@@ -1,0 +1,173 @@
+from random import randint
+
+from fastapi import ( APIRouter, Depends, HTTPException )
+
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+import storage.db as db
+import utils.depends as depends
+from services.cups import generate_cups
+from schemas.cups import ( CupsMenuResponse, CupsSessionResponse, CupResponse,
+                           CupsResourcesResponse )
+
+from repositories.commons_user import CommonsUserRepository
+from repositories.cups_session import CupsSessionRepository
+from repositories.resources import ResourcesRepository
+from repositories.cups import CupsRepository
+
+
+router = APIRouter(
+    prefix='/cups'
+)
+
+
+@router.get('/', response_model=CupsMenuResponse)
+async def get_menu(payload: dict[str, str]=Depends(depends.get_payload),
+                   session: AsyncSession=Depends(db.get_session)):
+    """
+    Return total days in common "ВОР"
+    """
+    user_id = payload['user_id']
+    cups_session_repo = CupsSessionRepository(session)
+    if await cups_session_repo.has_session(user_id):
+        return CupsMenuResponse(common_days=-1, has_session=True)
+    common_user_repo = CommonsUserRepository(session)
+    days = await common_user_repo.select_thief_common(user_id)
+    return CupsMenuResponse(common_days=days, has_session=False).model_dump()
+
+
+@router.post('/', response_model=CupsSessionResponse)
+async def start_game(payload: dict[str, str]=Depends(depends.get_payload),
+                     session: AsyncSession=Depends(db.get_session)):
+    """
+    Create game session for cups
+    """
+    user_id = payload['user_id']
+
+    common_user_repo = CommonsUserRepository(session)
+    days = await common_user_repo.select_thief_common(user_id)
+    if days < 1:
+        raise HTTPException(400, 'not enough days')
+
+    cups_repo = CupsRepository(session)
+    await cups_repo.setup_cups(user_id)
+
+    cups_session_repo = CupsSessionRepository(session)
+    user = await cups_repo.select_last_jackpot()
+    if await cups_session_repo.has_session(user_id):
+        cups_session = await cups_session_repo.select_session(user_id)
+        return CupsSessionResponse(user_image=user.image,
+                                   cup_1=cups_session.cup_1,
+                                   cup_1_is_open=cups_session.cup_1_is_open,
+                                   cup_2=cups_session.cup_2,
+                                   cup_2_is_open=cups_session.cup_2_is_open,
+                                   cup_3=cups_session.cup_3,
+                                   cup_3_is_open=cups_session.cup_3_is_open,
+                                   cup_4=cups_session.cup_4,
+                                   cup_4_is_open=cups_session.cup_4_is_open,
+                                   cup_5=cups_session.cup_5,
+                                   cup_5_is_open=cups_session.cup_5_is_open,
+                                   cup_6=cups_session.cup_6,
+                                   cup_6_is_open=cups_session.cup_6_is_open,
+                                   cup_7=cups_session.cup_7,
+                                   cup_7_is_open=cups_session.cup_7_is_open,
+                                   cup_8=cups_session.cup_8,
+                                   cup_8_is_open=cups_session.cup_8_is_open,
+                                   cup_9=cups_session.cup_9,
+                                   cup_9_is_open=cups_session.cup_9_is_open,
+                                   cup_10=cups_session.cup_10,
+                                   cup_10_is_open=cups_session.cup_10_is_open,
+                                   cup_11=cups_session.cup_11,
+                                   cup_11_is_open=cups_session.cup_11_is_open,
+                                   cup_12=cups_session.cup_12,
+                                   cup_12_is_open=cups_session.cup_12_is_open)
+ 
+    cups = generate_cups()
+    await cups_session_repo.setup_session(user_id, cups)
+    await common_user_repo.subtract_day_from_thief_common(user_id)
+
+    await session.commit()
+
+    return CupsSessionResponse(user_image=user.image,
+                               cup_1=cups['cup_1'],
+                               cup_2=cups['cup_2'],
+                               cup_3=cups['cup_3'],
+                               cup_4=cups['cup_4'],
+                               cup_5=cups['cup_5'],
+                               cup_6=cups['cup_6'],
+                               cup_7=cups['cup_7'],
+                               cup_8=cups['cup_8'],
+                               cup_9=cups['cup_9'],
+                               cup_10=cups['cup_10'],
+                               cup_11=cups['cup_11'],
+                               cup_12=cups['cup_12'])
+
+
+@router.post('/{id}', response_model=CupResponse)
+async def open_cup(id: int,
+                   payload: dict[str, str]=Depends(depends.get_payload),
+                   session: AsyncSession=Depends(db.get_session)):
+    """
+    Open cup
+    """
+    user_id = payload['user_id']
+
+    cups_session_repo = CupsSessionRepository(session)
+    if not await cups_session_repo.has_session(user_id):
+        raise HTTPException(400, 'you don not have session')
+    
+    cup_resource = await cups_session_repo.open_cup(id, user_id)
+
+    await session.commit()
+
+    return CupResponse(resource=cup_resource)
+
+
+@router.delete('/', response_model=CupsResourcesResponse)
+async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
+                    session: AsyncSession=Depends(db.get_session)):
+    """
+    Stop game, get rewards
+    """
+    user_id = payload['user_id']
+
+    cups_session_repo = CupsSessionRepository(session)
+    if not await cups_session_repo.has_session(user_id):
+        raise HTTPException(400, 'you don not have session')
+    cups_repo = CupsRepository(session)
+    await cups_repo.increament_games(user_id)
+
+    resources = await cups_session_repo.select_resources(user_id)
+    has_x3 = False
+    resources_data = {}
+    for resource in resources:
+        if not resource or resource == 'none':
+            continue
+        if resource == 'x3':
+            has_x3 = True 
+            continue 
+
+        if resources_data.get(resource):
+            resources_data[resource] += randint(100, 500)
+        else:
+            resources_data[resource] = randint(100, 500)
+    
+    if has_x3:
+        resources_data = {key: value * 3 for key, value in resources_data.items()}
+        
+    resources_repo = ResourcesRepository(session)
+    await resources_repo.update_recources(user_id, resources_data)
+
+    await cups_session_repo.delete_session(user_id)
+
+    await session.commit()
+    
+    return CupsResourcesResponse(
+        poison=resources_data.get('poison', 0),
+        sugar=resources_data.get('sugar', 0),
+        makeshift=resources_data.get('makeshift', 0),
+        rubles=resources_data.get('rubles', 0),
+        soap=resources_data.get('soap', 0),
+        knife=resources_data.get('knife', 0),
+        toilet_paper=resources_data.get('toilet_paper', 0)
+    ).model_dump()

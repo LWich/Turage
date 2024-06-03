@@ -65,3 +65,18 @@ class CommonsUserRepository:
         rows = await self.session.execute(stmt)
         return rows.first()[0]
     
+    async def select_thief_common(self, user_id: int):
+        stmt = sa.select(commons_user.CommonsUser.days).where(
+            commons_user.CommonsUser.user_id == user_id,
+            commons_user.CommonsUser.common_id == 4
+        )
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
+
+    async def subtract_day_from_thief_common(self, user_id: int):
+        tablename = commons_user.CommonsUser.__tablename__
+        stmt = sa.text('''  
+        UPDATE {0} SET days=days-1 WHERE user_id={1} AND common_id=4
+        '''.format(tablename, user_id))
+        await self.session.execute(stmt)
+        
