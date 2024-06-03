@@ -63,7 +63,7 @@ class UserRepository:
         '''.format(tablename, whereclause, user_id))
         await self.session.execute(stmt)
     
-    async def select_resources(self, user_id: int):
+    async def select_items(self, user_id: int):
         tablename = items.users_and_items.__tablename__
         stmt = sa.text('''
         SELECT *
@@ -72,6 +72,16 @@ class UserRepository:
         '''.format(tablename, user_id))
         rows = await self.session.execute(stmt)
         return rows
+
+    async def select_image(self, user_id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT image
+        FROM {0}
+        WHERE id={1}
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
     
     async def is_exists(self, user_id: int) -> bool:
         tablename = user.User.__tablename__

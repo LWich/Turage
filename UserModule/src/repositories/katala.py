@@ -1,6 +1,7 @@
 from datetime import ( datetime, timedelta )
 from typing import ( Dict, Any )
-
+from fastapi.responses import JSONResponse
+from fastapi import status
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 import models.katala as katala_table
@@ -72,15 +73,15 @@ class KatalaRepository:
     async def pick_new(self, user_id: int, num: int) -> tuple[int, str]:
         result = await self.get_characteristic(user_id, "cards", "in_process", "changes")
         if result is None:
-            return {"error": "game wasn't started"}
+            return {"error": "game wasn't started", "code": status.HTTP_400_BAD_REQUEST}
         cards, in_progress, changes = result
         if not in_progress:
-            return {"error": "game wasn't started"}
+            return {"error": "game wasn't started", "code": status.HTTP_400_BAD_REQUEST}
         if changes == 0:
-            return {"error": "no changes left"}
+            return {"error": "no changes left", "code": status.HTTP_400_BAD_REQUEST}
         cards = cards.split(',')
         while (new_card := (random.choice(CARDS) + random.choice(SUITS))) in cards:
             continue
         cards[num] = new_card
         await self.set_characteristic(user_id, cards=f"'{','.join(cards)}'", changes=changes-1)
-        return {"cards": f"'{','.join(cards)}'"}
+        return {"cards": f"'{','.join(cards)}'", "code": status.HTTP_200_OK}
