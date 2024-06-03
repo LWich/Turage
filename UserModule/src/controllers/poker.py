@@ -30,7 +30,7 @@ def check_combo(users_cards: str, combo: str) -> bool:
 
 
 @router.get("/start", response_model=cards.CardsAndChangesResponse, description="If successfully started, returns cards and changes; otherwise gives the problem description")
-async def start_game(resource: Annotated[str, Query(description="Resource, for which game is started")],
+async def start_game(resource: Annotated[str, Query(description="Resource, for which game is started, either soap or chips")],
                     payload: Dict[str, Any]=Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
