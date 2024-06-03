@@ -102,8 +102,8 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/switch", response_model=cards.CardsResponse)
-async def switch_card(num: int,
+@router.get("/switch", response_model=cards.CardsResponse, description="Replaces card with given number, if enough changes left")
+async def switch_card(num: Annotated[int, Query(description="Number of replaced card, 0, 1, 2, 3 or 4")],
                     payload: Dict[str, Any] = Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     if num not in [0,1,2,3,4]:
@@ -116,12 +116,12 @@ async def switch_card(num: int,
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/player", response_model=base.BaseResponse, description="Returns name of last lyckiest player")
+@router.get("/player", response_model=base.BaseResponse, description="Returns image of last lyckiest player")
 async def get_framed(session: AsyncSession = Depends(db.get_session)):
     return JSONResponse(content=base.BaseResponse(message=LAST_AA).model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/level", response_model=base.BaseResponse)
+@router.get("/level", response_model=base.BaseResponse, description="Returns level of player")
 async def get_level(payload: Dict[str, Any] = Depends(depends.get_payload),
               session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
