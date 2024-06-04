@@ -17,10 +17,26 @@ class UsersItemsRepository:
         SELECT * FROM {0} JOIN items ON items.id={0}.item_id WHERE user_id={1}'''.format(tablename, id))
         res = await self.session.execute(stmt)
         return res
+    
+    async def check_item(self, user_id, item_id):
+        tablename = users_and_items.users_and_items.__tablename__
+        stmt = sa.text('''
+        SELECT * FROM {0} WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
+        res = await self.session.execute(stmt)
+        return res.first() is not None
 
     async def add_item(self, user_id, item_id, active=False):
         tablename = users_and_items.users_and_items.__tablename__
+        if await self.check_item(user_id, item_id):
+            stmt = sa.text('''UPDATE {0} SET amount=amount+1 WHERE user_id={1}'''.format(tablename, user_id))
+        else:
+            stmt = sa.text('''
+            INSERT INTO {0} (user_id, item_id, active)
+            VALUES ({1}, {2}, {3})'''.format(tablename, user_id, item_id, active))
+        await self.session.execute(stmt)
+    
+    async def delete_item(self, user_id, item_id):
+        tablename = users_and_items.users_and_items.__tablename__
         stmt = sa.text('''
-        INSERT INTO {0} (user_id, item_id, active)
-        VALUES ({1}, {2}, {3})'''.format(tablename, user_id, item_id, active))
+        DELETE FROM {0} WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
         await self.session.execute(stmt)

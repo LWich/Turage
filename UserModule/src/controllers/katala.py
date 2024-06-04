@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from fastapi import ( APIRouter, Depends, status, Query )
 from fastapi.responses import JSONResponse
-
+import json
 import utils.depends as depends
 import storage.db as db
 import repositories.resources as resources_repository
@@ -53,7 +53,7 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/stop", response_model=base.BaseResponse)
+@router.get("/stop", response_model=cards.AwardResponse, description="Stops the game and returns awards")
 async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
@@ -62,29 +62,34 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     items_repo = users_items_repository.UsersItemsRepository(session)
     table_exists, in_process, last_game, level = await katala_repo.check_table(user_id)
     if not table_exists or not in_process:
-        return JSONResponse(content=base.BaseResponse(message="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
-    cards, = await katala_repo.get_characteristic(user_id, "cards")
-    cards = ",".join(list(map(lambda x: x[:-1], cards.split(','))))
-    match cards:
+        return JSONResponse(content=cards.AwardResponse(error="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    cards_, = await katala_repo.get_characteristic(user_id, "cards")
+    cards_ = ",".join(list(map(lambda x: x[:-1], cards_.split(','))))
+    match cards_:
         case "A,A":
             await resources_repo.update_recources(user_id, PRIZES["A,A"])
             await items_repo.add_item(user_id, CARDS_ID)
+            item_, resource_ = CARDS_ID, json.dumps(PRIZES["A,A"])
             user_repo = user_repository.UserRepository(session)
             global LAST_AA
             LAST_AA = await user_repo.select_image(user_id)
         case "K,K":
             await resources_repo.update_recources(user_id, PRIZES["K,K"])
             await items_repo.add_item(user_id, HAT_ID)
+            item_, resource_ = HAT_ID, json.dumps(PRIZES["K,K"])
         case "Q,Q":
             await resources_repo.update_recources(user_id, PRIZES["Q,Q"])
             await items_repo.add_item(user_id, PANTS_ID)
+            item_, resource_ = PANTS_ID, json.dumps(PRIZES["Q,Q"])
         case "J,J"|"10,10"|"9,9"|"8,8"|"7,7" as combo:
             await resources_repo.update_recources(user_id, PRIZES[combo])
+            item_, resource_ = None, json.dumps(PRIZES[combo])
         case _:
             await resources_repo.update_recources(user_id, PRIZES["default"])
+            item_, resource_ = None, json.dumps(PRIZES["default"])
     await katala_repo.stop_game(user_id)
     await session.commit()
-    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=cards.AwardResponse(item_id=item_, resource=resource_).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get("/get_game", response_model=cards.KatalaCardsAndChangesResponse, description="Returns information about current game, if it wasn't finished; else returns response 400")
@@ -94,7 +99,7 @@ async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     katala_repo = katala_repository.KatalaRepository(session)
     table_exists, in_process, last_game, level = await katala_repo.check_table(user_id)
     if in_process:
-        cards_, changes = katala_repo.get_characteristic(user_id, "cards", "changes")
+        cards_, changes = await katala_repo.get_characteristic(user_id, "cards", "changes")
         return JSONResponse(content=cards.KatalaCardsAndChangesResponse(cards=cards_, changes=changes).model_dump(), status_code=status.HTTP_200_OK)
     return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="No game in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
 
@@ -118,13 +123,13 @@ async def get_framed(session: AsyncSession = Depends(db.get_session)):
     return JSONResponse(content=base.BaseResponse(message=LAST_AA).model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/levels", response_model=base.BaseResponse, description="Returns level of player")
+@router.get("/level", response_model=base.BaseResponse, description="Returns level of player")
 async def get_level(payload: Dict[str, Any] = Depends(depends.get_payload),
               session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     exists = await katala_repo.check_table(user_id)
     if not exists[0]:
-        return JSONResponse(content=base.BaseResponse(message="1").model_dump(), status_code=status.HTTP_200_OK)
-    res = await katala_repo.get_characteristic(user_id, "level")
+        return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
+    res = await katala_repo.get_characteristic(user_id, "games")
     return JSONResponse(content=base.BaseResponse(message=str(res[0])).model_dump(), status_code=status.HTTP_200_OK)

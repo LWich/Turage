@@ -50,7 +50,7 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     users_items_repo = users_items_repository.UsersItemsRepository(session)
     items = await users_items_repo.get_inventory(user_id)
     items_list = [
-        {"id": item.id, "name": item.name}
+        {"id": item.id, "name": item.name, "amount": item.amount}
         for item in items
     ]
     return {

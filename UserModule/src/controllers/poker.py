@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from fastapi import ( APIRouter, Depends, Query, status)
 from fastapi.responses import JSONResponse
-
+import json
 import utils.depends as depends
 import storage.db as db
 import repositories.poker as poker_repository
@@ -63,7 +63,7 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/stop", response_model=base.BaseResponse)
+@router.get("/stop", response_model=cards.AwardResponse)
 async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
                         session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
@@ -72,34 +72,46 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     items_repo = users_items_repository.UsersItemsRepository(session)
     table_exists, in_process, games_today, current_day, level = await poker_repo.check_table(user_id)
     if not table_exists or not in_process:
-        return JSONResponse(content=base.BaseResponse(message="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
-    cards, = await poker_repo.get_characteristic(user_id, "cards")
-    if check_combo(cards, "10S,JS,QS,KS,AS"):
+        return JSONResponse(content=cards.AwardResponse(error="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    cards_, = await poker_repo.get_characteristic(user_id, "cards")
+    if check_combo(cards_, "10S,JS,QS,KS,AS"):
         await items_repo.add_item(user_id, CROW_ID)
         user_repo = user_repository.UserRepository(session)
+        item_, resource_ = CROW_ID, None
         global LAST_AA
         LAST_AA = await user_repo.select_image(user_id)
-    elif check_combo(cards, "3S,4S,5S,6S,7S"):
+    elif check_combo(cards_, "3S,4S,5S,6S,7S"):
         await items_repo.add_item(user_id, KEYS_ID)
-    elif check_combo(cards, "10S,10H,10D,10C,KD"):
+        item_, resource_ = KEYS_ID, None
+    elif check_combo(cards_, "10S,10H,10D,10C,KD"):
         await resources_repo.update_recources(user_id, {"soap": 1000})
-    elif check_combo(cards, "7D,7S,JC,JD,JH"):
+        item_, resource_ = None, json.dumps({"soap": 1000})
+    elif check_combo(cards_, "7D,7S,JC,JD,JH"):
         await resources_repo.update_recources(user_id, {"poison": 50000})
-    elif check_combo(cards, "2S,3S,6S,9S,QS"):
+        item_, resource_ = None, json.dumps({"poison": 50000})
+    elif check_combo(cards_, "2S,3S,6S,9S,QS"):
         await resources_repo.update_recources(user_id, {"soap": 100})
-    elif check_combo(cards, "6H,7S,8D,9D,10C"):
+        item_, resource_ = None, json.dumps({"soap": 100})
+    elif check_combo(cards_, "6H,7S,8D,9D,10C"):
         await resources_repo.update_recources(user_id, {"makeshift": 20000})
-    elif check_combo(cards, "3D,5C,QC,QS,QH"):
+        item_, resource_ = None, json.dumps({"makeshift": 20000})
+    elif check_combo(cards_, "3D,5C,QC,QS,QH"):
         await resources_repo.update_recources(user_id, {"match": 300})
-    elif check_combo(cards, "2D,6D,6C,10S,10H"):
+        item_, resource_ = None, json.dumps({"match": 300})
+    elif check_combo(cards_, "2D,6D,6C,10S,10H"):
         await resources_repo.update_recources(user_id, {"knife": 10000})
-    elif check_combo(cards, "6S,8C,8D,9D,QS"):
+        item_, resource_ = None, json.dumps({"knife": 10000})
+    elif check_combo(cards_, "6S,8C,8D,9D,QS"):
         await resources_repo.update_recources(user_id, {"tickets": 50})
-    elif check_combo(cards, "2S,3D,6H,9D,10C"):
+        item_, resource_ = None, json.dumps({"tickets": 50})
+    elif check_combo(cards_, "2S,3D,6H,9D,10C"):
         await resources_repo.update_recources(user_id, {"match": 50})
+        item_, resource_ = None, json.dumps({"match": 50})
+    else:
+        item_, resource_ = None, None
     await poker_repo.stop_game(user_id)
     await session.commit()
-    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=cards.AwardResponse(item_id=item_, resource=resource_).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get("/switch", response_model=cards.PokerCardsResponse, description="Replaces card with given number, if enough changes left")
@@ -121,9 +133,9 @@ async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
     poker_repo = poker_repository.PokerRepository(session)
-    table_exists, in_process, last_game, level = await poker_repo.check_table(user_id)
+    table_exists, in_process, games_today, current_day, level = await poker_repo.check_table(user_id)
     if in_process:
-        cards_, changes = poker_repo.get_characteristic(user_id, "cards", "changes")
+        cards_, changes = await poker_repo.get_characteristic(user_id, "cards", "changes")
         return JSONResponse(content=cards.PokerCardsAndChangesResponse(cards=cards_, changes=changes).model_dump(), status_code=status.HTTP_200_OK)
     return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="No game in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
 
@@ -140,6 +152,6 @@ async def get_level(payload: Dict[str, Any] = Depends(depends.get_payload),
     katala_repo = poker_repository.PokerRepository(session)
     exists = await katala_repo.check_table(user_id)
     if not exists[0]:
-        return JSONResponse(content=base.BaseResponse(message="1").model_dump(), status_code=status.HTTP_200_OK)
-    res = await katala_repo.get_characteristic(user_id, "level")
+        return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
+    res = await katala_repo.get_characteristic(user_id, "games_total")
     return JSONResponse(content=base.BaseResponse(message=str(res[0])).model_dump(), status_code=status.HTTP_200_OK)

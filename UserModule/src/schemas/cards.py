@@ -77,3 +77,21 @@ class PokerCardsAndChangesResponse(BaseModel):
 
 class LevelResponse(BaseModel):
     level: int
+
+
+class AwardResponse(BaseModel):
+    item_id: None | int = None
+    resource: str | None = None
+    error: str | None = None
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "item_id": 2,
+                    "resource": """{"authority": 10000}""",
+                    "error": ""
+                }
+            ]
+        }
+    }
