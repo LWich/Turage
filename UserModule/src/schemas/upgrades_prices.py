@@ -35,14 +35,70 @@ class UpgradesPricesResponse(BaseModel):
     }
 
 
-class LevelResponse(BaseModel):
+class LevelsResponse(BaseModel):
     level: str
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
-                    "levels": """"0,0,0,...,0"""
+                    "levels": """0,0,0,...,0"""
+                }
+            ]
+        }
+    }
+
+
+class DescriptionsResponse(BaseModel):
+    descriptions: str
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "descriptions": """ "Увеличивает количество энергии на 100.", "Увеличивает количество энергии на 100.",
+                    "Увеличивает количество энергии на 100.", "Увеличивает время битвы с боссом на 30 минут.", "Увеличивает время битвы с боссом на 30 минут.", 
+                    "Даёт +2% нанести критический урон боссу.", "Даёт +2% нанести критический урон боссу.", "Даёт +2% нанести критический урон боссу.", 
+                    "Увеличивает урон атаки финкой на 2500.", "Увеличивает урон атаки финкой на 2500.", "Увеличивает урон атаки ядом на 2500.", 
+                    "Увеличивает урон атаки ядом на 2500.", "Увеличивает урон атаки ядом на 2500.", "Увеличивает урон атаки самопалом на 2500.", 
+                    "Увеличивает урон атаки самопалом на 2500.", "Увеличение времени боя с боссом.", "Увеличение максимальной энергии игрока.",
+                    "Увеличение урона атаки финкой.", "Увеличение урона атаки самопалом.", "Увеличение урона атаки ядом.", "Увеличение урона атаки ядом и самопалом." """
+                }
+            ]
+        }
+    }
+
+
+class NamesResponse(BaseModel):
+    names: str
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "names": """ "energy1","energy2","energy3","time1","time2","krit1","krit2","krit3","knife1","knife2","poison1","poison2","poison3","makeshift1","makeshift2","second_time","second_energy","second_knife","second_makeshift","second_poison","second_makeshift_poison" """
+                }
+            ]
+        }
+    }
+
+
+class UpgradeResponse(BaseModel):
+    name: str | None = None
+    level: int | None = None
+    cost: str | None = None
+    description: str | None = None
+    error: str | None = None
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "name": "energy1",
+                    "level": 1,
+                    "cost": "{'rubles': 1000}",
+                    "description": "Добавляет 100 к максимальному запасу энергии. Стоимость 1000 рублей.",
+                    "error": ""
                 }
             ]
         }

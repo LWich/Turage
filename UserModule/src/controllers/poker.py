@@ -29,7 +29,7 @@ def check_combo(users_cards: str, combo: str) -> bool:
     return sorted(users_cards.split(",")) == sorted(combo.split(","))
 
 
-@router.get("/start", response_model=cards.CardsAndChangesResponse, description="If successfully started, returns cards and changes; otherwise gives the problem description")
+@router.get("/start", response_model=cards.PokerCardsAndChangesResponse, description="If successfully started, returns cards and changes; otherwise gives the problem description")
 async def start_game(resource: Annotated[str, Query(description="Resource, for which game is started, either soap or chips")],
                     payload: Dict[str, Any]=Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
@@ -41,24 +41,24 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
         await poker_repo.setup_table(user_id)
         in_process, games_today, current_day, level = False, 0, datetime.now().strftime(DATE_FMT), 1
     if in_process:
-        return JSONResponse(content=cards.CardsAndChangesResponse(error="game already in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="game already in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     if games_today == 45 and current_day == datetime.now().strftime(DATE_FMT):
-        return JSONResponse(content=cards.CardsAndChangesResponse(error="daily games limit reached").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="daily games limit reached").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     match resource:
         case "soap":
             enough_soap = await resources_repo.has_enough_resources(user_id, {"soap": 15})
             if not enough_soap:
-                return JSONResponse(content=cards.CardsAndChangesResponse(error="not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+                return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
             await resources_repo.update_recources(user_id, {"soap": -15})
         case "chips":
             enough_chips = await resources_repo.has_enough_resources(user_id, {"chips": 1})
             if not enough_chips:
-                return JSONResponse(content=cards.CardsAndChangesResponse(error="not enough chips").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+                return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not enough chips").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
             await resources_repo.update_recources(user_id, {"chips": -1})
         case _:
-            return JSONResponse(content=cards.CardsAndChangesResponse(error="not valid resource").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+            return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not valid resource").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     result = await poker_repo.start_game(user_id, level)
-    response = cards.CardsAndChangesResponse(**result)
+    response = cards.PokerCardsAndChangesResponse(**result)
     await session.commit()
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 
@@ -102,16 +102,16 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/switch", response_model=cards.CardsResponse, description="Replaces card with given number, if enough changes left")
+@router.get("/switch", response_model=cards.PokerCardsResponse, description="Replaces card with given number, if enough changes left")
 async def switch_card(num: Annotated[int, Query(description="Number of replaced card, 0, 1, 2, 3 or 4")],
                     payload: Dict[str, Any] = Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     if num not in [0,1,2,3,4]:
-        return JSONResponse(content=cards.CardsResponse(error="Invalid argument").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(content=cards.PokerCardsResponse(error="Invalid argument").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     user_id = payload["user_id"]
     poker_repo = poker_repository.PokerRepository(session)
     res = await poker_repo.pick_new(user_id, num)
-    response = cards.CardsResponse(cards=res.get("cards", ""), error=res.get("error", ""))
+    response = cards.PokerCardsResponse(cards=res.get("cards", ""), error=res.get("error", ""))
     await session.commit()
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 

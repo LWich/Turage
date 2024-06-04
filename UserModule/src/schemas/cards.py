@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from typing import Annotated
 
 
-class CardsResponse(BaseModel):
+class KatalaCardsResponse(BaseModel):
     cards: str | None = None
     error: str | None = None
 
@@ -12,17 +12,29 @@ class CardsResponse(BaseModel):
                 {
                     "cards": "2C,AD",
                     "error": ""
-                },
-                {
-                    "cards": "",
-                    "error": "game wasn't started"
                 }
             ]
         }
     }
 
 
-class CardsAndChangesResponse(BaseModel):
+class PokerCardsResponse(BaseModel):
+    cards: str | None = None
+    error: str | None = None
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "cards": "2C,AD,3H,4S,JD",
+                    "error": ""
+                }
+            ]
+        }
+    }
+
+
+class KatalaCardsAndChangesResponse(BaseModel):
     cards: str | None = None
     error: str | None = None
     changes: int | None = None
@@ -39,6 +51,24 @@ class CardsAndChangesResponse(BaseModel):
                     "cards": "",
                     "changes": 0,
                     "error": "game wasn't started"
+                }
+            ]
+        }
+    }
+
+
+class PokerCardsAndChangesResponse(BaseModel):
+    cards: str | None = None
+    error: str | None = None
+    changes: int | None = None
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "cards": "2C,AD,3H,4S,JD",
+                    "changes": 2,
+                    "error": ""
                 }
             ]
         }
