@@ -116,6 +116,18 @@ async def switch_card(num: Annotated[int, Query(description="Number of replaced 
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.get("/get_game", response_model=cards.PokerCardsAndChangesResponse, description="Returns information about current game, if it wasn't finished; else returns response 400")
+async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
+                    session: AsyncSession=Depends(db.get_session)):
+    user_id = payload["user_id"]
+    poker_repo = poker_repository.PokerRepository(session)
+    table_exists, in_process, last_game, level = await poker_repo.check_table(user_id)
+    if in_process:
+        cards_, changes = poker_repo.get_characteristic(user_id, "cards", "changes")
+        return JSONResponse(content=cards.PokerCardsAndChangesResponse(cards=cards_, changes=changes).model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="No game in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+
+
 @router.get("/player", response_model=base.BaseResponse, description="Returns image of last lyckiest player")
 async def get_framed(session: AsyncSession = Depends(db.get_session)):
     return JSONResponse(content=base.BaseResponse(message=LAST_AA).model_dump(), status_code=status.HTTP_200_OK)

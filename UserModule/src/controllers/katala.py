@@ -87,6 +87,18 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.get("/get_game", response_model=cards.KatalaCardsAndChangesResponse, description="Returns information about current game, if it wasn't finished; else returns response 400")
+async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
+                    session: AsyncSession=Depends(db.get_session)):
+    user_id = payload["user_id"]
+    katala_repo = katala_repository.KatalaRepository(session)
+    table_exists, in_process, last_game, level = await katala_repo.check_table(user_id)
+    if in_process:
+        cards_, changes = katala_repo.get_characteristic(user_id, "cards", "changes")
+        return JSONResponse(content=cards.KatalaCardsAndChangesResponse(cards=cards_, changes=changes).model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="No game in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+
+
 @router.get("/switch", response_model=cards.KatalaCardsResponse, description="Switch card with a given number, if enough changes left")
 async def switch_card(num: Annotated[int, Query(description="Number of replaced card, 0 or 1")],
                     payload: Dict[str, Any] = Depends(depends.get_payload),
