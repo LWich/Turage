@@ -59,7 +59,7 @@ class KatalaRepository:
         games += 1
         if games % 20 == 0:
             level += 1
-        await self.set_characteristic(user_id, games=games, level=level, in_process="FALSE", last_game=f"'{datetime.now().strftime(DATE_FMT)}'")
+        await self.set_characteristic(user_id, games=games, level=level, in_process="FALSE")
         
     async def take_cards(self, user_id: int):
         cards = list()

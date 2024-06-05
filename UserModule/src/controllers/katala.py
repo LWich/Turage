@@ -48,6 +48,7 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
             return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="not enough energy").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
         await resources_repo.update_recources(user_id, {"energy": -50})
     res = await katala_repo.start_game(user_id, level)
+    await katala_repo.set_characteristic(user_id, last_game=f"'{datetime.now().strftime(DATE_FMT)}'")
     response = cards.KatalaCardsAndChangesResponse(**res)
     await session.commit()
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
@@ -133,3 +134,17 @@ async def get_level(payload: Dict[str, Any] = Depends(depends.get_payload),
         return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
     res = await katala_repo.get_characteristic(user_id, "games")
     return JSONResponse(content=base.BaseResponse(message=str(res[0])).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.get("/free", response_model=base.BaseResponse, description="Returns if the game is free or not")
+async def free(payload: Dict[str, Any] = Depends(depends.get_payload),
+              session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    katala_repo = katala_repository.KatalaRepository(session)
+    exists = await katala_repo.check_table(user_id)
+    if not exists[0]:
+        return JSONResponse(content=base.BaseResponse(message="yes").model_dump(), status_code=status.HTTP_200_OK)
+    last_game = await katala_repo.get_characteristic(user_id, "last_game")
+    if datetime.now().strftime(DATE_FMT) == last_game:
+        return JSONResponse(content=base.BaseResponse(message="no").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=base.BaseResponse(message="yes").model_dump(), status_code=status.HTTP_200_OK)

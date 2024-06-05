@@ -16,8 +16,10 @@ import utils.exceptions as exceptions
 import schemas.users as users_schemas
 import schemas.base as base
 import schemas.cards as cards
+from collections import Counter
 import random
 from datetime import datetime
+import re
 
 router = APIRouter(prefix='/poker')
 DATE_FMT = "%Y-%m-%d"
@@ -25,8 +27,18 @@ CROW_ID = 0
 KEYS_ID = 1
 LAST_AA = ""
 
+GRADES = {"J": 11, "Q": 12, "K": 13, "A": 14}
+GRADES.update({str(x): x for x in range(2, 11)})
+
 def check_combo(users_cards: str, combo: str) -> bool:
     return sorted(users_cards.split(",")) == sorted(combo.split(","))
+
+def check_street(cards):
+    checked = list(map(lambda x: GRADES[x], cards))
+    for i in range(len(checked)):
+        if checked[i] - checked[0] != i:
+            return False
+    return True
 
 
 @router.get("/start", response_model=cards.PokerCardsAndChangesResponse, description="If successfully started, returns cards and changes; otherwise gives the problem description")
@@ -58,6 +70,13 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
         case _:
             return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not valid resource").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     result = await poker_repo.start_game(user_id, level)
+    current_day, = await poker_repo.get_characteristic(user_id, "current_day")
+    if (m := datetime.now().strftime(DATE_FMT)) != current_day:
+        games_today = 1
+        current_day = m
+    else:
+        games_today += 1
+    await poker_repo.set_characteristic(user_id, current_day=f"'{current_day}'", games_today=games_today)
     response = cards.PokerCardsAndChangesResponse(**result)
     await session.commit()
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)
@@ -74,41 +93,41 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     if not table_exists or not in_process:
         return JSONResponse(content=cards.AwardResponse(error="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     cards_, = await poker_repo.get_characteristic(user_id, "cards")
-    if check_combo(cards_, "10S,JS,QS,KS,AS"):
+    value, suit = list(map(lambda x: x[:-1], cards_.split(","))), list(map(lambda x: x[-1], cards_.split(",")))
+    sorted_cards = ",".join(sorted(cards_.split()))
+    if re.match("10.,J.,Q.,K.,A.", sorted_cards):
         await items_repo.add_item(user_id, CROW_ID)
         user_repo = user_repository.UserRepository(session)
         item_, resource_ = CROW_ID, None
         global LAST_AA
         LAST_AA = await user_repo.select_image(user_id)
-    elif check_combo(cards_, "3S,4S,5S,6S,7S"):
+    elif len(set(suit)) == 1 and check_street(value):
         await items_repo.add_item(user_id, KEYS_ID)
         item_, resource_ = KEYS_ID, None
-    elif check_combo(cards_, "10S,10H,10D,10C,KD"):
+    elif 4 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"soap": 1000})
         item_, resource_ = None, json.dumps({"soap": 1000})
-    elif check_combo(cards_, "7D,7S,JC,JD,JH"):
+    elif len(set(value)) == 2:
         await resources_repo.update_recources(user_id, {"poison": 50000})
         item_, resource_ = None, json.dumps({"poison": 50000})
-    elif check_combo(cards_, "2S,3S,6S,9S,QS"):
+    elif len(set(suit)) == 1:
         await resources_repo.update_recources(user_id, {"soap": 100})
         item_, resource_ = None, json.dumps({"soap": 100})
-    elif check_combo(cards_, "6H,7S,8D,9D,10C"):
+    elif check_street(value):
         await resources_repo.update_recources(user_id, {"makeshift": 20000})
         item_, resource_ = None, json.dumps({"makeshift": 20000})
-    elif check_combo(cards_, "3D,5C,QC,QS,QH"):
+    elif 3 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"match": 300})
         item_, resource_ = None, json.dumps({"match": 300})
-    elif check_combo(cards_, "2D,6D,6C,10S,10H"):
+    elif len(set(value)) == 3:
         await resources_repo.update_recources(user_id, {"knife": 10000})
         item_, resource_ = None, json.dumps({"knife": 10000})
-    elif check_combo(cards_, "6S,8C,8D,9D,QS"):
+    elif len(set(value)) == 4:
         await resources_repo.update_recources(user_id, {"tickets": 50})
         item_, resource_ = None, json.dumps({"tickets": 50})
-    elif check_combo(cards_, "2S,3D,6H,9D,10C"):
+    else:
         await resources_repo.update_recources(user_id, {"match": 50})
         item_, resource_ = None, json.dumps({"match": 50})
-    else:
-        item_, resource_ = None, None
     await poker_repo.stop_game(user_id)
     await session.commit()
     return JSONResponse(content=cards.AwardResponse(item_id=item_, resource=resource_).model_dump(), status_code=status.HTTP_200_OK)
@@ -149,9 +168,23 @@ async def get_framed(session: AsyncSession = Depends(db.get_session)):
 async def get_level(payload: Dict[str, Any] = Depends(depends.get_payload),
               session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
-    katala_repo = poker_repository.PokerRepository(session)
-    exists = await katala_repo.check_table(user_id)
+    poker_repo = poker_repository.PokerRepository(session)
+    exists = await poker_repo.check_table(user_id)
     if not exists[0]:
         return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
-    res = await katala_repo.get_characteristic(user_id, "games_total")
+    res = await poker_repo.get_characteristic(user_id, "games_total")
     return JSONResponse(content=base.BaseResponse(message=str(res[0])).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.get("/daily", response_model=base.BaseResponse, description="Returns amount of games played today")
+async def get_daily(payload: Dict[str, Any] = Depends(depends.get_payload),
+              session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    poker_repo = poker_repository.PokerRepository(session)
+    exists = await poker_repo.check_table(user_id)
+    if not exists[0]:
+        return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
+    games, current_day = await poker_repo.get_characteristic(user_id, "games_today", "current_day")
+    if current_day != datetime.now().strftime(DATE_FMT):
+        return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=base.BaseResponse(message=str(games)).model_dump(), status_code=status.HTTP_200_OK)

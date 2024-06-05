@@ -59,17 +59,12 @@ class PokerRepository:
         return {"cards": cards, "changes": changes}
     
     async def stop_game(self, user_id) -> int:
-        res = await self.get_characteristic(user_id, "games_today", "games_total", "level", "current_day")
-        games_today, games_total, level, current_day = res
+        res = await self.get_characteristic(user_id, "games_total", "level")
+        games_total, level= res
         games_total += 1
         if games_total % 20 == 0:
             level += 1
-        if (m := datetime.now().strftime(DATE_FMT)) != current_day:
-            games_today = 1
-            current_day = m
-        else:
-            games_today += 1
-        await self.set_characteristic(user_id, games_total=games_total, games_today=games_today, level=level, in_process="FALSE", current_day=f"'{current_day}'")
+        await self.set_characteristic(user_id, games_total=games_total, level=level, in_process="FALSE")
 
     async def take_cards(self, user_id: int):
         cards = list()
