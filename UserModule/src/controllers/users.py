@@ -1,9 +1,9 @@
 import json
-from typing import Any
+from typing import Any, Annotated
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, status )
+from fastapi import ( APIRouter, Depends, status, Query )
 from fastapi.responses import JSONResponse
 
 import schemas.users as users
@@ -40,7 +40,7 @@ async def get_users(limit: int=100,
     }
 
 
-@router.get('/inventory')
+@router.get('/inventory', description="Method for getting user's inventory, returns list of dictionaries with following keys: id, name, type, amount, active")
 async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):
     """ 
@@ -50,7 +50,7 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     users_items_repo = users_items_repository.UsersItemsRepository(session)
     items = await users_items_repo.get_inventory(user_id)
     items_list = [
-        {"id": item.id, "name": item.name, "amount": item.amount}
+        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
         for item in items
     ]
     return {
@@ -58,8 +58,8 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     }
 
 
-@router.post('/inventory')
-async def buy_item(item_name: str,
+@router.post('/inventory', description="Method for buying items")
+async def buy_item(item_id: Annotated[str, Query(description="ID of item which user tries to buy")],
                    payload: dict[str, Any]=Depends(depends.get_payload),
                    session: AsyncSession=Depends(db.get_session)):
     """
@@ -71,17 +71,28 @@ async def buy_item(item_name: str,
     user_repo = user_repository.UserRepository(session)
     src_repo = resources_repository.ResourcesRepository(session)
     users_and_items_repo = users_items_repository.UsersItemsRepository(session)
-    cost = json.loads(await items_repo.get_by_name(item_name, "cost"))
+    cost = json.loads(await items_repo.get_by_id(item_id, "cost"))
     if not await src_repo.has_enough_resources(user_id, cost):
-        response.message = 'not enoug cost'
+        response.message = 'not enough cost'
         return JSONResponse(response.model_dump(), 400)
     cost = {key: -value for key, value in cost.items()}
     await user_repo.update_resourses(user_id, cost)
-    item_id = await items_repo.get_by_name(item_name, "id")
     await users_and_items_repo.add_item(user_id, item_id)
     await session.commit()
     response.message = 'OK'
     return JSONResponse(response.model_dump())
+
+
+@router.get("/set_active", response_model=base.BaseResponse, description="Tries to set an item active, if it exists in user's inventory")
+async def set_active(item_id: Annotated[str, Query(description="ID of item which has to be set active")],
+                   payload: dict[str, Any]=Depends(depends.get_payload),
+                   session: AsyncSession=Depends(db.get_session)):
+    user_id = payload["user_id"]
+    users_and_items_repo = users_items_repository.UsersItemsRepository(session)
+    res = await users_and_items_repo.set_active(user_id, item_id)
+    if res:
+        return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=base.BaseResponse(message="User doesn't have this item").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
 
 
 @router.post('/', status_code=status.HTTP_201_CREATED, response_model=base.BaseResponse)

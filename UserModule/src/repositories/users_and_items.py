@@ -28,7 +28,7 @@ class UsersItemsRepository:
     async def add_item(self, user_id, item_id, active=False):
         tablename = users_and_items.users_and_items.__tablename__
         if await self.check_item(user_id, item_id):
-            stmt = sa.text('''UPDATE {0} SET amount=amount+1 WHERE user_id={1}'''.format(tablename, user_id))
+            stmt = sa.text('''UPDATE {0} SET amount=amount+1 WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
         else:
             stmt = sa.text('''
             INSERT INTO {0} (user_id, item_id, active)
@@ -40,3 +40,14 @@ class UsersItemsRepository:
         stmt = sa.text('''
         DELETE FROM {0} WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
         await self.session.execute(stmt)
+
+    async def set_active(self, user_id, item_id):
+        tablename = users_and_items.users_and_items.__tablename__
+        if not await self.check_item(user_id, item_id):
+            return False
+        stmt = sa.text('''UPDATE {0} SET active=FALSE WHERE user_id={1}
+                       AND item_id IN (SELECT id FROM items WHERE type=(SELECT type FROM items WHERE id={2}));'''.format(tablename, user_id, item_id))
+        await self.session.execute(stmt)
+        stmt = sa.text('''UPDATE {0} SET active=TRUE WHERE user_id={1} AND item_id={2};'''.format(tablename, user_id, item_id))
+        await self.session.execute(stmt)
+        return True
