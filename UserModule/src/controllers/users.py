@@ -9,13 +9,14 @@ from fastapi.responses import JSONResponse
 import schemas.users as users
 import schemas.base as base
 import storage.db as db
-import repositories.user as user_repository
-import repositories.resources as resources_repository
-import repositories.items as items_repository
-import repositories.users_and_items as users_items_repository
-import repositories.resources as resources_repository
-import repositories.cards_users as cards_users
 import utils.depends as depends
+
+from repositories.resources import ResourcesRepository
+from repositories.user import UserRepository
+from repositories.boss_keys import BossKeysRepository
+from repositories.items import ItemsRepository
+from repositories.users_and_items import UsersItemsRepository
+from repositories.cards_users import CardsUsersRepository
 
 
 router = APIRouter(prefix='/users')
@@ -27,7 +28,7 @@ async def get_users(limit: int=100,
     """ 
     Return last 100 users by authority
     """
-    repo = user_repository.UserRepository(session)
+    repo = UserRepository(session)
     rating = await repo.select_rating(limit)
     rating = [{
             'id': user[0],
@@ -47,7 +48,7 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     Return user's inventory
     """
     user_id = payload['user_id']
-    users_items_repo = users_items_repository.UsersItemsRepository(session)
+    users_items_repo = UsersItemsRepository(session)
     items = await users_items_repo.get_inventory(user_id)
     items_list = [
         {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
@@ -67,10 +68,10 @@ async def buy_item(item_id: Annotated[str, Query(description="ID of item which u
     """
     response = base.BaseResponse(message='')
     user_id = payload["user_id"]
-    items_repo = items_repository.ItemsRepository(session)
-    user_repo = user_repository.UserRepository(session)
-    src_repo = resources_repository.ResourcesRepository(session)
-    users_and_items_repo = users_items_repository.UsersItemsRepository(session)
+    items_repo = ItemsRepository(session)
+    user_repo = UserRepository(session)
+    src_repo = ResourcesRepository(session)
+    users_and_items_repo = UsersItemsRepository(session)
     cost = json.loads(await items_repo.get_by_id(item_id, "cost"))
     if not await src_repo.has_enough_resources(user_id, cost):
         response.message = 'not enough cost'
@@ -88,7 +89,7 @@ async def set_active(item_id: Annotated[str, Query(description="ID of item which
                    payload: dict[str, Any]=Depends(depends.get_payload),
                    session: AsyncSession=Depends(db.get_session)):
     user_id = payload["user_id"]
-    users_and_items_repo = users_items_repository.UsersItemsRepository(session)
+    users_and_items_repo = UsersItemsRepository(session)
     res = await users_and_items_repo.set_active(user_id, item_id)
     if res:
         return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
@@ -101,19 +102,26 @@ async def create_user(user: users.UserRequest,
     """
     Create user if not exists
     """
-    user_repo = user_repository.UserRepository(session)
+    user_repo = UserRepository(session)
     if not await user_repo.is_exists(user.id):
-        resources_repo = resources_repository.ResourcesRepository(session)
-        users_cards_repo = cards_users.CardsUsersRepository(session)
+        resources_repo = ResourcesRepository(session)
+        users_cards_repo = CardsUsersRepository(session)
+        bosses_keys_repo = BossKeysRepository(session)
+
         await user_repo.insert_user(
             user.id,
             user.first_name,
             user.last_name,
             user.image
         )
+        
+        # ----User Setup---- 
+        await bosses_keys_repo.setup_bosses_keys_for_user(user.id)
         await users_cards_repo.insert_cards_user(user.id)
         await user_repo.insert_user_items(user.id)
         await resources_repo.insert_resources(user.id)
+        # ----End User Setup----
+
         await session.commit()
-    response = base.BaseResponse(message='OK')
-    return response.model_dump()
+
+    return base.BaseResponse(message='OK').model_dump()

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel
 
 
@@ -21,3 +23,7 @@ class RecourcesRequest(BaseModel):
     soap: int = 0
     toilet_paper: int = 0
     
+
+class UpdateAccount(BaseModel):
+    first_name: Optional[str] = ''
+    last_name: Optional[str] = ''

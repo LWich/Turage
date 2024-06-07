@@ -103,3 +103,15 @@ class UserRepository:
         '''.format(user_tablename, resources_tablename, user_id))
         rows = await self.session.execute(stmt)  
         return rows.first()   
+
+    async def update_user(self, id: int, first_name: str, last_name: str):
+        data = {}
+        if first_name:
+            data['first_name'] = first_name
+        if last_name:
+            data['last_name'] = last_name
+
+        stmt = sa.update(user.User).values(data).where(user.User.id == id)
+
+        await self.session.execute(stmt)
+        

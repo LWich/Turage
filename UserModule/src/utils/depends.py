@@ -1,8 +1,8 @@
 import aiohttp 
-from typing import AsyncGenerator, Any
+from typing import ( AsyncGenerator, Any, Annotated, Union )
 
-from fastapi import ( Depends, Request )
-from fastapi.security import HTTPBearer
+from fastapi import ( Request, WebSocket, Cookie,
+                      WebSocketException, status )
 
 from jwt import PyJWTError
 

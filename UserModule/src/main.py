@@ -2,11 +2,12 @@ import logging
 import os
 
 import uvicorn
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import storage.db
+
 import controllers.account as account
 import controllers.users as users
 import controllers.katala as katala
@@ -15,7 +16,12 @@ import controllers.common as common
 import controllers.jails as jails
 import controllers.upgrades as upgrades
 import controllers.cups as cups
-from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
+import controllers.bosses as bosses
+import ws.ws as ws
+
+from admin import ( UserView, UsersCommonView, UsersItemsView, 
+                    ResourcesView, ItemsView, PokerView, KatalaView, 
+                    CommonView, AdminAuth )
 from sqladmin import Admin
 
 
@@ -57,6 +63,9 @@ app.include_router(common.router)
 app.include_router(jails.router)
 app.include_router(upgrades.router)
 app.include_router(cups.router)
+app.include_router(bosses.router)
+app.include_router(ws.router)
+
 
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")

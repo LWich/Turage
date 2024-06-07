@@ -1,0 +1,49 @@
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+from models.boss import Boss
+from models.boss_keys import BossKeys
+
+
+class BossKeysRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def setup_bosses_keys_for_user(self, user_id: int):
+        boss_tablename = Boss.__tablename__
+        boss_keys_tablename = BossKeys.__tablename__
+        
+        stmt = sa.text('''
+        INSERT INTO {0} (user_id, boss_id)
+        SELECT {1} AS user_id, id AS boss_id 
+        FROM {2} 
+        '''.format(boss_keys_tablename, user_id, boss_tablename))
+
+        await self.session.execute(stmt)
+
+    async def has_enough_keys(self, id: int, user_id: int):
+        boss_tablename = Boss.__tablename__
+        boss_keys_tablename = BossKeys.__tablename__
+        
+        stmt = sa.text('''
+        SELECT ({1}.keys - {0}.amount) AS keys
+        FROM {0}
+        JOIN {1} ON {1}.id={0}.boss_id
+        WHERE {0}.user_id = {2} AND {0}.boss_id = {3}
+        '''.format(boss_keys_tablename, boss_tablename, user_id, id))
+
+        rows = await self.session.execute(stmt)
+        
+        return rows.first()[0] >= 0
+    
+    async def substract_keys(self, id: int, user_id: int):
+        boss_tablename = Boss.__tablename__
+        boss_keys_tablename = BossKeys.__tablename__
+
+        stmt = sa.text('''
+        UPDATE {0}
+        SET amount=amount-(SELECT keys FROM {1} WHERE boss_id={2})
+        WHERE user_id={3} AND boss_id={2}
+        '''.format(boss_keys_tablename, boss_tablename, id, user_id))
+
+        await self.session.execute(stmt)
