@@ -1,4 +1,5 @@
 from typing import List, Dict
+from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -103,3 +104,39 @@ class UserRepository:
         '''.format(user_tablename, resources_tablename, user_id))
         rows = await self.session.execute(stmt)  
         return rows.first()   
+
+    async def update_user(self, id: int, first_name: str, last_name: str):
+        data = {}
+        if first_name:
+            data['first_name'] = first_name
+        if last_name:
+            data['last_name'] = last_name
+
+        stmt = sa.update(user.User).values(data).where(user.User.id == id)
+
+        await self.session.execute(stmt)
+    
+    async def get_zapret(self, id: int):
+        today = datetime.today()
+        stmt = sa.update(user.User).values({
+            'has_zapret': True,
+            'take_zapret': today.date()
+        }).where(user.User.id == id)
+        await self.session.execute(stmt)
+
+    async def has_zapret(self, id: int) -> bool:
+        stmt = sa.select(user.User.has_zapret).where(user.User.id == id)
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
+    
+    async def set_zapret_type(self, id: int, type: int):
+        stmt = sa.update(user.User).values({
+            'zapret_type': type,
+            'has_zapret': False
+        }).where(user.User.id == id)
+        await self.session.execute(stmt)
+    
+    async def get_zapret_type(self, id: int):
+        stmt = sa.select(user.User.zapret_type).where(user.User.id == id)
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]

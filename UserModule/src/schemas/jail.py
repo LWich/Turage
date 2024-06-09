@@ -35,3 +35,7 @@ class UserCards(BaseModel):
     amount_5: int
     amount_6: int
     amount_7: int
+
+
+class ZapretRequest(BaseModel):
+    type: int 

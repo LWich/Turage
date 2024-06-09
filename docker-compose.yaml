@@ -3,6 +3,7 @@ version: '3.8'
 volumes:
   db:
   cache:
+  shared_data:
 
 networks:
   common:
@@ -73,6 +74,7 @@ services:
       dockerfile: UserModule/Dockerfile
     volumes:
       - ./UserModule:/app/UserModule
+      - shared_data:/data
     working_dir: /app/UserModule
     networks:
       - common
@@ -97,6 +99,7 @@ services:
       dockerfile: UserModule/Dockerfile
     volumes:
       - ./UserModule:/app/UserModule
+      - shared_data:/data
     working_dir: /app/UserModule
     networks:
       - common
@@ -104,7 +107,6 @@ services:
     depends_on:
       - database
       - redis
-    
 
   nginx:
     image: nginx:1.24.0

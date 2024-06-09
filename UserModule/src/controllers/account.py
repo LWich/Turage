@@ -51,6 +51,23 @@ async def get_account_info(payload: dict[str, Any]=Depends(depends.get_payload),
     }
 
 
+@router.put('/', response_model=base.BaseResponse)
+async def update_account(account: users_schemas.UpdateAccount,
+                         payload: dict[str, Any]=Depends(depends.get_payload),
+                         session: AsyncSession=Depends(db.get_session)):
+    """
+    Update first_name or last_name
+    """
+    user_id = payload['user_id']
+
+    repo = user_repository.UserRepository(session)
+    await repo.update_user(user_id, account.first_name, account.last_name)
+
+    await session.commit()
+
+    return base.BaseResponse(message='OK').model_dump()
+
+
 @router.get('/friends')
 async def get_friends(limit: int=100,
                       payload: dict[str, Any]=Depends(depends.get_payload),

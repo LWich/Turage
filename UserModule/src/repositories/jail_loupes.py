@@ -24,12 +24,33 @@ class JailLoupesRepository:
         FROM {0} WHERE user_id={1} AND jail_id={2})
         '''.format(tablename, user_id, jail_id))
         await self.session.execute(stmt)
+    
+    async def select_loupe(self, user_id: int, jail_id: int, loupe_id: int):
+        tablename = jail_loupes.JailLoupes.__tablename__
 
-    async def increament_loupes(self, user_id: int, jail_id: int, loupe_id: int):
+        stmt = sa.text('''
+        SELECT amount_{0} FROM {1} WHERE user_id={2} AND jail_id={3}
+        '''.format(loupe_id, tablename, user_id, jail_id))
+
+        rows = await self.session.execute(stmt)
+
+        return rows.first()[0]
+
+    async def increament_loupes(self, user_id: int, jail_id: int, loupe_id: int) -> int:
         tablename = jail_loupes.JailLoupes.__tablename__
         stmt = sa.text('''
         UPDATE {0} SET amount_{1}=amount_{1}+1 
         WHERE user_id={2} AND jail_id={3}
+        RETURNING hodki
         '''.format(tablename, loupe_id, user_id, jail_id))
-        await self.session.execute(stmt)
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
+    
+    async def select_hodki(self, user_id: int, jail_id: int):
+        stmt = sa.select(jail_loupes.JailLoupes.hodki).where(jail_loupes.JailLoupes.user_id == user_id,
+                                                             jail_loupes.JailLoupes.jail_id == jail_id)
+        
+        rows = await self.session.execute(stmt)
+
+        return rows.first()[0]
         

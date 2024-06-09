@@ -39,7 +39,7 @@ async def refresh_tokens(refresh_token: str=Depends(depends.get_refresh_token),
         .update_tokens_pair(user_id, refresh_token, vk_token)
     await session.commit()
     response = Response()
-    response.set_cookie('access_token', access_token, secure=True, httponly=True)
+    response.set_cookie('access_token', access_token, secure=True)
     response.set_cookie('refresh_token', refresh_token, secure=True)
     response.set_cookie('expires_in', expires_in, secure=True)
     return response
@@ -68,7 +68,7 @@ async def callback(code: str,
     await service.update_refresh_token(user_id, refresh_token, expires_in) 
     await session.commit()
     response = RedirectResponse(config.SUCCESS_REDIRECT_URL)
-    response.set_cookie('access_token', access_token, secure=True, httponly=True)
+    response.set_cookie('access_token', access_token, secure=True)
     response.set_cookie('refresh_token', refresh_token, secure=True)
     response.set_cookie('expires_in', expires_in, secure=True)
     return response

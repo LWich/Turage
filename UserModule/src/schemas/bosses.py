@@ -1,0 +1,34 @@
+from pydantic import BaseModel 
+
+
+class BossResponse(BaseModel):
+    id: int 
+    poison: int
+    makeshift: int
+    knife: int
+    cigarettes: int
+    authority: int
+    toilet_paper: int
+    sugar: int
+    boss_set: int 
+    keys: int
+    user_keys: int 
+    victories: int 
+    achievements_1: int 
+    achievements_2: int 
+    achievements_3: int 
+
+
+class BossLevel(BaseModel):
+    level: int
+
+
+class BossSessionResponse(BaseModel):
+    id: int 
+    poison: int 
+    makeshift: int 
+    knife: int 
+    health: int 
+    time: float
+
+    

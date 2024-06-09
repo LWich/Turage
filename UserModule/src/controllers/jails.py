@@ -9,15 +9,17 @@ import storage.db as db
 import storage.cache as cache
 import utils.depends as depends
 
-from schemas.jail import ( Jail, LoupeRequest, Loupe, Card )
+from schemas.jail import ( Jail, LoupeRequest, Loupe, Card, ZapretRequest )
 from schemas.base import BaseResponse
 
+from config import get_zapret_jail_id
 from services.cards import get_random_card
 from repositories.resources import ResourcesRepository
 from repositories.jail import JailRepository
 from repositories.jail_loupes import JailLoupesRepository
 from repositories.cards_users import CardsUsersRepository
 from repositories.cards_categories import CardsCategoriesRepository
+from repositories.user import UserRepository
 
 
 router = APIRouter(
@@ -36,6 +38,30 @@ async def get_jails(session: AsyncSession=Depends(db.get_session)):
                  name=jail.name,  
                  user_image=jail.user_image).model_dump() 
             for jail in jails]
+
+
+@router.post('/zapret', response_model=BaseResponse)
+async def choose_zapret_type(request: ZapretRequest,
+                             payload: dict[str, Any]=Depends(depends.get_payload),
+                             session: AsyncSession=Depends(db.get_session)):
+    """
+    Set zapret if has zapret
+    """
+    if request.type not in (1, 2, 3):
+        raise HTTPException(400, 'wrong zapret type')
+
+    user_id = payload['user_id']
+
+    repo = UserRepository(session)
+
+    if not await repo.has_zapret(user_id):
+        raise HTTPException(400, 'user has not zapret')
+
+    await repo.set_zapret_type(user_id, request.type)
+
+    await session.commit()
+
+    return BaseResponse(message='OK').model_dump()
 
 
 @router.get('/{id}/loupes', response_model=Loupe)
@@ -78,6 +104,10 @@ async def triger_loupe(id: int,
     user_id = payload['user_id']
     loupes_repo = JailLoupesRepository(session)
     await loupes_repo.insert_loupes(user_id, id)
+
+    amount = await loupes_repo.select_loupe(user_id, id, request.loupe_id)
+    if amount == 20:
+        raise HTTPException(400, detail='max loupes')
     
     jail_repo = JailRepository(session)
     resources_repo = ResourcesRepository(session)
@@ -85,9 +115,14 @@ async def triger_loupe(id: int,
     if not await resources_repo.has_enough_resources(user_id, {'energy': energy}):
         raise HTTPException(400, detail='not enough energy')
     
-    await loupes_repo.increament_loupes(user_id, id, request.loupe_id)
+    past_hodki = await loupes_repo.select_hodki(user_id, id)
+    new_hodki = await loupes_repo.increament_loupes(user_id, id, request.loupe_id)
     await resources_repo.update_recources(user_id, {'energy': -energy})
     
+    if new_hodki > past_hodki and id == get_zapret_jail_id():
+        user_repo = UserRepository(session)
+        await user_repo.get_zapret(user_id)
+
     categories_ids = await CardsCategoriesRepository(session).select_categories_ids(id)
     response = Card(id=-1, category_id=-1)
     res = get_random_card(categories_ids)

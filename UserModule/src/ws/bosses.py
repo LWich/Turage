@@ -1,0 +1,238 @@
+import asyncio
+import json
+
+from sqlalchemy.ext.asyncio.session import AsyncSession
+
+from fastapi import ( WebSocket, WebSocketException, status,
+                      APIRouter, Depends )
+
+from storage.db import get_session_maker, get_session
+from services.boss import BossObserver
+from utils.token import decode_token
+
+from repositories.boss import BossRepository
+from repositories.boss_session import BossSessionRepository
+from repositories.boss_user import BossUserRepository
+from repositories.resources import ResourcesRepository
+from repositories.upgrades import UpgradesRepository
+from repositories.user import UserRepository
+
+
+router = APIRouter(prefix='/bosses')
+
+
+async def calculate_damage(user_id: int, session: AsyncSession):
+    [knife_damage, makeshift_damage, poison_damage] = (5000, 5000, 5000)
+    
+    repo = UpgradesRepository(session)
+    user_repo = UserRepository(session)
+
+    upgrades = await repo.get_levels(user_id, ['damage_knife_sugar', 'damage_knife_2sugar',
+                                               'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
+                                               'damage_makeshift_paper', 'damage_makeshift_2paper',
+                                               'second_damage_knife_sugar', 'second_damage_knife_sugar',
+                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
+
+    if upgrades.second_damage_knife_sugar == 42:
+        knife_damage += 2500
+        makeshift_damage += 2500
+        poison_damage += 2500
+
+    if upgrades.second_damage_knife_sugar == 42:
+        knife_damage += 1000
+    
+    if upgrades.second_damage_makeshift_rubles == 42:
+        makeshift_damage += 1000
+    
+    if upgrades.second_damage_poison_cig == 42:
+        poison_damage += 1000
+    
+    knife_damage += 2000 * (upgrades.damage_knife_sugar + upgrades.damage_knife_2sugar)
+    makeshift_damage += 2000 * (upgrades.damage_poison_cig + upgrades.damage_poison_2cig + upgrades.damage_poison_3cig)
+    poison_damage += 2000 * (upgrades.damage_makeshift_paper + upgrades.damage_makeshift_2paper)
+
+    if await user_repo.has_zapret(user_id):
+        zapret_type = await user_repo.get_zapret_type(user_id)
+        match zapret_type:
+            case 1:
+                knife_damage *= 2
+            case 2:
+                makeshift_damage *= 2
+            case 3:
+                poison_damage *= 2
+
+    return (knife_damage, makeshift_damage, poison_damage)
+
+
+# TODO add damage, points and etc to input
+async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+    repo = BossSessionRepository(session)
+
+    [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
+
+    session = await repo.select_session(boss_id, user_id)
+    response = {'health': session.health,
+                'poison': session.poison,
+                'makeshift': session.makeshift,
+                'knife': session.knife,
+                'knife_damage': knife_damage, 
+                'makeshift_damage': makeshift_damage, 
+                'poison_damage': poison_damage}
+    
+    return {'data': response}
+
+async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+    if not isinstance(data, dict):
+        raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
+
+    ability_type = data.get('ability_type')
+    ability_id = data.get('ability_id')
+
+    if not ability_type or not ability_id:
+        return {'error': 'you forget about ability_type or ability_id'}
+
+    if ability_type not in (1, 2, 3):
+        return {'error': 'incorrect ability type'}
+    
+    boss_user_repo = BossUserRepository(session)
+    boss_session_repo = BossSessionRepository(session)
+    resources_repo = ResourcesRepository(session)
+
+    [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
+    
+    resource = ''
+    resource_amount = 10 ** (ability_id - 1)
+
+    damage = resource_amount
+
+    match ability_type:
+        case 1:
+            damage *= knife_damage
+            resource = 'knife'
+        case 2:
+            damage *= makeshift_damage
+            resource = 'makeshift'
+        case 3:
+            damage *= poison_damage
+            resource = 'poison'
+
+    if not await resources_repo.has_enough_resources(user_id, {resource: resource_amount}):
+        return {'error': 'user has not enough resource'}
+    
+    await resources_repo.update_recources(user_id, {resource: -resource_amount})
+    await boss_session_repo.get_damage(boss_id, user_id, damage)
+
+    await boss_user_repo.update_damage(boss_id, user_id, damage)
+
+    return await get_info(user_id, boss_id, session, data)
+    
+async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+    session_repo = BossSessionRepository(session)
+    resources_repo = ResourcesRepository(session)
+
+    await session_repo.get_damage_by_kulak(boss_id, user_id)
+    await resources_repo.update_recources(user_id, {'strength': 0})
+
+    return await get_info(user_id, boss_id, session, data)
+
+async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+    resources_repo = ResourcesRepository(session)
+    boss_session_repo = BossSessionRepository(session)
+
+    if not await resources_repo.has_enough_resources(user_id, {'soap': 25}):
+        return {'error': 'user has not enough resource'}
+
+    await resources_repo.update_recources(user_id, {'soap': -25})
+    await boss_session_repo.delete_session(boss_id, user_id)
+
+    return {'message': 'QUIT'}
+
+async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+    repo = ResourcesRepository(session)
+
+    if not await repo.has_enough_resources(user_id, {'soap': 25}):
+        return {'error': 'user has not enough resource'}
+
+    await repo.update_recources(user_id, {'soap': -25})
+
+    return await get_info(user_id, boss_id, session, data)
+
+
+@router.websocket('/{id}/session')
+async def websocket_endpoint(id: int, 
+                             websocket: WebSocket,
+                             session: AsyncSession=Depends(get_session)):
+    access_token = websocket.cookies.get('access_token')
+    if not access_token:
+        raise WebSocketException(status.WS_1007_INVALID_FRAME_PAYLOAD_DATA)
+    try:
+        payload = decode_token(access_token)
+    except:
+        raise WebSocketException(status.WS_1007_INVALID_FRAME_PAYLOAD_DATA)
+    
+    user_id = payload['user_id']
+
+    boss_session_repo = BossSessionRepository(session)
+    if not await boss_session_repo.has_session(id, user_id):
+        raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
+
+    await websocket.accept()
+
+    observer = BossObserver(user_id, id, session)
+
+    observer.add_command('get_info', get_info)
+    observer.add_command('get_damage', get_damage)
+    observer.add_command('get_damage_by_kulak', get_damage_by_kulak)
+    observer.add_command('quit', quit)
+    observer.add_command('add_time', add_time)
+    
+    health = float('inf')
+    while health > 0:
+        async with get_session_maker().begin() as session:
+            data = await websocket.receive_json()
+            command = data.get('command')
+            data = data.get('data')
+            if not command:
+                raise WebSocketException(code=status.WS_1003_UNSUPPORTED_DATA)
+
+            response = await observer.route_command(command, data)
+
+            data = response.get('data')
+            if data:
+                health = data.get('health')
+
+            response_dump = json.dumps(response)
+            await websocket.send_json(response_dump)
+
+            message = response.get('message')
+            if message is not None and message == 'QUIT':
+                await websocket.close()
+                return 
+            
+            await session.commit()
+
+    async with get_session_maker().begin() as session:
+        boss_session_repo = BossSessionRepository(session)
+        boss_user_repo = BossUserRepository(session)
+        boss_repo = BossRepository(session)
+        resources_repo = ResourcesRepository(session)
+
+        level = await boss_session_repo.get_level(id, user_id)
+        await boss_user_repo.update_boss_user(id, user_id, level)
+        boss = await boss_repo.select_boss(id)
+
+        # TODO add rewards boss set
+        resources_repo.update_recources(user_id, {
+            'authority': boss.authority,
+            'cigarettes': boss.cigarettes,
+            'knife': boss.knife,
+            'sugar': boss.sugar,
+            'makeshift': boss.makeshift,
+            'poison': boss.poison,
+            'toilet_paper': boss.toilet_paper,
+        })
+
+        await boss_session_repo.delete_session(id, user_id)
+        await session.commit()
+
+    raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
