@@ -9,7 +9,7 @@ DATE_FMT = "%Y-%m-%d"
 
 class Brigades:
 
-    def __init__(self, session):
+    def __init__(self, session: AsyncSession):
         self.session = session
 
     async def get_news(self, brigade_id, start_date=None):
@@ -46,7 +46,7 @@ class Brigades:
     async def get_levels(self, brigade_id):
         tablename = brigades.Brigades.__tablename__
         stmt = sa.text('''SELECT talent_a, talent_b, talent_c FROM {0} WHERE id={1}'''.format(tablename, brigade_id))
-        result = await self.session.execute()
+        result = await self.session.execute(stmt)
         return result.first()
     
     async def upgrade(self, brigade_id, talent_name):
@@ -58,7 +58,7 @@ class Brigades:
         tablename = users_and_brigades.users_and_brigades.__tablename__
         stmt = sa.text('''SELECT user_id FROM {0} WHERE brigade_id={1};'''.format(tablename, brigade_id))
         result = await self.session.execute(stmt)
-        return result
+        return result.all()
     
     async def update_role(self, brigade_id, user_id, role):
         tablename = users_and_brigades.users_and_brigades.__tablename__

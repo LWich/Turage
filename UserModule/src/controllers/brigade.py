@@ -68,13 +68,13 @@ async def get_brigades(session: AsyncSession = Depends(db.get_session)):
     return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get('/participants', response_model=base.BaseResponse, description="Returns participants list in format")
+@router.get('/participants', response_model=base.BaseResponse, description="Returns participants list in format [first_usrID, second_usrID, ...]")
 async def get_participants(brigade_id: Annotated[int, Query(description="ID of brigades which members need to be displayed")],
                             session: AsyncSession = Depends(db.get_session)):
     brigades_repo = brigades_repository.Brigades(session)
     res = await brigades_repo.get_members(brigade_id)
-    result = list(x.id for x in res)
-    return JSONResponse(content=base.BaseResponse(message=json.dumps(result)), status_code=status.HTTP_200_OK)
+    result = list(x.user_id for x in res)
+    return JSONResponse(content=base.BaseResponse(message=json.dumps(result)).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get('/talents', response_model=brigade.LevelsResponse)
@@ -100,7 +100,7 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     await resource_repo.update_recources(user_id, {"soap": -50})
     await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
-    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_CREATED)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get('/promote', response_model=base.BaseResponse, description="Promote a user in brigade")
@@ -111,7 +111,8 @@ async def promote(brigade_id: Annotated[int, Query(description="ID of brigade wh
                          payload: Dict = Depends(depends.get_payload)):
     brigade_repo = brigades_repository.Brigades(session)
     promoter = payload["user_id"]
-    if await brigade_repo.get_role(brigade_id, promoter) not in PROMOTER_ROLES:
+    promoters_role, = await brigade_repo.get_role(brigade_id, promoter)
+    if promoters_role not in PROMOTER_ROLES:
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to promote").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.update_role(brigade_id, user_id, role)
-    return JSONResponse(content=base.BaseResponse())
+    return JSONResponse(content=base.BaseResponse(message="Successfully changed role").model_dump(), status_code=status.HTTP_200_OK)
