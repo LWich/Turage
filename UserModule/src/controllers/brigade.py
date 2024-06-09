@@ -1,26 +1,117 @@
-from fastapi import (APIRouter, Depends)
+from fastapi import (APIRouter, Depends, Query, status)
+from fastapi.responses import JSONResponse
 from datetime import datetime
-from repositories
+import repositories.brigades as brigades_repository
+import repositories.resources as resource_repository
+from typing import Annotated, Dict
+from sqlalchemy.ext.asyncio.session import AsyncSession
+import utils.depends as depends
+from storage import db
+import json
+from schemas import base, news, brigade
 
 
+DATE_FMT = "%Y-%m-%d"
 router = APIRouter(prefix="/brigade")
+PROMOTER_ROLES = ["owner"]
 
 
-@router.get('/news')
-def get_news():
-    pass
+@router.get('/news', response_model=base.BaseResponse, description='''Returns list of brigade's news in following format: [{"news": "Text", "date": "%Y-%m-%d"}, ...]''')
+async def get_news(brigade_id: Annotated[int, Query(description="ID of the brigade")],
+             start_date: Annotated[str, Query(description="Start date for news in format YYYY-mm-dd")] = None,
+             session: AsyncSession = Depends(db.get_session),
+             payload: Dict = Depends(depends.get_payload)):
+    user_id = payload["user_id"]
+    brigades_repo = brigades_repository.Brigades(session)
+    res = await brigades_repo.get_news(brigade_id, start_date)
+    result = list()
+    for x, y in res:
+        result.append({"news": x, "date": y.strftime(DATE_FMT)})
+    return JSONResponse(content=base.BaseResponse(message=json.dumps(result)).model_dump(), status_code=status.HTTP_201_CREATED)
 
 
-@router.get('/participants')
-def get_participants():
-    pass
+@router.post('/news', response_model=base.BaseResponse, description='''Add news to brigade in following format: {"news": "Text", "date": "%Y-%m-%d"}''')
+async def get_news(brigade_id: Annotated[int, Query(description="ID of the brigade")],
+             news: news.NewsRequest,
+             session: AsyncSession = Depends(db.get_session),
+             payload: Dict = Depends(depends.get_payload)):
+    #кто угодно может добавлять новости
+    brigades_repo = brigades_repository.Brigades(session)
+    await brigades_repo.add_news(brigade_id, news.text, news.date)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get('/talents')
-def get_talents():
-    pass
+@router.post('/', response_model=base.BaseResponse, description="Create a new brigade")
+async def create_brigade(brigade_: brigade.BrigadeRequest,
+                         payload: Dict = Depends(depends.get_payload),
+                         session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    resource_repo = resource_repository.ResourcesRepository(session)
+    brigades_repo = brigades_repository.Brigades(session)
+    if not await resource_repo.has_enough_resources(user_id, {"soap": 100}):
+        return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    await resource_repo.update_recources(user_id, {"soap": -100})
+    await brigades_repo.create_new(brigade_.name, brigade_.icon, brigade_.requirements)
+    id, = await brigades_repo.get_by_name(brigade_.name, "id")
+    await brigades_repo.user_join(id, user_id, "owner")
+    await brigades_repo.add_news(id, f"Brigade {brigade_.name} was created", datetime.now().strftime(DATE_FMT))
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_201_CREATED)
 
 
-@router.get('/management')
-def get_management():
-    pass
+@router.get('/', response_model=base.BaseResponse, description="""Get list of existing brigades ib format [{"id": 1, "name": "", "max_members": 30, "members": 10, "icon": "icon.png", "requirements": "{}"}, ...]""")
+async def get_brigades(session: AsyncSession = Depends(db.get_session)):
+    brigades_repo = brigades_repository.Brigades(session)
+    res = await brigades_repo.get_brigades()
+    resp = list()
+    for x in res:
+        resp.append({"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "requirements": x.requirements})
+    return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.get('/participants', response_model=base.BaseResponse, description="Returns participants list in format")
+async def get_participants(brigade_id: Annotated[int, Query(description="ID of brigades which members need to be displayed")],
+                            session: AsyncSession = Depends(db.get_session)):
+    brigades_repo = brigades_repository.Brigades(session)
+    res = await brigades_repo.get_members(brigade_id)
+    result = list(x.id for x in res)
+    return JSONResponse(content=base.BaseResponse(message=json.dumps(result)), status_code=status.HTTP_200_OK)
+
+
+@router.get('/talents', response_model=brigade.LevelsResponse)
+async def get_talents(brigade_id: Annotated[str, Query(description="ID of brigade which talents are wanted")],
+                      session: AsyncSession = Depends(db.get_session),
+                      payload: Dict = Depends(depends.get_payload)):
+    brigade_repo = brigades_repository.Brigades(session)
+    res = await brigade_repo.get_levels(brigade_id)
+    return JSONResponse(content=brigade.LevelsResponse(talent_a=res.talent_a, talent_b=res.talent_b, talent_c=res.talent_c).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.post('/talents', response_model=base.BaseResponse, description="Increase one of three existing talents")
+async def pump_talents(brigade_id: Annotated[str, Query(description="ID of brigade which talents are wanted")],
+                    talent: Annotated[str, Query(description="Which talent is increased, one of following: a, b or c")],
+                    session: AsyncSession = Depends(db.get_session),
+                    payload: Dict = Depends(depends.get_payload)):
+    if talent not in ["a", "b", "c"]:
+        return JSONResponse(content=base.BaseResponse(message="Invalid talent name").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    user_id = payload["user_id"]
+    resource_repo = resource_repository.ResourcesRepository(session)
+    brigade_repo = brigades_repository.Brigades(session)
+    if not await resource_repo.has_enough_resources(user_id, {"soap": 50}):
+        return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    await resource_repo.update_recources(user_id, {"soap": -50})
+    await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_CREATED)
+
+
+@router.get('/promote', response_model=base.BaseResponse, description="Promote a user in brigade")
+async def promote(brigade_id: Annotated[int, Query(description="ID of brigade which member's role is changed")],
+                         user_id: Annotated[int, Query(description="ID of user whose role is changed")],
+                         role: Annotated[str, Query(description="Role which is set to specified user")],
+                         session: AsyncSession = Depends(db.get_session),
+                         payload: Dict = Depends(depends.get_payload)):
+    brigade_repo = brigades_repository.Brigades(session)
+    promoter = payload["user_id"]
+    if await brigade_repo.get_role(brigade_id, promoter) not in PROMOTER_ROLES:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to promote").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.update_role(brigade_id, user_id, role)
+    return JSONResponse(content=base.BaseResponse())

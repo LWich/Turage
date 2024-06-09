@@ -95,6 +95,18 @@ async def set_active(item_id: Annotated[str, Query(description="ID of item which
     return JSONResponse(content=base.BaseResponse(message="User doesn't have this item").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
 
 
+@router.get("/set_active", response_model=base.BaseResponse, description="Tries to set an item inactive, if it exists in user's inventory and is set")
+async def set_active(item_id: Annotated[str, Query(description="ID of item which has to be set inactive")],
+                   payload: dict[str, Any]=Depends(depends.get_payload),
+                   session: AsyncSession=Depends(db.get_session)):
+    user_id = payload["user_id"]
+    users_and_items_repo = users_items_repository.UsersItemsRepository(session)
+    res = await users_and_items_repo.set_inactive(user_id, item_id)
+    if res:
+        return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=base.BaseResponse(message="User doesn't have this item").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+
+
 @router.post('/', status_code=status.HTTP_201_CREATED, response_model=base.BaseResponse)
 async def create_user(user: users.UserRequest,
                       session: AsyncSession=Depends(db.get_session)):

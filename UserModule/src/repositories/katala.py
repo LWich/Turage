@@ -84,4 +84,4 @@ class KatalaRepository:
             continue
         cards[num] = new_card
         await self.set_characteristic(user_id, cards=f"'{','.join(cards)}'", changes=changes-1)
-        return {"cards": f"'{','.join(cards)}'", "code": status.HTTP_200_OK}
+        return {"cards": f"{','.join(cards)}", "code": status.HTTP_200_OK}

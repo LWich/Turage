@@ -51,3 +51,11 @@ class UsersItemsRepository:
         stmt = sa.text('''UPDATE {0} SET active=TRUE WHERE user_id={1} AND item_id={2};'''.format(tablename, user_id, item_id))
         await self.session.execute(stmt)
         return True
+    
+    async def set_inactive(self, user_id, item_id):
+        tablename = users_and_items.users_and_items.__tablename__
+        if not await self.check_item(user_id, item_id):
+            return False
+        stmt = sa.text('''UPDATE {0} SET active=FALSE WHERE user_id={1} AND item_id={2};'''.format(tablename, user_id, item_id))
+        await self.session.execute(stmt)
+        return True

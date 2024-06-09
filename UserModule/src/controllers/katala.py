@@ -144,7 +144,7 @@ async def free(payload: Dict[str, Any] = Depends(depends.get_payload),
     exists = await katala_repo.check_table(user_id)
     if not exists[0]:
         return JSONResponse(content=base.BaseResponse(message="yes").model_dump(), status_code=status.HTTP_200_OK)
-    last_game = await katala_repo.get_characteristic(user_id, "last_game")
+    last_game, = await katala_repo.get_characteristic(user_id, "last_game")
     if datetime.now().strftime(DATE_FMT) == last_game:
         return JSONResponse(content=base.BaseResponse(message="no").model_dump(), status_code=status.HTTP_200_OK)
     return JSONResponse(content=base.BaseResponse(message="yes").model_dump(), status_code=status.HTTP_200_OK)

@@ -15,6 +15,7 @@ import controllers.common as common
 import controllers.jails as jails
 import controllers.upgrades as upgrades
 import controllers.cups as cups
+import controllers.brigade as brigade
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
 from sqladmin import Admin
 
@@ -57,6 +58,7 @@ app.include_router(common.router)
 app.include_router(jails.router)
 app.include_router(upgrades.router)
 app.include_router(cups.router)
+app.include_router(brigade.router)
 
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")

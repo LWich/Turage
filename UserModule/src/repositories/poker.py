@@ -89,4 +89,4 @@ class PokerRepository:
             continue
         cards[num] = new_card
         await self.set_characteristic(user_id, cards=f"'{','.join(cards)}'", changes=changes-1)
-        return {"cards": f"'{','.join(cards)}'"}
+        return {"cards": f"{','.join(cards)}"}

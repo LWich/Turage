@@ -54,7 +54,7 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
         in_process, games_today, current_day, level = False, 0, datetime.now().strftime(DATE_FMT), 1
     if in_process:
         return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="game already in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
-    if games_today == 45 and current_day == datetime.now().strftime(DATE_FMT):
+    if games_today == 45 and current_day == datetime.now().strftime(DATE_FMT) and resource == "soap":
         return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="daily games limit reached").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     match resource:
         case "soap":
