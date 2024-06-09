@@ -1,4 +1,6 @@
 import os
+import json
+from random import randint
 
 from celery import Celery
 import psycopg2
@@ -44,9 +46,43 @@ def update_resources():
     conn.close()
 
 
+@celery.task 
+def generate_jail_id():
+    with open('data/data.json', 'r') as f:
+        data = json.load(f)
+
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+    
+    cur.execute('''
+    UPDATE users SET has_zapret=false;
+    ''')
+
+    conn.commit()
+    conn.close()
+
+    jail_id = randint(1, 9)
+
+    data['zapret']['jail_id'] = jail_id
+
+    with open('data/data.json', 'w') as f:
+        json.dump(data, f)
+
+
+# TODO create task for generate jail_id for zapret
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(604800.0, 
                              update_resources.s(), 
                              name='get rewards every week')
+    sender.add_periodic_task(86400.0,
+                             generate_jail_id.s(),
+                             name='update jail_id for zapret every day')
     

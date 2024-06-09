@@ -12,7 +12,6 @@ CREATE TABLE brigades_and_users (
     brigade_id INTEGER NOT NULL,
     role VARCHAR NOT NULL
 );
-ALTER TABLE users_and_items DROP CONSTRAINT users_and_items_user_id_fkey;
 ALTER TABLE users_and_items DROP CONSTRAINT users_and_items_item_id_fkey;
 INSERT INTO items (id, type, name, image, cost) VALUES (0, 'crow', 'crow', 'crow', '{"rubles": 1000}'),
 (1, 'arms', 'keys', 'keys', '{"rubles": 1000}'),

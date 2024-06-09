@@ -15,6 +15,7 @@ from repositories.boss_session import BossSessionRepository
 from repositories.boss_user import BossUserRepository
 from repositories.resources import ResourcesRepository
 from repositories.upgrades import UpgradesRepository
+from repositories.user import UserRepository
 
 
 router = APIRouter(prefix='/bosses')
@@ -24,6 +25,7 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     [knife_damage, makeshift_damage, poison_damage] = (5000, 5000, 5000)
     
     repo = UpgradesRepository(session)
+    user_repo = UserRepository(session)
 
     upgrades = await repo.get_levels(user_id, ['damage_knife_sugar', 'damage_knife_2sugar',
                                                'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
@@ -48,6 +50,16 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     knife_damage += 2000 * (upgrades.damage_knife_sugar + upgrades.damage_knife_2sugar)
     makeshift_damage += 2000 * (upgrades.damage_poison_cig + upgrades.damage_poison_2cig + upgrades.damage_poison_3cig)
     poison_damage += 2000 * (upgrades.damage_makeshift_paper + upgrades.damage_makeshift_2paper)
+
+    if await user_repo.has_zapret(user_id):
+        zapret_type = await user_repo.get_zapret_type(user_id)
+        match zapret_type:
+            case 1:
+                knife_damage *= 2
+            case 2:
+                makeshift_damage *= 2
+            case 3:
+                poison_damage *= 2
 
     return (knife_damage, makeshift_damage, poison_damage)
 

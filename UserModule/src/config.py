@@ -1,4 +1,5 @@
 import os 
+import json
 
 from dotenv import load_dotenv
 
@@ -23,6 +24,10 @@ root_password = os.getenv('ROOT_PASSWORD')
 
 CARD_CHANCE = 0.6
 
+def get_zapret_jail_id() -> int:
+    with open('data/data.json', 'r') as f:
+        data = json.load(f)
+    return data['zapret']['jail_id']
 
 def get_postgres_async_url() -> str:
     host = os.environ.get('DB_HOST', 'localhost')
