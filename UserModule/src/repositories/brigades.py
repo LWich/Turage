@@ -90,3 +90,8 @@ class Brigades:
         stmt = sa.text('''SELECT role FROM {0} WHERE user_id={1} AND brigade_id={2}'''.format(tablename, user_id, brigade_id))
         res = await self.session.execute(stmt)
         return res.first()
+
+    async def kick_user(self, brigade_id, user_id):
+        tablename = users_and_brigades.users_and_brigades.__tablename__
+        stmt = sa.text('''DELETE FROM {0} WHERE user_id={1} AND brigade_id={2}'''.format(tablename, user_id, brigade_id))
+        await self.session.execute(stmt)

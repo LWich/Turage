@@ -116,3 +116,17 @@ async def promote(brigade_id: Annotated[int, Query(description="ID of brigade wh
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to promote").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.update_role(brigade_id, user_id, role)
     return JSONResponse(content=base.BaseResponse(message="Successfully changed role").model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.delete('/kick', description="Kicks user from brigade")
+async def kick(brigade_id: Annotated[int, Query(description="ID of brigade from which user is kicked")],
+               user_id: Annotated[int, Query(description="ID of user who is kicked")],
+               payload: Dict = Depends(depends.get_payload),
+               session: AsyncSession = Depends(db.get_session)):
+    brigade_repo = brigades_repository.Brigades(session)
+    promoter = payload["user_id"]
+    promoters_role, = await brigade_repo.get_role(brigade_id, promoter)
+    if promoters_role not in PROMOTER_ROLES:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to kick").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.kick_user(brigade_id, user_id)
+    return JSONResponse(content=base.BaseResponse(message="Successfully deleted user").model_dump(), status_code=status.HTTP_200_OK)
