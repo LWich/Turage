@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import ( Optional, List )
 
 from pydantic import BaseModel
 
@@ -27,3 +27,17 @@ class RecourcesRequest(BaseModel):
 class UpdateAccount(BaseModel):
     first_name: Optional[str] = ''
     last_name: Optional[str] = ''
+
+
+class IventoryItem(BaseModel):
+    id: int
+    name: str 
+    type: str 
+    amount: int 
+    active: bool
+
+
+class UserInfoResponse(BaseModel):
+    first_name: str 
+    last_name: str 
+    inventory: List[IventoryItem]

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 import config
-from storage.db import get_engine
+from storage.db import get_engine, init_tables
 from models import auth as auth_model
 import controllers.auth as auth
 
@@ -44,6 +44,11 @@ app.add_middleware(
 
 
 app.include_router(auth.router)
+
+
+@app.on_event('startup')
+async def startup():
+    init_tables()
 
 
 if __name__ == '__main__':

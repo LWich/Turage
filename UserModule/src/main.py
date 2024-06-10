@@ -19,6 +19,7 @@ import controllers.cups as cups
 import controllers.brigade as brigade
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
 import controllers.bosses as bosses
+import controllers.seller as seller
 import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
@@ -59,6 +60,7 @@ app.add_middleware(
 app.include_router(account.router)
 app.include_router(users.router)
 yard_router = APIRouter(prefix="/yard")
+yard_router.include_router(seller.router)
 yard_router.include_router(katala.router)
 yard_router.include_router(poker.router)
 app.include_router(yard_router)

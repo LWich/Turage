@@ -1,9 +1,12 @@
+import os
 from functools import lru_cache
 
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.ext.asyncio.session import async_sessionmaker
 from sqlalchemy import create_engine
+
+from yoyo import ( get_backend, read_migrations )
 
 import config
 
@@ -27,4 +30,13 @@ async def get_session():
 
 class Base(DeclarativeBase):
     ...
+
+
+def init_tables():
+    url = config.get_postgres_url().replace('+psycopg2', '')
+    backend = get_backend(url)
+    migrations = read_migrations(os.path.join(os.path.dirname(__file__), '..', '..', 'migrations'))
+
+    with backend.lock():
+        backend.apply_migrations(backend.to_apply(migrations))
     

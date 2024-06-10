@@ -59,6 +59,31 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     }
 
 
+@router.get('/{id}', response_model=users.UserInfoResponse)
+async def get_user_by_id(id: int,
+                         payload: dict[str, Any]=Depends(depends.get_payload),
+                         session: AsyncSession=Depends(db.get_session)):
+    """
+    Get user info by id
+    """
+    users_repo = UserRepository(session)
+    users_items_repo = UsersItemsRepository(session)
+
+    items = await users_items_repo.get_inventory(id)
+    items_list = [
+        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
+        for item in items
+    ]
+
+    user = await users_repo.select_user_by_id(id)
+
+    return {
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'inventory': items_list
+    }
+
+
 @router.post('/inventory', description="Method for buying items")
 async def buy_item(item_id: Annotated[str, Query(description="ID of item which user tries to buy")],
                    payload: dict[str, Any]=Depends(depends.get_payload),

@@ -27,16 +27,13 @@ templates = Jinja2Templates(directory="src/templates")
 # TODO fix refresh token
 @router.get('/refresh')
 async def refresh_tokens(refresh_token: str=Depends(depends.get_refresh_token),
-                         payload: dict=Depends(depends.get_payload),
                          session: AsyncSession=Depends(db.get_session)):
     """
     Refresh JWT token and Refresh Token
     """
-    user_id = payload['user_id']
-    vk_token = payload['vk_token']
     service = auth_service.AuthService(session)  
     [access_token, refresh_token, expires_in] = await service \
-        .update_tokens_pair(user_id, refresh_token, vk_token)
+        .update_tokens_pair(refresh_token)
     await session.commit()
     response = Response()
     response.set_cookie('access_token', access_token, secure=True)
