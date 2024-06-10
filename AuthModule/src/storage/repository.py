@@ -12,7 +12,7 @@ class SQLAlchemyRepository:
         tablename = auth.AuthSession.__tablename__
         stmt = sa.text('''
         INSERT INTO {0} (user_id, refresh_token, expires_in, vk_token) 
-        SELECT {1}, \'{2}\', {3} WHERE NOT EXISTS (SELECT 1 
+        SELECT {1}, '{2}', {3}, '{4}' WHERE NOT EXISTS (SELECT 1 
         FROM {0} WHERE user_id={1})
         '''.format(tablename, user_id, refresh_token, expires_in, vk_token))
         await self.session.execute(stmt)

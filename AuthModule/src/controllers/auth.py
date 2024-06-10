@@ -32,8 +32,7 @@ async def refresh_tokens(refresh_token: str=Depends(depends.get_refresh_token),
     Refresh JWT token and Refresh Token
     """
     service = auth_service.AuthService(session)  
-    [access_token, refresh_token, expires_in] = await service \
-        .update_tokens_pair(refresh_token)
+    [access_token, refresh_token, expires_in] = await service.update_tokens_pair(refresh_token)
     await session.commit()
     response = Response()
     response.set_cookie('access_token', access_token, secure=True)
