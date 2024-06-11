@@ -150,3 +150,29 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         return rows.first()
     
+    async def select_user_info_for_boss(self, user_id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT total_talant_points, talant_points, total_damage FROM {0} WHERE id={1}
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()
+    
+    async def add_talant_points(self, user_id: int, talant_points: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET total_talant_points=total_talant_points+{1}, talant_points=talant_points+{1}
+        WHERE id={2}
+        '''.format(tablename, talant_points, user_id))
+        await self.session.execute(stmt)
+    
+    async def update_total_damage(self, user_id: int, damage: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET total_damage=total_damage+{1}
+        WHERE id={2}
+        '''.format(tablename, damage, user_id))
+        await self.session.execute(stmt)
+        

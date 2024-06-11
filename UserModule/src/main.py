@@ -2,8 +2,7 @@ import logging
 import os
 
 import uvicorn
-from fastapi import ( FastAPI, APIRouter, Request )
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import ( FastAPI, APIRouter )
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
