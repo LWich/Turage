@@ -4,6 +4,7 @@ from pydantic import BaseModel
 class BrigadeRequest(BaseModel):
     name: str
     icon: str | None = ""
+    arms: str | None = ""
     requirements: str | None = "{}"
 
     model_config = {
@@ -12,6 +13,7 @@ class BrigadeRequest(BaseModel):
                 {
                     "name": "My Brigade",
                     "icon": "icon.png",
+                    "arms": "arms.png",
                     "requirements": '{"authority": 1000000}'
                 }
             ]

@@ -27,9 +27,9 @@ class Brigades:
             tablename, brigade_id, news, date))
         await self.session.execute(stmt)
     
-    async def create_new(self, name, icon='', requirements='{}'):
+    async def create_new(self, name, icon='', arms='', requirements='{}'):
         tablename = brigades.Brigades.__tablename__
-        stmt = sa.text('''INSERT INTO {0} (name, icon, requirements) VALUES ('{1}', '{2}', '{3}');'''.format(tablename, name, icon, requirements))
+        stmt = sa.text('''INSERT INTO {0} (name, icon, arms, requirements) VALUES ('{1}', '{2}', '{3}', '{4}');'''.format(tablename, name, icon, arms, requirements))
         await self.session.execute(stmt)
     
     async def get_by_name(self, name, parameter):
@@ -41,6 +41,11 @@ class Brigades:
     async def change_icon(self, brigade_id, icon):
         tablename = brigades.Brigades.__tablename__
         stmt = sa.text('''UPDATE {0} SET icon='{1}' WHERE id={2};'''.format(tablename, icon, brigade_id))
+        await self.session.execute(stmt)
+
+    async def change_arms(self, brigade_id, arms):
+        tablename = brigades.Brigades.__tablename__
+        stmt = sa.text('''UPDATE {0} SET arms='{1}' WHERE id={2};'''.format(tablename, arms, brigade_id))
         await self.session.execute(stmt)
     
     async def get_levels(self, brigade_id):
@@ -82,7 +87,7 @@ class Brigades:
     
     async def get_brigades(self):
         tablename = brigades.Brigades.__tablename__
-        stmt = sa.text('''SELECT id, name, max_members, members, icon, requirements FROM {0};'''.format(tablename))
+        stmt = sa.text('''SELECT id, name, max_members, members, icon, arms, requirements FROM {0};'''.format(tablename))
         return await self.session.execute(stmt)
     
     async def get_role(self, brigade_id, user_id):
@@ -94,4 +99,21 @@ class Brigades:
     async def kick_user(self, brigade_id, user_id):
         tablename = users_and_brigades.users_and_brigades.__tablename__
         stmt = sa.text('''DELETE FROM {0} WHERE user_id={1} AND brigade_id={2}'''.format(tablename, user_id, brigade_id))
+        await self.session.execute(stmt)
+    
+    async def get_brigade(self, user_id):
+        tablename = users_and_brigades.users_and_brigades.__tablename__
+        stmt = sa.text('''SELECT brigade_id FROM {0} WHERE user_id={1};'''.format(tablename, user_id))
+        res = await self.session.execute(stmt)
+        return res.first()
+    
+    async def get_brigade_info(self, brigade_id):
+        tablename = brigades.Brigades.__tablename__
+        stmt = sa.text('''SELECT id, name, max_members, members, icon, arms, requirements FROM {0} WHERE id={1}'''.format(tablename, brigade_id))
+        res = await self.session.execute(stmt)
+        return res.first()
+    
+    async def user_leave(self, user_id):
+        tablename = users_and_brigades.users_and_brigades.__tablename__
+        stmt = sa.text('''DELETE FROM {0} WHERE user_id={1}'''.format(tablename, user_id))
         await self.session.execute(stmt)

@@ -51,20 +51,20 @@ async def create_brigade(brigade_: brigade.BrigadeRequest,
     if not await resource_repo.has_enough_resources(user_id, {"soap": 100}):
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     await resource_repo.update_recources(user_id, {"soap": -100})
-    await brigades_repo.create_new(brigade_.name, brigade_.icon, brigade_.requirements)
+    await brigades_repo.create_new(brigade_.name, brigade_.icon, brigade_.arms, brigade_.requirements)
     id, = await brigades_repo.get_by_name(brigade_.name, "id")
     await brigades_repo.user_join(id, user_id, "owner")
     await brigades_repo.add_news(id, f"Brigade {brigade_.name} was created", datetime.now().strftime(DATE_FMT))
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_201_CREATED)
 
 
-@router.get('/', response_model=base.BaseResponse, description="""Get list of existing brigades ib format [{"id": 1, "name": "", "max_members": 30, "members": 10, "icon": "icon.png", "requirements": "{}"}, ...]""")
+@router.get('/', response_model=base.BaseResponse, description="""Get list of existing brigades ib format [{"id": 1, "name": "", "max_members": 30, "members": 10, "icon": "icon.png", "arms": "arms.png", "requirements": "{}"}, ...]""")
 async def get_brigades(session: AsyncSession = Depends(db.get_session)):
     brigades_repo = brigades_repository.Brigades(session)
     res = await brigades_repo.get_brigades()
     resp = list()
     for x in res:
-        resp.append({"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "requirements": x.requirements})
+        resp.append({"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "arms": x.arms, "requirements": x.requirements})
     return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
 
 

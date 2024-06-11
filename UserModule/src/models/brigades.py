@@ -9,6 +9,7 @@ class Brigades(db.Base):
     max_members = sa.Column("max_members", sa.Integer)
     members = sa.Column("members", sa.Integer)
     icon = sa.Column("icon", sa.String)
+    arms = sa.Column("arms", sa.String)
     talent_a = sa.Column("talent_a", sa.Integer)
     talent_b = sa.Column("talent_b", sa.Integer)
     talent_c = sa.Column("talent_c", sa.Integer)

@@ -1,5 +1,5 @@
 import json
-from typing import Any, Annotated
+from typing import Any, Annotated, Dict
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -10,13 +10,14 @@ import schemas.users as users
 import schemas.base as base
 import storage.db as db
 import utils.depends as depends
-
+import json
 from repositories.resources import ResourcesRepository
 from repositories.user import UserRepository
 from repositories.boss_keys import BossKeysRepository
 from repositories.items import ItemsRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.cards_users import CardsUsersRepository
+from repositories.brigades import Brigades
 
 
 router = APIRouter(prefix='/users')
@@ -56,31 +57,6 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     ]
     return {
         'data': items_list
-    }
-
-
-@router.get('/{id}', response_model=users.UserInfoResponse)
-async def get_user_by_id(id: int,
-                         payload: dict[str, Any]=Depends(depends.get_payload),
-                         session: AsyncSession=Depends(db.get_session)):
-    """
-    Get user info by id
-    """
-    users_repo = UserRepository(session)
-    users_items_repo = UsersItemsRepository(session)
-
-    items = await users_items_repo.get_inventory(id)
-    items_list = [
-        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
-        for item in items
-    ]
-
-    user = await users_repo.select_user_by_id(id)
-
-    return {
-        'first_name': user.first_name,
-        'last_name': user.last_name,
-        'inventory': items_list
     }
 
 
@@ -162,3 +138,63 @@ async def create_user(user: users.UserRequest,
         await session.commit()
 
     return base.BaseResponse(message='OK').model_dump()
+
+
+@router.get("/brigade", response_model=base.BaseResponse, description="Returns ID of user's brigade")
+async def get_brigade(payload: Dict = Depends(depends.get_payload),
+                      session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = Brigades(session)
+    res, = await brigade_repo.get_brigade(user_id)
+    if res is None:
+        res = ""
+    return JSONResponse(content=base.BaseResponse(message=str(res)).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.post("/brigade", response_model=base.BaseResponse, description="Attends to given brigade")
+async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigade which user wants to join")],
+                      payload: Dict = Depends(depends.get_payload),
+                      session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = Brigades(session)
+    resource_repo = ResourcesRepository(session)
+    brigade_info = await brigade_repo.get_brigade_info(brigade_id)
+    reqs = json.loads(brigade_info.requirements)
+    if reqs != {} and not await resource_repo.has_enough_resources(user_id, reqs):
+        return JSONResponse(content=base.BaseResponse(message="Requirements not satisfied").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.user_join(brigade_id, user_id, "member")
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.delete("/brigade", response_model=base.BaseResponse, description="User leaves his brigade")
+async def delete_brigade(payload: Dict = Depends(depends.get_payload),
+                      session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = Brigades(session)
+    await brigade_repo.user_leave(user_id)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.get('/{id}', response_model=users.UserInfoResponse)
+async def get_user_by_id(id: int,
+                         payload: dict[str, Any]=Depends(depends.get_payload),
+                         session: AsyncSession=Depends(db.get_session)):
+    """
+    Get user info by id
+    """
+    users_repo = UserRepository(session)
+    users_items_repo = UsersItemsRepository(session)
+
+    items = await users_items_repo.get_inventory(id)
+    items_list = [
+        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
+        for item in items
+    ]
+
+    user = await users_repo.select_user_by_id(id)
+
+    return {
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'inventory': items_list
+    }
