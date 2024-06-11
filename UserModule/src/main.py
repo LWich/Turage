@@ -2,11 +2,14 @@ import logging
 import os
 
 import uvicorn
-from fastapi import FastAPI, APIRouter, WebSocket
+from fastapi import ( FastAPI, APIRouter, Request )
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import storage.db
+
+import utils.middlewares as middlewares
 
 import controllers.account as account
 import controllers.users as users
@@ -16,6 +19,7 @@ import controllers.common as common
 import controllers.jails as jails
 import controllers.upgrades as upgrades
 import controllers.cups as cups
+import controllers.news as news
 import controllers.brigade as brigade
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
 import controllers.bosses as bosses
@@ -55,6 +59,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(BaseHTTPMiddleware, dispatch=middlewares.log_news_text)
 
 
 app.include_router(account.router)
@@ -64,6 +69,7 @@ yard_router.include_router(seller.router)
 yard_router.include_router(katala.router)
 yard_router.include_router(poker.router)
 app.include_router(yard_router)
+app.include_router(news.router)
 app.include_router(common.router)
 app.include_router(jails.router)
 app.include_router(upgrades.router)

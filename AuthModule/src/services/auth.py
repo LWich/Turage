@@ -27,7 +27,7 @@ class AuthService:
                                    expires_in: float) -> None:
         await self.repo.update_refresh_token(user_id, refresh_token, expires_in)
 
-    async def update_tokens_pair(self,refresh_token: str) -> Union[str, str, float]:
+    async def update_tokens_pair(self, refresh_token: str) -> Union[str, str, float]:
         data = await self.repo.get_data_by_refresh_token(refresh_token)
         if not data:
             raise HTTPException(403, 'wrong refresh token')

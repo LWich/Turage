@@ -15,3 +15,10 @@ class NewsRequest(BaseModel):
             ]
         }
     }
+
+
+class NewsResponse(BaseModel):
+    text: str 
+    first_name: str 
+    last_name: str 
+    image: str 

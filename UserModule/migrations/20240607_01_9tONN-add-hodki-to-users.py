@@ -10,7 +10,7 @@ __depends__ = {'20240603_01_fT4Ny-create-bosses-tables', '20240604_01_7mi9B-add-
 UPGRADE = """
 ALTER TABLE users
 ADD COLUMN IF NOT EXISTS has_zapret BOOLEAN DEFAULT false,
-ADD COLUMN IF NOT EXISTS take_zapret DATE ,
+ADD COLUMN IF NOT EXISTS take_zapret DATE,
 ADD COLUMN IF NOT EXISTS zapret_type INTEGER DEFAULT 0; 
 """
 

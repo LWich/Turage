@@ -3,7 +3,7 @@ from typing import ( Any, List )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends )
+from fastapi import ( APIRouter, Depends, Request )
 
 import lib.vk as vk
 import utils.depends as depends
@@ -17,12 +17,16 @@ import schemas.base as base
 from repositories.cards import CardsRepository
 from schemas.jail import UserCards
 
+from utils.decorators import set_news_format
+
 
 router = APIRouter(prefix='/account')
 
 
 @router.get('/')
-async def get_account_info(payload: dict[str, Any]=Depends(depends.get_payload),
+@set_news_format('test')
+async def get_account_info(request: Request,
+                           payload: dict[str, Any]=Depends(depends.get_payload),
                            session: AsyncSession=Depends(db.get_session)):
     """
     Return user info: resources and creditials
