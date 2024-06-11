@@ -9,8 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 import config
 import storage.db
 
-import utils.middlewares as middlewares
-
 import controllers.account as account
 import controllers.users as users
 import controllers.katala as katala
