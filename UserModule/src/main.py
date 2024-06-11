@@ -57,8 +57,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(BaseHTTPMiddleware, dispatch=middlewares.log_news_text)
-
 
 app.include_router(account.router)
 app.include_router(users.router)
