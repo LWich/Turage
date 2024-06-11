@@ -12,3 +12,6 @@ class User(db.Base):
     has_zapret = sa.Column('has_zapret', sa.Boolean)
     take_zapret = sa.Column('take_zapret', sa.Date)
     zapret_type = sa.Column('zapret_type', sa.Integer)
+    knife_damage = sa.Column('knife_damage', sa.Integer)
+    makeshift_damage = sa.Column('makeshift_damage', sa.Integer)
+    poison_damage = sa.Column('poison_damage', sa.Integer)

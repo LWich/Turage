@@ -140,3 +140,13 @@ class UserRepository:
         stmt = sa.select(user.User.zapret_type).where(user.User.id == id)
         rows = await self.session.execute(stmt)
         return rows.first()[0]
+
+    async def select_damage_by_user_id(self, user_id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT knife_damage, makeshift_damage, poison_damage FROM {0}
+        WHERE id={1}
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()
+    

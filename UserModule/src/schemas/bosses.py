@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 class BossResponse(BaseModel):
     id: int 
+    image: str
     poison: int
     makeshift: int
     knife: int

@@ -36,6 +36,7 @@ async def get_bossess(payload=Depends(get_payload),
     bosses = await repo.select_bosses(user_id)
     
     return [BossResponse(id=boss.id,
+                         image=boss.image,
                          poison=boss.poison,
                          makeshift=boss.makeshift,
                          knife=boss.knife,
@@ -71,6 +72,7 @@ async def start_session(id: int,
     boss_user_repo = BossUserRepository(session)
     boss_repo = BossRepository(session)
 
+    data = None
     if not await session_repo.has_session(id, user_id):
         if not await boss_keys_repo.has_enough_keys(id, user_id):
             raise HTTPException(400, 'user has not enough keys')

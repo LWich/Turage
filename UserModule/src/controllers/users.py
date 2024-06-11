@@ -17,6 +17,7 @@ from repositories.boss_keys import BossKeysRepository
 from repositories.items import ItemsRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.cards_users import CardsUsersRepository
+from repositories.upgrades import UpgradesRepository
 
 
 router = APIRouter(prefix='/users')
@@ -144,6 +145,7 @@ async def create_user(user: users.UserRequest,
         resources_repo = ResourcesRepository(session)
         users_cards_repo = CardsUsersRepository(session)
         bosses_keys_repo = BossKeysRepository(session)
+        upgrades_repo = UpgradesRepository(session)
 
         await user_repo.insert_user(
             user.id,
@@ -157,6 +159,7 @@ async def create_user(user: users.UserRequest,
         await users_cards_repo.insert_cards_user(user.id)
         await user_repo.insert_user_items(user.id)
         await resources_repo.insert_resources(user.id)
+        await upgrades_repo.setup_table(user.id)
         # ----End User Setup----
 
         await session.commit()

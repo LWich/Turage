@@ -44,6 +44,7 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       CLIENT_SECRET: ${CLIENT_SECRET}
       CLIENT_ID: 51926277
+      DEBUG: 1
     build: 
       context: .
       dockerfile: AuthModule/Dockerfile
