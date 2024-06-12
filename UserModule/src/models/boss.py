@@ -1,5 +1,8 @@
 import sqlalchemy as sa
+from fastapi_storages import FileSystemStorage
+from fastapi_storages.integrations.sqlalchemy import FileType
 
+import config
 import storage.db as db
 
 
@@ -18,4 +21,4 @@ class Boss(db.Base):
     boss_set = sa.Column('boss_set', sa.Integer, default=0)
     keys = sa.Column('keys', sa.Integer, default=0)
     item_id = sa.Column('item_id', sa.Integer)
-    image = sa.Column('image', sa.String)
+    image = sa.Column('image', FileType(FileSystemStorage(path=config.MEDIA_PATH)))
