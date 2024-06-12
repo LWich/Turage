@@ -17,18 +17,5 @@ class Boss(db.Base):
     sugar = sa.Column('sugar', sa.Integer, default=0)
     boss_set = sa.Column('boss_set', sa.Integer, default=0)
     keys = sa.Column('keys', sa.Integer, default=0)
-
-    # def to_model(self):
-    #     return schemas.Boss(id=self.id,
-    #                         health=self.health,
-    #                         time=self.time.strftime('%H:%M:%S'),
-    #                         poison=self.poison,
-    #                         makeshift=self.makeshift,
-    #                         cigarettes=self.cigarettes,
-    #                         knife=self.knife,
-    #                         authority=self.authority,
-    #                         toilet_paper=self.toilet_paper,
-    #                         sugar=self.sugar,
-    #                         boss_set=self.boss_set,
-    #                         keys=self.keys)
-    
+    item_id = sa.Column('item_id', sa.Integer)
+    image = sa.Column('image', sa.String)

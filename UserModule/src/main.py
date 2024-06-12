@@ -2,8 +2,7 @@ import logging
 import os
 
 import uvicorn
-from fastapi import ( FastAPI, APIRouter, Request )
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import ( FastAPI, APIRouter )
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
@@ -74,6 +73,8 @@ app.include_router(brigade.router)
 app.include_router(bosses.router)
 app.include_router(ws.router)
 
+# TODO add bosses to admin
+# TODO add file view for admin panel for bosses and items
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")
 admin = Admin(app=app, engine=engine, authentication_backend=authentication_backend)
