@@ -25,7 +25,7 @@ import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
                     ResourcesView, ItemsView, PokerView, KatalaView, 
-                    CommonView, AdminAuth )
+                    CommonView, AdminAuth, BossView )
 
 from sqladmin import Admin
 
@@ -73,8 +73,6 @@ app.include_router(brigade.router)
 app.include_router(bosses.router)
 app.include_router(ws.router)
 
-# TODO add bosses to admin
-# TODO add file view for admin panel for bosses and items
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")
 admin = Admin(app=app, engine=engine, authentication_backend=authentication_backend)
@@ -86,6 +84,7 @@ admin.add_view(ItemsView)
 admin.add_view(UsersCommonView)
 admin.add_view(UsersItemsView)
 admin.add_view(CommonView)
+admin.add_view(BossView)
 
 
 @app.on_event('startup')
@@ -94,5 +93,5 @@ async def startup():
 
 
 if __name__ == '__main__':
-    uvicorn.run(app, host=config.HOST)
+    uvicorn.run(app, host=config.HOST, forwarded_allow_ips='*')
     

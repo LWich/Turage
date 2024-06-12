@@ -1,5 +1,6 @@
 import os
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,8 +30,15 @@ logging.basicConfig(
     ]
 )
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_tables()
+    yield
+
+
 create_tables()
-app = FastAPI(debug=config.DEBUG, openapi_url="/auth/openapi.json")
+app = FastAPI(debug=config.DEBUG, openapi_url="/auth/openapi.json", lifespan=lifespan)
 
 origins = ('*', )
 
@@ -44,11 +52,6 @@ app.add_middleware(
 
 
 app.include_router(auth.router)
-
-
-@app.on_event('startup')
-async def startup():
-    init_tables()
 
 
 if __name__ == '__main__':
