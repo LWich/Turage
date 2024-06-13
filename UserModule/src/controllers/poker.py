@@ -52,6 +52,7 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
     if not table_exists:
         await poker_repo.setup_table(user_id)
         in_process, games_today, current_day, level = False, 0, datetime.now().strftime(DATE_FMT), 1
+    current_day, = await poker_repo.get_characteristic(user_id, "current_day")
     if in_process:
         return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="game already in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     if games_today == 45 and current_day == datetime.now().strftime(DATE_FMT) and resource == "soap":
@@ -62,6 +63,12 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
             if not enough_soap:
                 return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
             await resources_repo.update_recources(user_id, {"soap": -15})
+            if (m := datetime.now().strftime(DATE_FMT)) != current_day:
+                games_today = 1
+                current_day = m
+            else:
+                games_today += 1
+            await poker_repo.set_characteristic(user_id, current_day=f"'{current_day}'", games_today=games_today)
         case "chips":
             enough_chips = await resources_repo.has_enough_resources(user_id, {"chips": 1})
             if not enough_chips:
@@ -70,13 +77,6 @@ async def start_game(resource: Annotated[str, Query(description="Resource, for w
         case _:
             return JSONResponse(content=cards.PokerCardsAndChangesResponse(error="not valid resource").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     result = await poker_repo.start_game(user_id, level)
-    current_day, = await poker_repo.get_characteristic(user_id, "current_day")
-    if (m := datetime.now().strftime(DATE_FMT)) != current_day:
-        games_today = 1
-        current_day = m
-    else:
-        games_today += 1
-    await poker_repo.set_characteristic(user_id, current_day=f"'{current_day}'", games_today=games_today)
     response = cards.PokerCardsAndChangesResponse(**result)
     await session.commit()
     return JSONResponse(content=response.model_dump(), status_code=status.HTTP_200_OK)

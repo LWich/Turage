@@ -55,17 +55,25 @@ async def create_brigade(brigade_: brigade.BrigadeRequest,
     id, = await brigades_repo.get_by_name(brigade_.name, "id")
     await brigades_repo.user_join(id, user_id, "owner")
     await brigades_repo.add_news(id, f"Brigade {brigade_.name} was created", datetime.now().strftime(DATE_FMT))
-    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_201_CREATED)
+    return JSONResponse(content=base.BaseResponse(message=str(id)).model_dump(), status_code=status.HTTP_201_CREATED)
 
 
 @router.get('/', response_model=base.BaseResponse, description="""Get list of existing brigades ib format [{"id": 1, "name": "", "max_members": 30, "members": 10, "icon": "icon.png", "arms": "arms.png", "requirements": "{}"}, ...]""")
-async def get_brigades(session: AsyncSession = Depends(db.get_session)):
+async def get_brigades(brigade_id: Annotated[str, Query(description="ID of brigade getting information about, may be ommited to get all info")] = None,
+                       session: AsyncSession = Depends(db.get_session)):
     brigades_repo = brigades_repository.Brigades(session)
     res = await brigades_repo.get_brigades()
-    resp = list()
-    for x in res:
-        resp.append({"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "arms": x.arms, "requirements": x.requirements})
-    return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
+    if brigade_id is None:
+        resp = list()
+        for x in res:
+            resp.append({"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "arms": x.arms, "requirements": x.requirements})
+        return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
+    else:
+        for x in res:
+            if x.id == int(brigade_id):
+                resp = {"id": x.id, "name": x.name, "max_members": x.max_members, "members": x.members, "icon": x.icon, "arms": x.arms, "requirements": x.requirements}
+                return JSONResponse(content=base.BaseResponse(message=json.dumps(resp)).model_dump(), status_code=status.HTTP_200_OK)
+        return JSONResponse(content=base.BaseResponse(message="No such brigade").model_dump(), status_code=status.HTTP_404_NOT_FOUND)
 
 
 @router.get('/participants', response_model=base.BaseResponse, description="Returns participants list in format [first_usrID, second_usrID, ...]")
