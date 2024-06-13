@@ -18,7 +18,7 @@ class BossSessionRepository:
 
         stmt = sa.text('''
         INSERT INTO {0} (boss_id, user_id, health, time, level) 
-        SELECT {2} AS boss_id, {1} AS user_id, (health*{3}) AS health, time * INTERVAL '30 minutes' * {6} AS time, {5} AS level
+        SELECT {2} AS boss_id, {1} AS user_id, (health*{3}) AS health, time + INTERVAL '30 minutes' * {6} AS time, {5} AS level
         FROM {4}
         WHERE id={2}
         RETURNING health, time

@@ -15,7 +15,7 @@ HOST = '0.0.0.0'
 TOKEN_EXPIRE_IN = timedelta(hours=1)
 REFRESH_TOKEN_EXPIRE_IN = timedelta(days=30)
 
-USER_SERVICE = 'http://users:8000/users'
+USER_SERVICE = 'http://users:8000/users' 
 
 VK_OAUTH_ENDPOINT = 'https://oauth.vk.com'
 VK_API_ENDPOINT = 'https://api.vk.com'

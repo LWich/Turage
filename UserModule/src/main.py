@@ -2,8 +2,7 @@ import logging
 import os
 
 import uvicorn
-from fastapi import ( FastAPI, APIRouter, Request )
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import ( FastAPI, APIRouter )
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
@@ -26,7 +25,7 @@ import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
                     ResourcesView, ItemsView, PokerView, KatalaView, 
-                    CommonView, AdminAuth )
+                    CommonView, AdminAuth, BossView )
 
 from sqladmin import Admin
 
@@ -85,6 +84,7 @@ admin.add_view(ItemsView)
 admin.add_view(UsersCommonView)
 admin.add_view(UsersItemsView)
 admin.add_view(CommonView)
+admin.add_view(BossView)
 
 
 @app.on_event('startup')
@@ -93,5 +93,5 @@ async def startup():
 
 
 if __name__ == '__main__':
-    uvicorn.run(app, host=config.HOST)
+    uvicorn.run(app, host=config.HOST, forwarded_allow_ips='*')
     

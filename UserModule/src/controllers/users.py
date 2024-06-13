@@ -17,7 +17,9 @@ from repositories.boss_keys import BossKeysRepository
 from repositories.items import ItemsRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.cards_users import CardsUsersRepository
+from repositories.commons_user import CommonsUserRepository
 from repositories.brigades import Brigades
+from repositories.upgrades import UpgradesRepository
 
 
 router = APIRouter(prefix='/users')
@@ -120,6 +122,7 @@ async def create_user(user: users.UserRequest,
         resources_repo = ResourcesRepository(session)
         users_cards_repo = CardsUsersRepository(session)
         bosses_keys_repo = BossKeysRepository(session)
+        upgrades_repo = UpgradesRepository(session)
 
         await user_repo.insert_user(
             user.id,
@@ -133,6 +136,7 @@ async def create_user(user: users.UserRequest,
         await users_cards_repo.insert_cards_user(user.id)
         await user_repo.insert_user_items(user.id)
         await resources_repo.insert_resources(user.id)
+        await upgrades_repo.setup_table(user.id)
         # ----End User Setup----
 
         await session.commit()
@@ -184,6 +188,7 @@ async def get_user_by_id(id: int,
     """
     users_repo = UserRepository(session)
     users_items_repo = UsersItemsRepository(session)
+    user_commons_repo = CommonsUserRepository(session)
 
     items = await users_items_repo.get_inventory(id)
     items_list = [
@@ -192,9 +197,16 @@ async def get_user_by_id(id: int,
     ]
 
     user = await users_repo.select_user_by_id(id)
+    commons = await user_commons_repo.get_users_commons(id)
+    has_commons = [False] * 4
+    for common in commons:
+        has_commons[common.common_id-1] = True
 
-    return {
-        'first_name': user.first_name,
-        'last_name': user.last_name,
-        'inventory': items_list
-    }
+    return users.UserInfoResponse(
+        first_name=user.first_name,
+        last_name=user.last_name,
+        talant_points=user.total_talant_points,
+        inventory=items_list,
+        has_keys=True,
+        has_commons=has_commons
+    ).model_dump()

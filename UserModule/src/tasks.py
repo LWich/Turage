@@ -76,7 +76,6 @@ def generate_jail_id():
         json.dump(data, f)
 
 
-# TODO create task for generate jail_id for zapret
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(604800.0, 

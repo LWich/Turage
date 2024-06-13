@@ -1,4 +1,4 @@
-from models import items, poker, katala, user, users_and_items, resources, common, commons_user
+from models import items, poker, katala, user, users_and_items, resources, common, commons_user, boss
 from sqladmin import ModelView
 import config
 from sqladmin.authentication import AuthenticationBackend
@@ -11,6 +11,23 @@ class UserView(ModelView, model=user.User):
                    user.User.first_name,
                    user.User.last_name,
                    user.User.image]
+
+
+class BossView(ModelView, model=boss.Boss):
+    column_list = [boss.Boss.id, 
+                   boss.Boss.image, 
+                   boss.Boss.authority,
+                   boss.Boss.boss_set,
+                   boss.Boss.health,
+                   boss.Boss.cigarettes,
+                   boss.Boss.item_id,
+                   boss.Boss.keys,
+                   boss.Boss.knife,
+                   boss.Boss.makeshift,
+                   boss.Boss.poison,
+                   boss.Boss.sugar,
+                   boss.Boss.time,
+                   boss.Boss.toilet_paper]
 
 
 class ResourcesView(ModelView, model=resources.Resources):

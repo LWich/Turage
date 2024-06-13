@@ -96,7 +96,7 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
+        SELECT {0}.total_talant_points, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
         {1}.rubles, {1}.sugar, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
@@ -140,3 +140,39 @@ class UserRepository:
         stmt = sa.select(user.User.zapret_type).where(user.User.id == id)
         rows = await self.session.execute(stmt)
         return rows.first()[0]
+
+    async def select_damage_by_user_id(self, user_id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT knife_damage, makeshift_damage, poison_damage FROM {0}
+        WHERE id={1}
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()
+    
+    async def select_user_info_for_boss(self, user_id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT total_talant_points, talant_points, total_damage FROM {0} WHERE id={1}
+        '''.format(tablename, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()
+    
+    async def add_talant_points(self, user_id: int, talant_points: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET total_talant_points=total_talant_points+{1}, talant_points=talant_points+{1}
+        WHERE id={2}
+        '''.format(tablename, talant_points, user_id))
+        await self.session.execute(stmt)
+    
+    async def update_total_damage(self, user_id: int, damage: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET total_damage=total_damage+{1}
+        WHERE id={2}
+        '''.format(tablename, damage, user_id))
+        await self.session.execute(stmt)
+        

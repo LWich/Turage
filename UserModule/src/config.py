@@ -24,6 +24,8 @@ root_password = os.getenv('ROOT_PASSWORD')
 
 CARD_CHANCE = 0.6
 
+MEDIA_PATH = './media/'
+
 def get_zapret_jail_id() -> int:
     with open('data/data.json', 'r') as f:
         data = json.load(f)
