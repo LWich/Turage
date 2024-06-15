@@ -12,11 +12,12 @@ import repositories.resources as resources_repository
 import repositories.katala as katala_repository
 import repositories.users_and_items as users_items_repository
 import repositories.user as user_repository
-import utils.exceptions as exceptions
 import schemas.cards as cards
 from datetime import datetime
 import schemas.base as base
-import random
+from repositories.quest import QuestRepository
+from models.quest import QuestType
+
 
 DATE_FMT = "%Y-%m-%d"
 PRIZES = {"A,A": {"authority": 10000}, "K,K": {"authority": 7000},
@@ -37,6 +38,9 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     user_id = payload["user_id"]
     katala_repo = katala_repository.KatalaRepository(session)
     resources_repo = resources_repository.ResourcesRepository(session)
+    user_repo = user_repository.UserRepository(session)
+    quest_repo = QuestRepository(session)
+    quest = await quest_repo.current_quest()
     table_exists, in_process, last_game, level = await katala_repo.check_table(user_id)
     if not table_exists:
         await katala_repo.setup_table(user_id)
@@ -47,6 +51,11 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
         if not await resources_repo.has_enough_resources(user_id, {"energy": 50}):
             return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="not enough energy").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
         await resources_repo.update_recources(user_id, {"energy": -50})
+    if quest:
+        if quest.type == QuestType.katala.value:
+            amount = await user_repo.update_quest_amount(user_id)
+            if quest.amount == amount:
+                await user_repo.update_total_amount(user_id)
     res = await katala_repo.start_game(user_id, level)
     await katala_repo.set_characteristic(user_id, last_game=f"'{datetime.now().strftime(DATE_FMT)}'")
     response = cards.KatalaCardsAndChangesResponse(**res)

@@ -1,8 +1,15 @@
-from models import items, poker, katala, user, users_and_items, resources, common, commons_user, boss
+from models import items, poker, katala, user, users_and_items, resources, common, commons_user, boss, quest
 from sqladmin import ModelView
 import config
 from sqladmin.authentication import AuthenticationBackend
 import jwt
+
+
+class QuestView(ModelView, model=quest.Quest):
+    column_list = [quest.Quest.id, 
+                   quest.Quest.date,
+                   quest.Quest.name,
+                   quest.Quest.type]
 
 
 class UserView(ModelView, model=user.User):

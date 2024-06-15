@@ -35,6 +35,7 @@ async def get_account_info(request: Request,
     repo = user_repository.UserRepository(session)
     user = await repo.select_user_by_id(user_id)
     return {
+        'id': user_id,
         'first_name': user.first_name,
         'last_name': user.last_name,
         'image': user.image,

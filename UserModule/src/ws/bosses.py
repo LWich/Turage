@@ -17,6 +17,7 @@ from repositories.resources import ResourcesRepository
 from repositories.upgrades import UpgradesRepository
 from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
+from repositories.boss_keys import BossKeysRepository
 
 
 router = APIRouter(prefix='/bosses')
@@ -257,12 +258,12 @@ async def websocket_endpoint(id: int,
         boss_repo = BossRepository(session)
         resources_repo = ResourcesRepository(session)
         users_items_repo = UsersItemsRepository(session)
+        boss_keys_repo = BossKeysRepository(session)
         
         level = await boss_session_repo.get_level(id, user_id)
         await boss_user_repo.update_boss_user(id, user_id, level)
         boss = await boss_repo.select_boss(id)
 
-        # TODO add keys
         resources_repo.update_recources(user_id, {
             'authority': boss.authority,
             'cigarettes': boss.cigarettes,
@@ -272,6 +273,8 @@ async def websocket_endpoint(id: int,
             'poison': boss.poison,
             'toilet_paper': boss.toilet_paper,
         })
+        if await boss_repo.select_boss(boss.id+1):
+            await boss_keys_repo.get_keys(boss.id+1, user_id)
         if boss.item_id:
             await users_items_repo.add_item(user_id, boss.item_id, boss.boss_set)
         

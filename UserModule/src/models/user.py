@@ -18,3 +18,4 @@ class User(db.Base):
     total_talant_points = sa.Column('total_talant_points', sa.Integer)
     talant_points = sa.Column('talant_points', sa.Integer)
     total_damage = sa.Column('total_damage', sa.Integer)
+    quest = sa.Column('quest', sa.Text)

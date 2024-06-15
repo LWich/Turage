@@ -1,3 +1,4 @@
+import json
 from typing import List, Dict
 from datetime import datetime
 
@@ -42,12 +43,34 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         return rows
 
+    async def select_energy(self, limit: int):
+        user_tablename = user.User.__tablename__
+        resources_tablename = resources.Resources.__tablename__
+        stmt = sa.text('''
+        SELECT {0}.id, {0}.image, {1}.energy
+        FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
+        ORDER BY {1}.energy DESC 
+        LIMIT {2}
+        '''.format(user_tablename, resources_tablename, limit))
+        rows = await self.session.execute(stmt)
+        return rows
+    
+    async def select_damage(self, limit: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        SELECT id, image, total_damage FROM {0}
+        ORDER BY total_damage DESC 
+        LIMIT {1}
+        '''.format(tablename, limit))
+        rows = await self.session.execute(stmt)
+        return rows
+
     async def select_friends_rating(self, limit: int, ids: List[int]):
         users_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
         SELECT {0}.id, {0}.image, {1}.authority FROM {0} 
-        JOIN {1} ON {1}.user_id IN ({2})
+        JOIN {1} ON {1}.user_id={0}.id
         WHERE {0}.id IN ({2}) LIMIT {3} 
         '''.format(users_tablename, resources_tablename,
                    ', '.join(str(id) for id in ids), limit))
@@ -176,3 +199,30 @@ class UserRepository:
         '''.format(tablename, damage, user_id))
         await self.session.execute(stmt)
         
+    async def select_quest(self, id: int):
+        stmt = sa.select(user.User.quest).where(user.User.id == id)
+        rows = await self.session.execute(stmt)
+        quest = rows.first()[0]
+        return json.loads(quest)
+
+    async def update_quest_amount(self, id: int):
+        quest = await self.select_quest(id)
+        quest['amount'] += 1
+        stmt = sa.update(user.User).values({
+            'quest': json.dumps(quest)
+        }).where(user.User.id == id)
+        await self.session.execute(stmt)
+        return quest['amount']
+    
+    async def update_total_amount(self, id: int):
+        quest = await self.select_quest(id)
+
+        today = datetime.today()
+
+        quest['total'] += 1
+        quest['completed_days'].append(today.day)
+
+        stmt = sa.update(user.User).values({
+            'quest': json.dumps(quest)
+        }).where(user.User.id == id)
+        await self.session.execute(stmt)

@@ -47,3 +47,13 @@ class BossKeysRepository:
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
 
         await self.session.execute(stmt)
+
+    async def get_keys(self, id: int, user_id: int):
+        boss_tablename = Boss.__tablename__
+        boss_keys_tablename = BossKeys.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET amount=amount+(SELECT keys FROM {1} WHERE boss_id={2})
+        WHERE user_id={3} AND boss_id={2}
+        '''.format(boss_keys_tablename, boss_tablename, id, user_id))
+        await self.session.execute(stmt)

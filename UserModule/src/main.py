@@ -21,11 +21,12 @@ import controllers.brigade as brigade
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
 import controllers.bosses as bosses
 import controllers.seller as seller
+import controllers.quests as quests
 import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
                     ResourcesView, ItemsView, PokerView, KatalaView, 
-                    CommonView, AdminAuth, BossView )
+                    CommonView, AdminAuth, BossView, QuestView )
 
 from sqladmin import Admin
 
@@ -71,6 +72,7 @@ app.include_router(upgrades.router)
 app.include_router(cups.router)
 app.include_router(brigade.router)
 app.include_router(bosses.router)
+app.include_router(quests.router)
 app.include_router(ws.router)
 
 engine = storage.db.get_engine()
@@ -85,6 +87,7 @@ admin.add_view(UsersCommonView)
 admin.add_view(UsersItemsView)
 admin.add_view(CommonView)
 admin.add_view(BossView)
+admin.add_view(QuestView)
 
 
 @app.on_event('startup')
