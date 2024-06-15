@@ -16,6 +16,8 @@ class Boss(db.Base):
     knife = sa.Column('knife', sa.Integer, default=0)
     cigarettes = sa.Column('cigarettes', sa.Integer, default=0)
     authority = sa.Column('authority', sa.Integer, default=0)
+    rubles = sa.Column('rubles', sa.Integer, default=0)
+    soap = sa.Column('soap', sa.Integer, default=0)
     toilet_paper = sa.Column('toilet_paper', sa.Integer, default=0)
     sugar = sa.Column('sugar', sa.Integer, default=0)
     boss_set = sa.Column('boss_set', sa.Integer, default=0)

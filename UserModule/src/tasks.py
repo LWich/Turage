@@ -1,6 +1,7 @@
 import os
 import json
 from random import randint
+from datetime import datetime, timedelta
 
 from celery import Celery
 import psycopg2
@@ -75,6 +76,53 @@ def generate_jail_id():
     with open('data/data.json', 'w') as f:
         json.dump(data, f)
 
+    
+@celery.task 
+def update_quests():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    cur.execute('SELECT id, date FROM quests')
+    quests = cur.fetchall()
+    for quest in quests:
+        date = datetime.strptime(quest[1], '%Y-%m-%d')   
+        if (datetime.today() - date).days >= -1:
+            date += timedelta(days=30)
+            cur.execute('UPDATE quests SET date={0} WHERE id={1}' \
+                        .format(date.strftime('%Y-%m-%s'), quest[0]))
+    conn.commit()
+    conn.close()
+
+
+@celery.task 
+def check_day_for_quest():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    today = datetime.today()
+    if today.day != 1:
+        conn.close()
+        return 
+    
+    cur.execute('''UPDATE users SET quest='{"total": 0, "amount": 0, "completed_days": []}';''')
+        
+    conn.commit()
+    conn.close()
+
 
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
@@ -84,4 +132,10 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(86400.0,
                              generate_jail_id.s(),
                              name='update jail_id for zapret every day')
+    sender.add_periodic_task(86400.0,
+                             update_quests.s(),
+                             name='update quest every day')
+    sender.add_periodic_task(86400.0,
+                             check_day_for_quest.s(),
+                             name='check clear quest every day')
     

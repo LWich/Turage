@@ -44,6 +44,44 @@ async def get_users(limit: int=100,
     }
 
 
+@router.get('/top-damage')
+async def get_top_damage_users(limit: int=100,
+                               session: AsyncSession=Depends(db.get_session)):
+    """ 
+    Return last 100 users by damage
+    """
+    repo = UserRepository(session)
+    rating = await repo.select_damage(limit)
+    rating = [{
+            'id': user[0],
+            'image': user[1],
+            'total_damage': user[2]
+        }
+        for user in rating]
+    return {
+        'data': rating
+    }
+
+
+@router.get('/top-energy')
+async def get_top_energy_users(limit: int=100,
+                               session: AsyncSession=Depends(db.get_session)):
+    """ 
+    Return last 100 users by energy
+    """
+    repo = UserRepository(session)
+    rating = await repo.select_energy(limit)
+    rating = [{
+            'id': user[0],
+            'image': user[1],
+            'energy': user[2]
+        }
+        for user in rating]
+    return {
+        'data': rating
+    }
+
+
 @router.get('/inventory', description="Method for getting user's inventory, returns list of dictionaries with following keys: id, name, type, amount, active")
 async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
                     session: AsyncSession=Depends(db.get_session)):

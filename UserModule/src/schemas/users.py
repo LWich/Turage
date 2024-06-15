@@ -22,6 +22,7 @@ class RecourcesRequest(BaseModel):
     condensed_milk: int = 0
     soap: int = 0
     toilet_paper: int = 0
+    tickets: int = 0
     
 
 class UpdateAccount(BaseModel):
