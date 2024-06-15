@@ -166,7 +166,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     reqs = json.loads(brigade_info.requirements)
     if reqs != {} and not await resource_repo.has_enough_resources(user_id, reqs):
         return JSONResponse(content=base.BaseResponse(message="Requirements not satisfied").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
-    await brigade_repo.user_join(brigade_id, user_id, "member")
+    await brigade_repo.user_join(brigade_id, user_id, "attendant")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 

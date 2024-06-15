@@ -48,6 +48,9 @@ async def create_brigade(brigade_: brigade.BrigadeRequest,
     user_id = payload["user_id"]
     resource_repo = resource_repository.ResourcesRepository(session)
     brigades_repo = brigades_repository.Brigades(session)
+    brigade_id = await brigades_repo.get_brigade(user_id)
+    if brigade_id is not None:
+        return JSONResponse(content=base.BaseResponse(message="User still in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     if not await resource_repo.has_enough_resources(user_id, {"soap": 100}):
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     await resource_repo.update_recources(user_id, {"soap": -100})
@@ -138,3 +141,30 @@ async def kick(brigade_id: Annotated[int, Query(description="ID of brigade from 
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to kick").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.kick_user(brigade_id, user_id)
     return JSONResponse(content=base.BaseResponse(message="Successfully deleted user").model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.post("/accept", response_model=base.BaseResponse, description="Accept user, who is attending to brigade")
+async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
+                 payload: Dict = Depends(depends.get_payload),
+                 session: AsyncSession = Depends(db.get_session)):
+    accepter = payload["user_id"]
+    brigade_repo = brigades_repository.Brigades(session)
+    brigade_id, = await brigade_repo.get_brigade(accepter)
+    att_brigade_id, = await brigade_repo.get_brigade(user_id)
+    if att_brigade_id != brigade_id:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to accept to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    accepter_role, = await brigade_repo.get_role(brigade_id, accepter)
+    if accepter_role not in PROMOTER_ROLES:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to accept to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.update_role(brigade_id, user_id, "member")
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.get("/accept", response_model=base.BaseResponse, description="Accept user, who is attending to brigade")
+async def get_attendants(payload: Dict = Depends(depends.get_payload),
+                         session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = brigades_repository.Brigades(session)
+    brigade_id, = await brigade_repo.get_brigade(user_id)
+    res = await brigade_repo.get_attendants(brigade_id)
+    return JSONResponse(content=base.BaseResponse(message=",".join([str(x.user_id) for x in res])).model_dump(), status_code=status.HTTP_200_OK)

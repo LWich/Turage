@@ -117,3 +117,9 @@ class Brigades:
         tablename = users_and_brigades.users_and_brigades.__tablename__
         stmt = sa.text('''DELETE FROM {0} WHERE user_id={1}'''.format(tablename, user_id))
         await self.session.execute(stmt)
+
+    async def get_attendants(self, brigade_id):
+        tablename = users_and_brigades.users_and_brigades.__tablename__
+        stmt = sa.text('''SELECT user_id FROM {0} WHERE brigade_id={1} AND role='attendant';'''.format(tablename, brigade_id))
+        res = await self.session.execute(stmt)
+        return res
