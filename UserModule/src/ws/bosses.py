@@ -79,8 +79,12 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     [total_talant_points, talant_points, total_damage] = await user_repo.select_user_info_for_boss(user_id)
 
     session = await repo.select_session(boss_id, user_id)
+    users = await repo.get_top_damage(boss_id)
+    top = [{'damage': user.damage, 'image': user.image} for user in users]
+    
     response = {'health': session.health,
                 'poison': session.poison,
+                'top': top,
                 'makeshift': session.makeshift,
                 'knife': session.knife,
                 'knife_damage': knife_damage, 
@@ -154,7 +158,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     await boss_session_repo.get_damage(boss_id, user_id, damage)
 
-    await boss_user_repo.update_damage(boss_id, user_id, damage)
+    await boss_session_repo.update_damage(boss_id, user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
     await user_repo.add_talant_points(user_id, new_points)
 

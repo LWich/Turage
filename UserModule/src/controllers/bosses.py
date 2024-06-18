@@ -1,5 +1,4 @@
-import json
-import asyncio
+from datetime import datetime
 from typing import List
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -16,9 +15,9 @@ from repositories.boss_session import BossSessionRepository
 from repositories.boss_user import BossUserRepository
 from repositories.boss_keys import BossKeysRepository
 from repositories.upgrades import UpgradesRepository
+from repositories.user import UserRepository
 
 
-# TODO add top damage
 router = APIRouter(
     prefix='/bosses'
 )
@@ -71,6 +70,11 @@ async def start_session(id: int,
     session_repo = BossSessionRepository(session)
     boss_user_repo = BossUserRepository(session)
     boss_repo = BossRepository(session)
+    user_repo = UserRepository(session)
+
+    bosses = await user_repo.select_bosses(user_id)
+    if bosses['limit_attacks'] <= 0:
+        raise HTTPException(400, 'limit is enough')
 
     data = None
     if not await session_repo.has_session(id, user_id):
@@ -78,12 +82,16 @@ async def start_session(id: int,
             raise HTTPException(400, 'user has not enough keys')
         await boss_keys_repo.substract_keys(id, user_id)
 
+        bosses['limit_attacks'] -= 1
+
         upgrades_repo = UpgradesRepository(session)
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
         time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
 
         data = await session_repo.setup_boss_session(id, user_id, req.level, time_count)
     await boss_user_repo.setup_boss_user(id, user_id)
+    bosses['last_fight'] = datetime.today().strftime('%Y-%m-%d')
+    await user_repo.update_bosses(user_id, bosses)
     
     if data:
         boss = await boss_repo.select_boss(id)

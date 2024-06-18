@@ -3,6 +3,7 @@ import sqlalchemy as sa
 import storage.db as db
 
 
+# TODO move damage to bosses field
 class User(db.Base):
     __tablename__ = 'users'
     id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
@@ -19,3 +20,4 @@ class User(db.Base):
     talant_points = sa.Column('talant_points', sa.Integer)
     total_damage = sa.Column('total_damage', sa.Integer)
     quest = sa.Column('quest', sa.Text)
+    bosses = sa.Column('bosses', sa.Text)
