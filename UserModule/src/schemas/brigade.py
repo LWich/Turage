@@ -37,3 +37,23 @@ class LevelsResponse(BaseModel):
             ]
         }
     }
+
+
+class EditRequest(BaseModel):
+    name: str = ""
+    icon: str = ""
+    arms: str = ""
+    rank: str = ""
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "name": "My Brigade",
+                    "icon": "",
+                    "arms": "arms.png",
+                    "rank": ''
+                }
+            ]
+        }
+    }

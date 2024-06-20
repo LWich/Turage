@@ -1,5 +1,5 @@
 from fastapi import (APIRouter, Depends, Query, status)
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from datetime import datetime
 import repositories.brigades as brigades_repository
 import repositories.resources as resource_repository
@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 import utils.depends as depends
 from storage import db
 import json
+from config import MEDIA_PATH
 from schemas import base, news, brigade
-
+import os
 
 DATE_FMT = "%Y-%m-%d"
 router = APIRouter(prefix="/brigade")
@@ -168,3 +169,39 @@ async def get_attendants(payload: Dict = Depends(depends.get_payload),
     brigade_id, = await brigade_repo.get_brigade(user_id)
     res = await brigade_repo.get_attendants(brigade_id)
     return JSONResponse(content=base.BaseResponse(message=",".join([str(x.user_id) for x in res])).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.put("/edit", response_model=base.BaseResponse, description="Change some attributes of brigade")
+async def edit(brigade_id: Annotated[str, Query(description="ID of edited brigade")],
+               edit_form: brigade.EditRequest,
+               payload: Dict = Depends(depends.get_payload),
+               session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = brigades_repository.Brigades(session)
+    role, = await brigade_repo.get_role(brigade_id, user_id)
+    if role not in PROMOTER_ROLES:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to edit this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    name, icon, arms = edit_form.name, edit_form.icon, edit_form.arms
+    if name != "":
+        await brigade_repo.change_name(brigade_id, name)
+    if icon != "":
+        await brigade_repo.change_icon(brigade_id, icon)
+    if arms != "":
+        await brigade_repo.change_arms(brigade_id, arms)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_201_CREATED)
+
+
+@router.get("/arms/{file}", description="Returns the arms image")
+async def get_arms_image(file: str):
+    arms_path = os.path.join(MEDIA_PATH, "arms")
+    if file not in os.listdir(arms_path):
+        return JSONResponse(content=base.BaseResponse(message="No such file").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    return FileResponse(path=os.path.join(arms_path, file), filename=f"{file}", status_code=status.HTTP_200_OK)
+
+
+@router.get("/icon/{file}", description="Returns the icon image")
+async def get_icon_image(file: str):
+    icon_path = os.path.join(MEDIA_PATH, "icon")
+    if file not in os.listdir(icon_path):
+        return JSONResponse(content=base.BaseResponse(message="No such file").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    return FileResponse(path=os.path.join(icon_path, file), filename=f"{file}", status_code=status.HTTP_200_OK)

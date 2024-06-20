@@ -20,6 +20,7 @@ from repositories.cards_users import CardsUsersRepository
 from repositories.commons_user import CommonsUserRepository
 from repositories.brigades import Brigades
 from repositories.upgrades import UpgradesRepository
+from schemas import items
 
 
 router = APIRouter(prefix='/users')
@@ -61,6 +62,24 @@ async def get_top_damage_users(limit: int=100,
     return {
         'data': rating
     }
+
+
+@router.get("/all_items", response_model=items.ItemResponse, description="Get items from the shop")
+async def all_items(category: Annotated[str, Query(description="Category of items")] = None,
+                    session: AsyncSession = Depends(db.get_session)):
+    items_repo = ItemsRepository(session)
+    if category is None:
+        res = await items_repo.get_all_items()
+    else:
+        if category == "face":
+            res = await items_repo.get_items_by_category(("mouth", "nose", "eyes"))
+        else:
+            res = await items_repo.get_items_by_category(f"('{category}')")
+    ls = list()
+    for item in res:
+        ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.name,
+                "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time})
+    return JSONResponse(content=items.ItemResponse(items=json.dumps(ls)).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get('/top-energy')
