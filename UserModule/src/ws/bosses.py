@@ -18,6 +18,7 @@ from repositories.upgrades import UpgradesRepository
 from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_keys import BossKeysRepository
+from repositories.users_and_items import UsersItemsRepository
 
 
 router = APIRouter(prefix='/bosses')
@@ -26,6 +27,7 @@ router = APIRouter(prefix='/bosses')
 async def calculate_damage(user_id: int, session: AsyncSession):
     repo = UpgradesRepository(session)
     user_repo = UserRepository(session)
+    users_items_repo = UsersItemsRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await user_repo.select_damage_by_user_id(user_id)
 
@@ -44,6 +46,111 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     
     makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
                                     upgrades.damage_makeshift_2paper == 60])
+
+    talants = await user_repo.select_talants(user_id)
+    stages = talants['stages']
+
+    stage1 = stages[0]
+    if stage1[0] == 10:
+        knife_damage += 50
+    if stage1[1] == 10:
+        makeshift_damage += 50
+    if stage1[2] == 10:
+        poison_damage += 50
+    if stage1[8] == 20:
+        knife_damage += 50
+    if stage1[9] == 20:
+        makeshift_damage += 50
+    if stage1[10] == 20:
+        poison_damage += 50
+    
+    stage2 = stages[1]
+    if stage2[0] == 20:
+        knife_damage += 25
+    if stage2[1] == 20:
+        makeshift_damage += 25
+    if stage2[2] == 20:
+        poison_damage += 25
+
+    stage3 = stages[2]
+    if stage3[0] == 20:
+        poison_damage += 25
+    if stage3[1] == 30:
+        poison_damage += 25
+    if stage3[2] == 4:
+        poison_damage += 50
+
+    stage4 = stages[3]
+    if stage4[0] == 100:
+        knife_damage += 50
+        poison_damage += 50
+        makeshift_damage += 50
+    if stage4[5] == 100:
+        poison_damage += 50
+        makeshift_damage += 50
+        knife_damage += 50
+
+    stage5 = stages[4]
+    if stage5[0] == 35:
+        knife_damage += 100
+    if stage5[1] == 35:
+        makeshift_damage += 100
+    if stage5[2] == 35:
+        poison_damage += 100
+
+    stage6 = stages[5]
+    if stage6[0] == 10:
+        knife_damage += 50
+    if stage6[1] == 10:
+        makeshift_damage += 50
+    if stage6[2] == 10:
+        poison_damage += 50
+    if stage6[8] == 20:
+        knife_damage += 50
+    if stage6[9] == 20:
+        makeshift_damage += 50
+    if stage6[10] == 20:
+        poison_damage += 50
+
+    stage7 = stages[6]
+    if stage7[0] == 20:
+        knife_damage += 25
+    if stage7[1] == 20:
+        makeshift_damage += 25
+    if stage7[2] == 20:
+        poison_damage += 25
+
+    stage8 = stages[7]
+    if stage8[0] == 20:
+        poison_damage += 25
+    if stage8[1] == 30:
+        poison_damage += 25
+    if stage8[2] == 4:
+        poison_damage += 50
+
+    stage9 = stages[8]
+    if stage9[0] == 100:
+        knife_damage += 50
+        poison_damage += 50
+        makeshift_damage += 50
+    if stage9[5] == 100:
+        poison_damage += 50
+        makeshift_damage += 50
+        knife_damage += 50
+
+    stage10 = stages[9]
+    if stage10[0] == 35:
+        knife_damage += 100
+    if stage10[1] == 35:
+        makeshift_damage += 100
+    if stage10[2] == 35:
+        poison_damage += 100
+
+    items = await users_items_repo.get_inventory(user_id)
+    for item in items:
+        knife_damage += item.damage
+        poison_damage += item.damage
+        makeshift_damage += item.damage
 
     if upgrades.damage_knife_sugar == 42:
         knife_damage += 2500
@@ -76,7 +183,9 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     user_repo = UserRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
-    [total_talant_points, talant_points, total_damage] = await user_repo.select_user_info_for_boss(user_id)
+    total_damage = await user_repo.select_user_info_for_boss(user_id)
+
+    talants = await user_repo.select_talants(user_id)
 
     session = await repo.select_session(boss_id, user_id)
     users = await repo.get_top_damage(boss_id)
@@ -90,10 +199,10 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'knife_damage': knife_damage, 
                 'makeshift_damage': makeshift_damage, 
                 'poison_damage': poison_damage,
-                'total_talant_points': total_talant_points,
-                'talant_points': talant_points,
+                'total_talant_points': talants['total_talant_points'],
+                'talant_points': talants['talant_points'],
                 'total_damage': total_damage,
-                'need_damage': int(5000 * (1.01 ** total_talant_points))}
+                'need_damage': int(5000 * (1.01 ** talants['total_talant_points']))}
     
     return {'data': response}
 
@@ -121,6 +230,9 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     resource = ''
     resource_amount = 10 ** (ability_id)
 
+    talants = await user_repo.select_talants(user_id)
+    stages = talants['stages']
+
     chance = 10
     damage = resource_amount
 
@@ -128,17 +240,24 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     chance += 2 * sum([upgrades.boss_krit_rub == 60,
                        upgrades.boss_krit_2rub == 60,
-                       upgrades.boss_krit_3rub == 60])
+                       upgrades.boss_krit_3rub == 60,
+                       stages[0][7] == 2,
+                       stages[3][1] == 3,
+                       stages[5][7] == 2,
+                       stages[8][1] == 3])
 
     match ability_type:
         case 1:
             damage *= knife_damage
+            resource = 'knife'
             await resources_repo.update_recources(user_id, {'knife': -resource_amount})
         case 2:
             damage *= makeshift_damage
+            resource = 'makeshift'
             await resources_repo.update_recources(user_id, {'makeshift': -resource_amount})
         case 3:
             damage *= poison_damage
+            resource = 'poison'
             await resources_repo.update_recources(user_id, {'poison': -resource_amount})
 
     if randint(1, 100) <= chance:
@@ -147,27 +266,30 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     if not await resources_repo.has_enough_resources(user_id, {resource: resource_amount}):
         return {'error': 'user has not enough resource'}
     
-    [total_talant_points, talant_points, total_damage] = await user_repo.select_user_info_for_boss(user_id)
+    total_damage = await user_repo.select_user_info_for_boss(user_id)
+
+    talants = await user_repo.select_talants(user_id)
 
     new_points = 0
     talant_damage = damage + total_damage
 
     while talant_damage > 0:
-        talant_damage -= int(5050 * (1.01 ** total_talant_points))
+        talant_damage -= int(5050 * (1.01 ** talants['total_talant_points']))
         new_points += 1
 
     await boss_session_repo.get_damage(boss_id, user_id, damage)
 
     await boss_session_repo.update_damage(boss_id, user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
-    await user_repo.add_talant_points(user_id, new_points)
+    talants['total_talant_points'] += new_points
+    talants['talant_points'] += new_points
+    await user_repo.update_talants(user_id, talants)
 
     return await get_info(user_id, boss_id, session, data)
     
 async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     session_repo = BossSessionRepository(session)
     resources_repo = ResourcesRepository(session)
-    boss_user_repo = BossUserRepository(session)
     user_repo = UserRepository(session)
 
     await session_repo.get_damage_by_kulak(boss_id, user_id)
@@ -175,7 +297,7 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
     strength = await resources_repo.select_resources_by_user_id(user_id, 'strength')
     await resources_repo.update_recources(user_id, {'strength': 0})
 
-    await boss_user_repo.update_damage(boss_id, user_id, strength)
+    await session_repo.update_damage(boss_id, user_id, strength)
     await user_repo.update_total_damage(user_id, strength)
 
     return await get_info(user_id, boss_id, session, data)

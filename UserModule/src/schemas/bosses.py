@@ -33,3 +33,6 @@ class BossSessionResponse(BaseModel):
     time: float
 
     
+class BuyTalantRequest(BaseModel):
+    stage: int 
+    talant_type: int
