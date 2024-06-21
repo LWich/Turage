@@ -11,4 +11,5 @@ class BossSession(db.Base):
     health = sa.Column('health', sa.BigInteger, default=0)
     time = sa.Column('time', sa.Time, nullable=False)
     level = sa.Column('level', sa.Integer)
+    damage = sa.Column('damage', sa.BIGINT, default=0)
     

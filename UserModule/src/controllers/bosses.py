@@ -1,5 +1,4 @@
-import json
-import asyncio
+from datetime import datetime
 from typing import List
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -9,16 +8,18 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossLevel, BossSessionResponse )
+from schemas.bosses import ( BossResponse, BossLevel, BossSessionResponse, BuyTalantRequest )
+from schemas.base import BaseResponse
 
 from repositories.boss import BossRepository
 from repositories.boss_session import BossSessionRepository
 from repositories.boss_user import BossUserRepository
 from repositories.boss_keys import BossKeysRepository
 from repositories.upgrades import UpgradesRepository
+from repositories.user import UserRepository
+from repositories.users_and_items import UsersItemsRepository
 
 
-# TODO add top damage
 router = APIRouter(
     prefix='/bosses'
 )
@@ -71,6 +72,12 @@ async def start_session(id: int,
     session_repo = BossSessionRepository(session)
     boss_user_repo = BossUserRepository(session)
     boss_repo = BossRepository(session)
+    user_repo = UserRepository(session)
+    users_items_repo = UsersItemsRepository(session)
+
+    bosses = await user_repo.select_bosses(user_id)
+    if bosses['limit_attacks'] <= 0:
+        raise HTTPException(400, 'limit is enough')
 
     data = None
     if not await session_repo.has_session(id, user_id):
@@ -78,16 +85,33 @@ async def start_session(id: int,
             raise HTTPException(400, 'user has not enough keys')
         await boss_keys_repo.substract_keys(id, user_id)
 
+        bosses['limit_attacks'] -= 1
+
         upgrades_repo = UpgradesRepository(session)
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
         time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
 
         data = await session_repo.setup_boss_session(id, user_id, req.level, time_count)
     await boss_user_repo.setup_boss_user(id, user_id)
+    bosses['last_fight'] = datetime.today().strftime('%Y-%m-%d')
+    await user_repo.update_bosses(user_id, bosses)
     
     if data:
+        talants = await user_repo.select_talants(user_id)
+        stages = talants['stages']
+
+        items = await users_items_repo.get_inventory(user_id)
+        
         boss = await boss_repo.select_boss(id)
         timestamp = data.time.hour * 3600 + data.time.minute * 60 + data.time.second
+        timestamp += 2 * 60 * sum([stages[0][5] == 30,
+                                   stages[1][3] == 90,
+                                   stages[5][5] == 30,
+                                   stages[6][3] == 30])
+    
+        for item in items:
+            timestamp += item.time
+
         return BossSessionResponse(id=id,
                                    time=timestamp,
                                    health=data.health,
@@ -108,3 +132,87 @@ async def start_session(id: int,
                                makeshift=data.makeshift,
                                knife=data.knife
                             ).model_dump()
+
+
+@router.post('/talants', response_model=BaseResponse)
+async def buy_talants(req: BuyTalantRequest,
+                      payload=Depends(get_payload),
+                      session: AsyncSession=Depends(get_session)):
+    """
+    Provide functions for buying new talants
+    """
+    stage = req.stage
+    type = req.talant_type
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)
+    
+    talants = await user_repo.select_talants(user_id)
+    bosses = await user_repo.select_bosses(user_id)
+
+    delta = talants['talant_points']
+    if stage in (0, 5):
+        if type in (0, 1, 2):
+            delta -= 10
+        elif type in (3, 4, 5):
+            delta -= 30
+        elif type in (5, 6):
+            delta -= 2
+        elif type in (7, 8, 9):
+            delta -= 20
+    elif stage in (1, 6):
+        if type in (0, 1, 2):
+            delta -= 20
+        else:
+            delta -= 90
+    elif stage in (2, 7):
+        if type == 0:
+            delta -= 20
+        elif type == 1:
+            delta -= 30
+        elif type == 2:
+            delta -= 4
+        else:
+            delta -= 99
+    elif stage in (3, 8):
+        if type in (0, 3, 4, 5):
+            delta -= 100
+        else:
+            delta -= 3
+    elif stage in (4, 9):
+        if type in (0, 1, 2):
+            delta -= 35
+        else:
+            delta -= 3
+    
+    if (talants['stages'][stage][type] - delta + talants['talant_points']) == 0:
+        raise HTTPException(400, 'talant is maximum')
+
+    delta += talants['stages'][stage][type]
+        
+    if delta < 0:
+        talants['stages'][stage][type] += talants['talant_points']
+        talants['talant_points'] = 0
+    else:
+        talants['talant_points'] = delta
+        talants['stages'][stage][type] = delta + talants['talant_points']
+        if stage == 0 and type == 6:
+            bosses['max_limit_attacks'] += 1
+        elif stage == 3 and type == 2:
+            bosses['max_limit_attacks'] += 1
+        elif stage == 4 and type == 3:
+            bosses['max_limit_attacks'] += 1
+        elif stage == 5 and type == 6:
+            bosses['max_limit_attacks'] += 1 
+        elif stage == 8 and type == 2:
+            bosses['max_limit_attacks'] += 1
+        elif stage == 9 and type == 3:
+            bosses['max_limit_attacks'] += 1
+    print(talants)
+
+    await user_repo.update_talants(user_id, talants)
+    await user_repo.update_bosses(user_id, bosses)
+
+    await session.commit()
+
+    return BaseResponse(message='OK').model_dump()

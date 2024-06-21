@@ -18,17 +18,6 @@ class BossUserRepository:
         '''.format(tablename, user_id, id))
 
         await self.session.execute(stmt)
-
-    async def update_damage(self, id: int, user_id: int, damage: int):
-        boss_tablename = BossUser.__tablename__
-
-        stmt = sa.text('''
-        UPDATE {0}
-        SET damage={1}
-        WHERE boss_id={2} AND user_id={3} AND damage < {1}
-        '''.format(boss_tablename, damage, id, user_id))
-        
-        await self.session.execute(stmt)
     
     async def update_boss_user(self, id: int, user_id: int, level: int):
         boss_tablename = BossUser.__tablename__
@@ -40,4 +29,6 @@ class BossUserRepository:
             achievements_{1}=1
         WHERE boss_id={3} AND user_id={2}
         '''.format(boss_tablename, level, user_id, id))
+
+        await self.session.execute(stmt)
     

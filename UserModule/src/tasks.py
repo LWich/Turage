@@ -1,7 +1,7 @@
 import os
 import json
 from random import randint
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, time
 
 from celery import Celery
 import psycopg2
@@ -92,11 +92,11 @@ def update_quests():
     cur.execute('SELECT id, date FROM quests')
     quests = cur.fetchall()
     for quest in quests:
-        date = datetime.strptime(quest[1], '%Y-%m-%d')   
+        date = datetime.combine(quest[1], time(hour=0, minute=0, second=0))   
         if (datetime.today() - date).days >= -1:
             date += timedelta(days=30)
             cur.execute('UPDATE quests SET date={0} WHERE id={1}' \
-                        .format(date.strftime('%Y-%m-%s'), quest[0]))
+                        .format(date.strftime('%Y-%m-%d'), quest[0]))
     conn.commit()
     conn.close()
 
@@ -124,6 +124,31 @@ def check_day_for_quest():
     conn.close()
 
 
+@celery.task
+def clear_limit_attacks():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    cur.execute('SELECT id, bosses FROM users')
+    users = cur.fetchall()
+
+    for user in users:
+        bosses = json.loads(user[1])
+        bosses['limit_attacks'] = bosses['max_limit_attacks']
+        bosses = json.dumps(bosses)
+        cur.execute(f'UPDATE users SET bosses=\'{bosses}\' WHERE id={user[0]}')
+
+    conn.commit()
+    conn.close()
+
+
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(604800.0, 
@@ -138,4 +163,8 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(86400.0,
                              check_day_for_quest.s(),
                              name='check clear quest every day')
+    sender.add_periodic_task(86400.0,
+                             clear_limit_attacks.s(),
+                             name='add limits of attacks')
+                             
     

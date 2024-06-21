@@ -1,9 +1,10 @@
 import json
 from typing import Any, Annotated, Dict
+from datetime import datetime, time
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, status, Query )
+from fastapi import ( APIRouter, Depends, status, Query, HTTPException )
 from fastapi.responses import JSONResponse
 
 import schemas.users as users
@@ -206,7 +207,7 @@ async def get_brigade(payload: Dict = Depends(depends.get_payload),
                       session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
     brigade_repo = Brigades(session)
-    res, = await brigade_repo.get_brigade(user_id)
+    res = await brigade_repo.get_brigade(user_id)
     if res is None:
         res = ""
     return JSONResponse(content=base.BaseResponse(message=str(res)).model_dump(), status_code=status.HTTP_200_OK)
@@ -236,6 +237,33 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.post('/{id}/spit', response_model=base.BaseResponse)
+async def spit_to_user(id: int,
+                       payload: dict[str, Any]=Depends(depends.get_payload),
+                       session: AsyncSession=Depends(db.get_session)):
+    """
+    Spit to user
+    """
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)    
+    resources_repo = ResourcesRepository(session)
+
+    user = await user_repo.select_user_by_id(user_id)
+    delta = datetime.today() - datetime.combine(user.last_interaction, time(hour=0, minute=0, second=0))
+    if delta.days < -1:
+        raise HTTPException(400, 'already take')
+    await user_repo.update_last_interaction(user_id)
+
+    if not await resources_repo.has_enough_resources(id, {'authority': 1000}):
+        raise HTTPException(400, 'not enough authority')
+    await resources_repo.update_recources(id, {'authority': -1000})
+
+    await session.commit()
+
+    return base.BaseResponse(message='OK').model_dump()
+
+
 @router.get('/{id}', response_model=users.UserInfoResponse)
 async def get_user_by_id(id: int,
                          payload: dict[str, Any]=Depends(depends.get_payload),
@@ -258,11 +286,12 @@ async def get_user_by_id(id: int,
     has_commons = [False] * 4
     for common in commons:
         has_commons[common.common_id-1] = True
+    talants = await users_repo.select_talants()
 
     return users.UserInfoResponse(
         first_name=user.first_name,
         last_name=user.last_name,
-        talant_points=user.total_talant_points,
+        talant_points=talants['total_talant_points'],
         inventory=items_list,
         has_keys=True,
         has_commons=has_commons

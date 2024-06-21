@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 from models.boss_session import BossSession
 from models.resources import Resources
 from models.boss import Boss
+from models.user import User
 
 
 class BossSessionRepository:
@@ -109,4 +110,30 @@ class BossSessionRepository:
         rows = await self.session.execute(stmt)
 
         return rows.first()[0]
+        
+    async def update_damage(self, id: int, user_id: int, damage: int):
+        boss_tablename = BossSession.__tablename__
+
+        stmt = sa.text('''
+        UPDATE {0}
+        SET damage={1}
+        WHERE boss_id={2} AND user_id={3} AND damage < {1}
+        '''.format(boss_tablename, damage, id, user_id))
+        
+        await self.session.execute(stmt)
+
+    async def get_top_damage(self, id: int):
+        boss_session_tablename = BossSession.__tablename__
+        user_tablename = User.__tablename__
+
+        stmt = sa.text('''
+        SELECT {0}.damage, {1}.image FROM {0}
+        JOIN {1} ON {1}.id = {0}.user_id
+        WHERE {0}.boss_id = {2}
+        ORDER BY {0}.damage DESC
+        '''.format(boss_session_tablename, user_tablename, id))
+
+        rows = await self.session.execute(stmt)
+
+        return rows 
     
