@@ -4,6 +4,7 @@ from random import randint
 from datetime import datetime, timedelta, time
 
 from celery import Celery
+from celery.schedules import crontab
 import psycopg2
 
 
@@ -125,6 +126,38 @@ def check_day_for_quest():
 
 
 @celery.task
+def start_shodnyak_event():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+    cur.execute("UPDATE brigades_and_tasks SET done=FALSE, user_id=NULL;")
+    cur.execute(f"UPDATE shod_event SET start_date='{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}', awards_gathering=FALSE;")
+    conn.commit()
+    conn.close()
+
+
+@celery.task
+def set_awards_gathering():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+    cur = conn.cursor()
+    cur.execute("UPDATE shod_event SET awards_gathering=TRUE;")
+    conn.commit()
+    conn.close()
+
+
+@celery.task
 def clear_limit_attacks():
     conn = psycopg2.connect(
         host=os.environ.get('DB_HOST', 'localhost'),
@@ -166,5 +199,14 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(86400.0,
                              clear_limit_attacks.s(),
                              name='add limits of attacks')
-                             
+    sender.add_periodic_task(
+        crontab(day_of_week='mon', minute=0, hour=0),
+        start_shodnyak_event.s(),
+        name='restart the shodnyak event'
+    )
+    sender.add_periodic_task(
+        crontab(day_of_week='sun', minute=0, hour=0),
+        set_awards_gathering.s(),
+        name='start of the awards gathering'
+    )
     

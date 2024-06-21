@@ -11,9 +11,11 @@ import json
 from config import MEDIA_PATH
 from schemas import base, news, brigade
 import os
+from controllers.shod import router as shod_router
 
 DATE_FMT = "%Y-%m-%d"
 router = APIRouter(prefix="/brigade")
+router.include_router(shod_router)
 PROMOTER_ROLES = ["owner"]
 
 
