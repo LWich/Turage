@@ -27,6 +27,14 @@ class UserRepository:
         '''.format(tablename, id, first_name, last_name, image))
         await self.session.execute(stmt)
     
+    async def update_damage(self, id: int, damage: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0} SET poison_damage=poison_damage+{1}, knife_damage=knife_damage+{1}, makeshift_damage=makeshift_damage+{1}
+        WHERE id={2}
+        '''.format(tablename, damage, id))
+        await self.session.execute(stmt)
+
     async def insert_user_items(self, user_id: int):
         stmt = sa.insert(items.users_and_items).values({'user_id': user_id})
         await self.session.execute(stmt)

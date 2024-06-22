@@ -29,7 +29,6 @@ class CommonsUserRepository:
                    commons_user.CommonsUser.user_id == user_id)
         scalar = await self.session.scalar(stmt)
         return scalar
-        
 
     async def has_common(self, user_id: int, common_id: int) -> bool:
         tablename = commons_user.CommonsUser.__tablename__
@@ -78,5 +77,13 @@ class CommonsUserRepository:
         stmt = sa.text('''  
         UPDATE {0} SET days=days-1 WHERE user_id={1} AND common_id=4
         '''.format(tablename, user_id))
+        await self.session.execute(stmt)
+    
+    async def add_days_to_common(self, user_id: int, days: int):
+        tablename = commons_user.CommonsUser.__tablename__
+        stmt = sa.text('''
+        UPDATE {0} SET days=days+{1} WHERE user_id={2} AND id=
+        (SELECT id FROM {0} WHERE user_id={2} ORDER BY common_id DESC LIMIT 1)
+        '''.format(tablename, days, user_id))
         await self.session.execute(stmt)
         
