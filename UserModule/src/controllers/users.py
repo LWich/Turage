@@ -4,7 +4,7 @@ from datetime import datetime, time
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, status, Query, HTTPException )
+from fastapi import ( APIRouter, Depends, status, Query, HTTPException, Request )
 from fastapi.responses import JSONResponse
 
 import schemas.users as users
@@ -22,6 +22,7 @@ from repositories.commons_user import CommonsUserRepository
 from repositories.brigades import Brigades
 from repositories.upgrades import UpgradesRepository
 from schemas import items
+from utils.decorators import set_news_format
 
 
 router = APIRouter(prefix='/users')
@@ -46,7 +47,7 @@ async def get_users(limit: int=100,
     }
 
 
-@router.get('/top-damage')
+@router.get('/top_damage')
 async def get_top_damage_users(limit: int=100,
                                session: AsyncSession=Depends(db.get_session)):
     """ 
@@ -83,7 +84,7 @@ async def all_items(category: Annotated[str, Query(description="Category of item
     return JSONResponse(content=items.ItemResponse(items=json.dumps(ls)).model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get('/top-energy')
+@router.get('/top_energy')
 async def get_top_energy_users(limit: int=100,
                                session: AsyncSession=Depends(db.get_session)):
     """ 
@@ -238,6 +239,7 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
 
 
 @router.post('/{id}/spit', response_model=base.BaseResponse)
+@set_news_format('Харкнул в баланду')
 async def spit_to_user(id: int,
                        payload: dict[str, Any]=Depends(depends.get_payload),
                        session: AsyncSession=Depends(db.get_session)):
@@ -258,6 +260,35 @@ async def spit_to_user(id: int,
     if not await resources_repo.has_enough_resources(id, {'authority': 1000}):
         raise HTTPException(400, 'not enough authority')
     await resources_repo.update_recources(id, {'authority': -1000})
+
+    await session.commit()
+
+    return base.BaseResponse(message='OK').model_dump()
+
+
+@router.post('/{id}/toss', response_model=base.BaseResponse)
+@set_news_format('Подкинул дрожжей в парашу')
+async def toss_to_user(id: int,
+                       request: Request,
+                       payload: dict[str, Any]=Depends(depends.get_payload),
+                       session: AsyncSession=Depends(db.get_session)):
+    """
+    Toss to user
+    """
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)    
+    resources_repo = ResourcesRepository(session)
+
+    user = await user_repo.select_user_by_id(user_id)
+    delta = datetime.today() - datetime.combine(user.last_interaction, time(hour=0, minute=0, second=0))
+    if delta.days < -1:
+        raise HTTPException(400, 'already take')
+    await user_repo.update_last_interaction(user_id)
+
+    if not await resources_repo.has_enough_resources(id, {'strength': 10}):
+        raise HTTPException(400, 'not enough strength')
+    await resources_repo.update_recources(id, {'strength': -10})
 
     await session.commit()
 

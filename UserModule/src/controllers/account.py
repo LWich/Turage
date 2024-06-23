@@ -52,7 +52,8 @@ async def get_account_info(request: Request,
         'soap': user.soap,
         'toilet_paper': user.toilet_paper,
         'tickets': user.tickets,
-        'chips': user.chips
+        'chips': user.chips,
+        'krisha': user.krisha
     }
 
 
