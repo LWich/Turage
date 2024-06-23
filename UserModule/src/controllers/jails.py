@@ -9,7 +9,7 @@ import storage.db as db
 import storage.cache as cache
 import utils.depends as depends
 
-from schemas.jail import ( Jail, LoupeRequest, Loupe, Card, ZapretRequest )
+from schemas.jail import ( JailsResponse, Jail, LoupeRequest, Loupe, Card, ZapretRequest )
 from schemas.base import BaseResponse
 
 from config import get_zapret_jail_id
@@ -27,17 +27,19 @@ router = APIRouter(
 )
 
 
-@router.get('/', response_model=List[Jail])
+@router.get('/', response_model=JailsResponse)
 async def get_jails(session: AsyncSession=Depends(db.get_session)):
     """
     Return jails and their holders
     """
     jail_repo = JailRepository(session)
     jails = await jail_repo.select_jails()
-    return [Jail(id=jail.id, 
+    return JailsResponse(
+        zapret=get_zapret_jail_id(),
+        jails=[Jail(id=jail.id, 
                  name=jail.name,  
                  user_image=jail.user_image).model_dump() 
-            for jail in jails]
+            for jail in jails]).model_dump()
 
 
 @router.post('/zapret', response_model=BaseResponse)
