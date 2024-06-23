@@ -52,7 +52,7 @@ async def create_brigade(brigade_: brigade.BrigadeRequest,
     resource_repo = resource_repository.ResourcesRepository(session)
     brigades_repo = brigades_repository.Brigades(session)
     brigade_id = await brigades_repo.get_brigade(user_id)
-    if brigade_id is not None:
+    if brigade_id != (None,):
         return JSONResponse(content=base.BaseResponse(message="User still in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     if not await resource_repo.has_enough_resources(user_id, {"soap": 100}):
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
@@ -163,12 +163,12 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
-@router.get("/accept", response_model=base.BaseResponse, description="Accept user, who is attending to brigade")
-async def get_attendants(payload: Dict = Depends(depends.get_payload),
+@router.get("/accept", response_model=base.BaseResponse, description="Get all attendants to brigade")
+async def get_attendants(brigade_id: Annotated[str, Query(description="ID of edited brigade")],
+                         payload: Dict = Depends(depends.get_payload),
                          session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
     brigade_repo = brigades_repository.Brigades(session)
-    brigade_id, = await brigade_repo.get_brigade(user_id)
     res = await brigade_repo.get_attendants(brigade_id)
     return JSONResponse(content=base.BaseResponse(message=",".join([str(x.user_id) for x in res])).model_dump(), status_code=status.HTTP_200_OK)
 

@@ -221,7 +221,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     brigade_repo = Brigades(session)
     resource_repo = ResourcesRepository(session)
     brigade_info = await brigade_repo.get_brigade_info(brigade_id)
-    if brigade_info is (None,):
+    if brigade_info == (None,):
         return JSONResponse(content=base.BaseResponse(message="No such brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     if brigade_info.requirements == "":
         reqs = {}
@@ -229,7 +229,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
         reqs = json.loads(brigade_info.requirements)
     if reqs != {} and not await resource_repo.has_enough_resources(user_id, reqs):
         return JSONResponse(content=base.BaseResponse(message="Requirements not satisfied").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
-    role, = brigade_repo.get_role(brigade_id, user_id)
+    role, = await brigade_repo.get_role(brigade_id, user_id)
     if role is not None:
         return JSONResponse(content=base.BaseResponse(message="User already in brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.user_join(brigade_id, user_id, "attendant")
