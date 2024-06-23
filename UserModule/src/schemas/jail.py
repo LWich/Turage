@@ -9,7 +9,8 @@ class Jail(BaseModel):
     user_image: str 
 
 class JailsResponse(BaseModel):
-    zapret: int
+    jail_id: int
+    type: int
     jails: List[Jail]
 
 class LoupeRequest(BaseModel):

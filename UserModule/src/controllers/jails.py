@@ -38,13 +38,17 @@ async def get_jails(payload: dict[str, Any]=Depends(depends.get_payload),
     jail_repo = JailRepository(session)
     user_repo = UserRepository(session)
 
-    zapret = -1
+    type = 0
+    zapret_type = await user_repo.get_zapret_type(user_id)
     if await user_repo.has_zapret(user_id):
-        zapret=get_zapret_jail_id()
+        if zapret_type != 0:
+            type = 2
+        type = 1
     
     jails = await jail_repo.select_jails()
     return JailsResponse(
-        zapret=zapret,
+        type=type,
+        jail_id=get_zapret_jail_id(),
         jails=[Jail(id=jail.id, 
                  name=jail.name,  
                  user_image=jail.user_image).model_dump() 
