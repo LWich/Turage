@@ -1,5 +1,12 @@
+# IDE
+.vscode
+
+# Test
+.pytest_cache
+
 # Project
 **/logs
+**/media
 
 # Python
 **/venv

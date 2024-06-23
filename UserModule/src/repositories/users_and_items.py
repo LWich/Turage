@@ -5,12 +5,21 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 import models.users_and_items as users_and_items
+import models.items as items
 
 
 class UsersItemsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
-    
+
+    async def has_crow(self, id: int):
+        tablename = users_and_items.users_and_items.__tablename__
+        stmt = sa.text('''
+        SELECT EXISTS(SELECT crow FROM {0} WHERE user_id={1})
+        '''.format(tablename, id))
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
+
     async def get_inventory(self, id):
         tablename = users_and_items.users_and_items.__tablename__
         stmt = sa.text('''

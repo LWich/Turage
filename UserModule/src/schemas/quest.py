@@ -8,6 +8,7 @@ class QuestResponse(BaseModel):
     type: int
     total: int 
     completed_days: List[int]
+    amount: int
 
 
 class QuestRewardsRequest(BaseModel):

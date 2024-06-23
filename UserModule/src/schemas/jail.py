@@ -1,3 +1,5 @@
+from typing import List
+
 from pydantic import BaseModel
 
 
@@ -5,6 +7,10 @@ class Jail(BaseModel):
     id: int
     name: str
     user_image: str 
+
+class JailsResponse(BaseModel):
+    zapret: int
+    jails: List[Jail]
 
 class LoupeRequest(BaseModel):
     loupe_id: int 

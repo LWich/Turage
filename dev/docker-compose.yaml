@@ -11,7 +11,7 @@ networks:
 
 configs:
   nginx:
-    file: ./nginx/default.conf
+    file: default.conf
 
 services:
   database:
@@ -48,11 +48,10 @@ services:
       CLIENT_ID: 51926277
       DEBUG: 1
     build: 
-      context: .
-      dockerfile: AuthModule/Dockerfile
+      context: ../AuthModule
+      dockerfile: Dockerfile
     volumes:
-      - ./AuthModule:/app/AuthModule
-    working_dir: /app/AuthModule
+      - ../AuthModule:/app/AuthModule
     networks:
       - common
     depends_on:
@@ -73,13 +72,12 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
     build: 
-      context: .
-      dockerfile: UserModule/Dockerfile
+      context: ../UserModule
+      dockerfile: Dockerfile
     volumes:
-      - ./UserModule:/app/UserModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
       - media:/media
-    working_dir: /app/UserModule
     networks:
       - common
     depends_on:
@@ -101,13 +99,12 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
     build: 
-      context: .
-      dockerfile: UserModule/Dockerfile
+      context: ../UserModule
+      dockerfile: Dockerfile
     volumes:
-      - ./UserModule:/app/UserModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
       - media:/media
-    working_dir: /app/UserModule
     networks:
       - common
     depends_on:
@@ -127,12 +124,11 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
     build: 
-      context: .
-      dockerfile: UserModule/Dockerfile
+      context: ../UserModule
+      dockerfile: Dockerfile
     volumes:
-      - ./UserModule:/app/UserModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
-    working_dir: /app/UserModule
     networks:
       - common
     command: celery -A src.tasks.celery worker --beat --loglevel=info

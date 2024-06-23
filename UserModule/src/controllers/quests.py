@@ -43,6 +43,7 @@ async def get_current_quest(session: AsyncSession = Depends(db.get_session),
     quest = await user_repo.select_quest(user_id)
 
     return QuestResponse(name=cur_quest.name,
+                         amount=quest['amount'],
                          type=cur_quest.type,
                          total=quest['total'],
                          completed_days=quest['completed_days']).model_dump()

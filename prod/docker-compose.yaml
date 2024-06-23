@@ -1,0 +1,164 @@
+version: '3.8'
+
+volumes:
+  db:
+  cache:
+  shared_data:
+  media:
+
+networks:
+  common:
+
+configs:
+  nginx:
+    file: default.conf
+
+services:
+  database:
+    image: postgres
+    container_name: postgres_container
+    restart: always
+    user: postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready", '-U', "postgres", "-d", "postgres"]
+      interval: 30s
+      timeout: 60s
+      retries: 5
+      start_period: 80s
+    networks:
+      - common
+    volumes:
+      - db:/var/lib/postgresql/data
+      - media:/media/media
+  
+  auth:
+    container_name: auth_service_container
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      CLIENT_SECRET: ${CLIENT_SECRET}
+      CLIENT_ID: 51926277
+    build: 
+      context: ../AuthModule
+      dockerfile: Dockerfile
+    volumes:
+      - ../AuthModule:/app/AuthModule
+    networks:
+      - common
+    depends_on:
+      - database
+  
+  users:
+    container_name: users_service_container
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      HASH_SALT: ${HASH_SALT}
+      ROOT_USERNAME: ${ROOT_USERNAME}
+      ROOT_PASSWORD: ${ROOT_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    build: 
+      context: ../UserModule
+      dockerfile: Dockerfile
+    volumes:
+      - ../UserModule:/app/AuthModule
+      - shared_data:/data
+      - media:/media
+    networks:
+      - common
+    depends_on:
+      - database
+      - redis
+
+  users1:
+    container_name: users_service_container_1
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      HASH_SALT: ${HASH_SALT}
+      ROOT_USERNAME: ${ROOT_USERNAME}
+      ROOT_PASSWORD: ${ROOT_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    build: 
+      context: ../UserModule
+      dockerfile: Dockerfile
+    volumes:
+      - ../UserModule:/app/AuthModule
+      - shared_data:/data
+      - media:/media
+    networks:
+      - common
+    depends_on:
+      - database
+      - redis
+
+  worker:
+    container_name: worker_service_container
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      HASH_SALT: ${HASH_SALT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    build: 
+      context: ../UserModule
+      dockerfile: Dockerfile
+    volumes:
+      - ../UserModule:/app/AuthModule
+      - shared_data:/data
+    networks:
+      - common
+    command: celery -A src.tasks.celery worker --beat --loglevel=info
+    depends_on:
+      - database
+      - redis
+
+  nginx:
+    image: nginx:1.24.0
+    depends_on:
+      - users
+      - auth
+    configs:
+      - source: nginx
+        target: "/etc/nginx/conf.d/default.conf"
+    networks:
+      - common
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt/:/etc/letsencrypt/
+      - /root/Turaga/TuragaGameBuild:/usr/share/nginx/html
+      - media:/media/media
+    environment:
+      NGINX_ENTRYPOINT_QUIET_LOGS: 1
+
+  redis:
+    image: redis:latest
+    restart: always
+    networks:
+      - common
+    volumes:
+      - cache:/root/redis
