@@ -23,3 +23,4 @@ class Resources(db.Base):
     toilet_paper = sa.Column('toilet_paper', sa.Integer, default=0)
     tickets = sa.Column('tickets', sa.Integer, default=0)
     chips = sa.Column('chips', sa.Integer, default=0)
+    krisha = sa.Column('krisha', sa.Integer, default=0)

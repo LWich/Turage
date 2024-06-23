@@ -28,14 +28,27 @@ router = APIRouter(
 
 
 @router.get('/', response_model=JailsResponse)
-async def get_jails(session: AsyncSession=Depends(db.get_session)):
+async def get_jails(payload: dict[str, Any]=Depends(depends.get_payload),
+                    session: AsyncSession=Depends(db.get_session)):
     """
     Return jails and their holders
     """
+    user_id = payload['user_id']
+
     jail_repo = JailRepository(session)
+    user_repo = UserRepository(session)
+
+    type = 0
+    zapret_type = await user_repo.get_zapret_type(user_id)
+    if await user_repo.has_zapret(user_id):
+        if zapret_type != 0:
+            type = 2
+        type = 1
+    
     jails = await jail_repo.select_jails()
     return JailsResponse(
-        zapret=get_zapret_jail_id(),
+        type=type,
+        jail_id=get_zapret_jail_id(),
         jails=[Jail(id=jail.id, 
                  name=jail.name,  
                  user_image=jail.user_image).model_dump() 
