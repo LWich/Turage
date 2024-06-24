@@ -3,7 +3,6 @@ import sqlalchemy as sa
 import storage.db as db
 
 
-# TODO move damage to bosses field
 class User(db.Base):
     __tablename__ = 'users'
     id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
@@ -21,3 +20,4 @@ class User(db.Base):
     last_interaction = sa.Column('last_interaction', sa.Date)
     bosses = sa.Column('bosses', sa.Text)
     talants = sa.Column('talants', sa.Text)
+    total_spend_energy = sa.Column('total_spend_energy', sa.Integer, default=0)

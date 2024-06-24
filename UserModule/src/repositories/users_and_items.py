@@ -20,6 +20,25 @@ class UsersItemsRepository:
         rows = await self.session.execute(stmt)
         return rows.first()[0]
 
+    async def delete_crow(self, user_id: int):
+        user_items_tablename = users_and_items.users_and_items.__tablename__
+        items_tablename = items.Items.__tablename__
+        stmt = sa.text('''
+        DELETE FROM {0}
+        WHERE user_id={1} AND item_id=(SELECT id FROM {2} WHERE type='crow' LIMIT 1)
+        '''.format(user_items_tablename, user_id, items_tablename))
+        await self.session.execute(stmt)
+
+    async def get_crow(self, user_id: int):
+        user_items_tablename = users_and_items.users_and_items.__tablename__
+        items_tablename = items.Items.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET crow=(SELECT id FROM {2} WHERE type='crow' LIMIT 1)
+        WHERE user_id={1}
+        '''.format(user_items_tablename, user_id, items_tablename))
+        await self.session.execute(stmt)
+
     async def get_inventory(self, id):
         tablename = users_and_items.users_and_items.__tablename__
         stmt = sa.text('''

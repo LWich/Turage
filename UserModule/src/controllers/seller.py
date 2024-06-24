@@ -6,15 +6,18 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 
 import utils.depends as depends
 import storage.db as db
-from schemas.base import BaseResponse
+from schemas.crow import CrowResponse
+from services.seller import get_reward
 
 from repositories.resources import ResourcesRepository
+from repositories.user import UserRepository
+from repositories.commons_user import CommonsUserRepository
 
 
 router = APIRouter(prefix='/seller')
 
 
-@router.post('/buy', response_model=BaseResponse)
+@router.post('/buy', response_model=CrowResponse)
 async def buy_secret(payload: Dict = Depends(depends.get_payload),
                      session: AsyncSession = Depends(db.get_session)):
     """
@@ -23,13 +26,36 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
     user_id = payload['user_id']
 
     resources_repo = ResourcesRepository(session)
+    user_repo = UserRepository(session)
+    commons_user_repo = CommonsUserRepository(session)
 
     if not await resources_repo.has_enough_resources(user_id, {'soap': 50}):
         raise HTTPException(400, 'user has not enough soap')
     await resources_repo.update_recources(user_id, {'soap': -50})
 
-    # TODO GIVE RANDOM PRICE
-    
+    reward = get_reward()
+    if reward['name'] in ('energy', 'soap', 'tickets'):
+        await resources_repo.update_recources(user_id, {reward['name']: reward['amount']})
+    elif reward['name'] in ('ct', 'sc'):
+        resource1 = ''
+        resource2 = ''
+        if reward['name'] == 'ct':
+            resource1 = 'toilet_paper'
+            resource2 = 'condensed_milk'
+        else:
+            resource1 = 'sugar'
+            resource2 = 'cigarettes'
+        await resources_repo.update_recources(user_id, {resource1: reward['amount'][0], resource2: reward['amount'][1]})
+    elif reward['name'] == 'damage':
+        await user_repo.update_damage(user_id, reward['amount'])
+    elif reward['name'] == 'common':
+        if not await commons_user_repo.has_common(user_id, 4):
+            await commons_user_repo.get_user_common_by_id(4, user_id)
+        else:
+            await commons_user_repo.add_days_to_common(user_id, 30)
+    else:
+        ...
+
     await session.commit()
 
-    return BaseResponse(message='OK').model_dump()
+    return CrowResponse(reward=reward['name'], value=reward['amount']).model_dump()
