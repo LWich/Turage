@@ -51,6 +51,7 @@ async def start_game(payload: Dict[str, Any] = Depends(depends.get_payload),
         if not await resources_repo.has_enough_resources(user_id, {"energy": 50}):
             return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="not enough energy").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
         await resources_repo.update_recources(user_id, {"energy": -50})
+        await user_repo.update_energy(user_id, 50)
     if quest:
         if quest.type == QuestType.katala.value:
             amount = await user_repo.update_quest_amount(user_id)

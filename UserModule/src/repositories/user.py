@@ -35,6 +35,14 @@ class UserRepository:
         '''.format(tablename, damage, id))
         await self.session.execute(stmt)
 
+    async def update_energy(self, id: int, energy: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text('''
+        UPDATE {0} SET total_spend_energy=total_spend_energy+{1}
+        WHERE id={2}
+        '''.format(tablename, energy, id))
+        await self.session.execute(stmt)
+
     async def insert_user_items(self, user_id: int):
         stmt = sa.insert(items.users_and_items).values({'user_id': user_id})
         await self.session.execute(stmt)
@@ -55,9 +63,8 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {0}.id, {0}.image, {1}.energy
-        FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
-        ORDER BY {1}.energy DESC 
+        SELECT id, image, total_spend_energy
+        ORDER BY total_spend_energy DESC 
         LIMIT {2}
         '''.format(user_tablename, resources_tablename, limit))
         rows = await self.session.execute(stmt)

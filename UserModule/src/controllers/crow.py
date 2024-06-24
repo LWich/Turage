@@ -11,14 +11,14 @@ from repositories.commons_user import CommonsUserRepository
 
 import utils.depends as depends
 import storage.db as db
-from services.crow import get_random_rewards
-from schemas.base import BaseResponse
+from services.crow import ( get_random_rewards, get_rewards_from_boxes )
+from schemas.crow import CrowResponse
 
 
 router = APIRouter(prefix='/crow')
 
 
-@router.post('/', response_model=BaseResponse)
+@router.post('/', response_model=CrowResponse)
 async def take_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
                        session: AsyncSession=Depends(db.get_session)):
     """
@@ -47,21 +47,44 @@ async def take_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
         case 'common':
             await commons_user_repo.add_days_to_common(user_id, 5)
     
+    await users_and_items_repo.delete_crow(user_id)
+
     await session.commit()
     
-    return BaseResponse(message='OK').model_dump()
+    return CrowResponse(reward=reward, value=value).model_dump()
 
 
-@router.post('/boxes/{id}')
+@router.post('/boxes/{id}', response_model=CrowResponse)
 async def get_rewards_from_box(id: int, 
                                payload: dict[str, Any]=Depends(depends.get_payload),
                                session: AsyncSession=Depends(db.get_session)):
     """
     Get rewards from box
     """
-    if id not in (1, 2, 3):
-        raise HTTPException(400, 'wrong id, it should be between 1 and 3')
-    
     user_id = payload['user_id']
 
+    if id not in (1, 2, 3):
+        raise HTTPException(400, 'wrong id, it should be between 1 and 3')
+
+    resources_repo = ResourcesRepository(session)
+    user_items_repo = UsersItemsRepository(session)
+    user_repo = UserRepository(session)
+
+    need_tickets = 10 + 5 * (id - 1)
+    if not await resources_repo.has_enough_resources(user_id, {'tickets': need_tickets}):
+        raise HTTPException(400, 'not enough tickets')
+    
+    [reward, value] = get_rewards_from_boxes(id)
+    match reward:
+        case 'crow':
+            await user_items_repo.get_crow(user_id)
+        case 'damage':
+            await user_repo.update_damage(user_id, value)
+        case 'set':
+            ...
+        case _:
+            await resources_repo.update_recources(user_id, {reward: value})
+
     await session.commit()
+
+    return CrowResponse(reward=reward, value=value).model_dump()

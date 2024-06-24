@@ -126,6 +126,8 @@ async def triger_loupe(id: int,
     
     jail_repo = JailRepository(session)
     resources_repo = ResourcesRepository(session)
+    user_repo = UserRepository(session)
+
     energy = await jail_repo.select_energy(id)
     if not await resources_repo.has_enough_resources(user_id, {'energy': energy}):
         raise HTTPException(400, detail='not enough energy')
@@ -133,7 +135,8 @@ async def triger_loupe(id: int,
     past_hodki = await loupes_repo.select_hodki(user_id, id)
     new_hodki = await loupes_repo.increament_loupes(user_id, id, request.loupe_id)
     await resources_repo.update_recources(user_id, {'energy': -energy})
-    
+    await user_repo.update_energy(user_id, energy)
+
     if new_hodki > past_hodki and id == get_zapret_jail_id():
         user_repo = UserRepository(session)
         await user_repo.get_zapret(user_id)

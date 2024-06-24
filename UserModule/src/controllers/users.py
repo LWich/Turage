@@ -325,7 +325,7 @@ async def get_user_by_id(id: int,
     has_commons = [False] * 4
     for common in commons:
         has_commons[common.common_id-1] = True
-    talants = await users_repo.select_talants()
+    talants = await users_repo.select_talants(id)
 
     return users.UserInfoResponse(
         first_name=user.first_name,
