@@ -40,10 +40,10 @@ async def get_jails(payload: dict[str, Any]=Depends(depends.get_payload),
 
     type = 0
     zapret_type = await user_repo.get_zapret_type(user_id)
-    if await user_repo.has_zapret(user_id):
-        if zapret_type != 0:
-            type = 2
+    if zapret_type != 0:
         type = 1
+    elif zapret_type == 0 and await user_repo.has_zapret(user_id):
+        type = 2
     
     jails = await jail_repo.select_jails()
     return JailsResponse(

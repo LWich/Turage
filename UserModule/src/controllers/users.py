@@ -328,6 +328,7 @@ async def get_user_by_id(id: int,
     talants = await users_repo.select_talants(id)
 
     return users.UserInfoResponse(
+        image=user.image,
         first_name=user.first_name,
         last_name=user.last_name,
         talant_points=talants['total_talant_points'],

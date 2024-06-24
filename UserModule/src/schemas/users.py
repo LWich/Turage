@@ -39,6 +39,7 @@ class IventoryItem(BaseModel):
 
 
 class UserInfoResponse(BaseModel):
+    image: str
     first_name: str 
     last_name: str 
     inventory: List[IventoryItem]
