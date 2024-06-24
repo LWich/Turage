@@ -146,6 +146,25 @@ async def kick(brigade_id: Annotated[int, Query(description="ID of brigade from 
     return JSONResponse(content=base.BaseResponse(message="Successfully deleted user").model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.post("/reject", response_model=base.BaseResponse, description="Reject user, who is attending to brigade")
+async def reject(user_id: Annotated[int, Query(description="ID of attendant")],
+                 payload: Dict = Depends(depends.get_payload),
+                 session: AsyncSession = Depends(db.get_session)):
+    accepter = payload["user_id"]
+    brigade_repo = brigades_repository.Brigades(session)
+    brigade_id, = await brigade_repo.get_brigade(accepter)
+    att_brigade_id, = await brigade_repo.get_brigade(user_id)
+    if att_brigade_id is None:
+        return JSONResponse(content=base.BaseResponse(message="User not in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    if att_brigade_id != brigade_id:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to reject to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    accepter_role, = await brigade_repo.get_role(brigade_id, accepter)
+    if accepter_role not in PROMOTER_ROLES:
+        return JSONResponse(content=base.BaseResponse(message="Not enough rights to reject to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.kick_user(brigade_id, user_id)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+
+
 @router.post("/accept", response_model=base.BaseResponse, description="Accept user, who is attending to brigade")
 async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
                  payload: Dict = Depends(depends.get_payload),
@@ -154,6 +173,8 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
     brigade_repo = brigades_repository.Brigades(session)
     brigade_id, = await brigade_repo.get_brigade(accepter)
     att_brigade_id, = await brigade_repo.get_brigade(user_id)
+    if att_brigade_id is None:
+        return JSONResponse(content=base.BaseResponse(message="User not in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     if att_brigade_id != brigade_id:
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to accept to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     accepter_role, = await brigade_repo.get_role(brigade_id, accepter)
