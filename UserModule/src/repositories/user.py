@@ -247,6 +247,11 @@ class UserRepository:
         bosses = json.dumps(bosses)
         stmt = sa.update(user.User).values({'bosses': bosses}).where(user.User.id == id)
         await self.session.execute(stmt)
+    
+    async def update_quest(self, id: int, quest: dict):
+        quest = json.dumps(quest)
+        stmt = sa.update(user.User).values({'quest': quest}).where(user.User.id == id)
+        await self.session.execute(stmt)
         
     async def select_talants(self, id: int):
         stmt = sa.select(user.User.talants).where(user.User.id == id)
