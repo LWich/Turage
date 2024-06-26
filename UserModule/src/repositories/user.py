@@ -134,7 +134,7 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {1}.krisha, {0}.last_interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
+        SELECT {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
         {1}.rubles, {1}.sugar, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
@@ -142,10 +142,6 @@ class UserRepository:
         '''.format(user_tablename, resources_tablename, user_id))
         rows = await self.session.execute(stmt)  
         return rows.first()   
-    
-    async def update_last_interaction(self, id: int):
-        stmt = sa.update(user.User).values({'last_interaction': datetime.today().date()}).where(user.User.id == id)
-        await self.session.execute(stmt)
 
     async def update_user(self, id: int, first_name: str, last_name: str):
         data = {}
@@ -262,5 +258,16 @@ class UserRepository:
     async def update_talants(self, id: int, talants: dict):
         talants = json.dumps(talants)
         stmt = sa.update(user.User).values({'talants': talants}).where(user.User.id == id)
+        await self.session.execute(stmt)
+
+    async def select_interaction(self, id: int):
+        stmt = sa.select(user.User.interaction).where(user.User.id == id)
+        rows = await self.session.execute(stmt)
+        interaction = rows.first()[0]
+        return json.loads(interaction)
+
+    async def update_interaction(self, id: int, interaction: dict):
+        interaction = json.dumps(interaction)
+        stmt = sa.update(user.User).values({'interaction': interaction}).where(user.User.id == id)
         await self.session.execute(stmt)
         

@@ -12,6 +12,7 @@ import repositories.poker as poker_repository
 import repositories.resources as resources_repository
 import repositories.users_and_items as users_items_repository
 import repositories.user as user_repository
+from repositories.news import NewsRepository
 import utils.exceptions as exceptions
 import schemas.users as users_schemas
 import schemas.base as base
@@ -89,6 +90,7 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     resources_repo = resources_repository.ResourcesRepository(session)
     poker_repo = poker_repository.PokerRepository(session)
     items_repo = users_items_repository.UsersItemsRepository(session)
+    news_repo = NewsRepository(session)
     table_exists, in_process, games_today, current_day, level = await poker_repo.check_table(user_id)
     if not table_exists or not in_process:
         return JSONResponse(content=cards.AwardResponse(error="game wasn't started").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
@@ -102,6 +104,7 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
         global LAST_AA
         LAST_AA = await user_repo.select_image(user_id)
     elif len(set(suit)) == 1 and check_street(value):
+        await news_repo.add_news('выйграл в покере флеш рояль', user_id)
         keys = await items_repo.get_keys(user_id)
         if keys.active:
             await items_repo.add_days_to_keys(user_id, 180)

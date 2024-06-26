@@ -11,7 +11,7 @@ import schemas.users as users
 import schemas.base as base
 import storage.db as db
 import utils.depends as depends
-import json
+from models.quest import QuestType
 from repositories.resources import ResourcesRepository
 from repositories.user import UserRepository
 from repositories.boss_keys import BossKeysRepository
@@ -21,6 +21,8 @@ from repositories.cards_users import CardsUsersRepository
 from repositories.commons_user import CommonsUserRepository
 from repositories.brigades import Brigades
 from repositories.upgrades import UpgradesRepository
+from repositories.news import NewsRepository
+from repositories.quest import QuestRepository
 from schemas import items
 from utils.decorators import set_news_format
 
@@ -221,6 +223,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     user_id = payload["user_id"]
     brigade_repo = Brigades(session)
     resource_repo = ResourcesRepository(session)
+    news_repo = NewsRepository(session)
     brigade_info = await brigade_repo.get_brigade_info(brigade_id)
     if brigade_info == (None,):
         return JSONResponse(content=base.BaseResponse(message="No such brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
@@ -233,6 +236,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     role, = await brigade_repo.get_role(brigade_id, user_id)
     if role is not None:
         return JSONResponse(content=base.BaseResponse(message="User already in brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await news_repo.add_news('вступил в бригаду', user_id)
     await brigade_repo.user_join(brigade_id, user_id, "attendant")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
@@ -252,6 +256,36 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.post('/{id}/pump_biceps', response_model=base.BaseResponse)
+@set_news_format('качнул бицуху')
+async def pump_biceps(id: int,
+                      payload: dict[str, Any]=Depends(depends.get_payload),
+                      session: AsyncSession=Depends(db.get_session)):
+    """
+    Pump biceps
+    """
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)   
+    quest_repo = QuestRepository(session) 
+
+    quest = await quest_repo.current_quest()
+
+    interaction = await user_repo.select_interaction(user_id)
+    if id in interaction:
+        raise HTTPException(400, 'already take')
+    interaction.append(id)
+    await user_repo.update_interaction(user_id, interaction)
+
+    if quest:
+        if quest.type == QuestType.biceps.value:
+            amount = await user_repo.update_quest_amount(user_id)
+            if quest.amount == amount:
+                await user_repo.update_total_amount(user_id)
+
+    return base.BaseResponse(message='OK').model_dump()
+
+
 @router.post('/{id}/spit', response_model=base.BaseResponse)
 @set_news_format('харкнул в баланду')
 async def spit_to_user(id: int,
@@ -264,16 +298,26 @@ async def spit_to_user(id: int,
 
     user_repo = UserRepository(session)    
     resources_repo = ResourcesRepository(session)
+    quest_repo = QuestRepository(session) 
 
-    user = await user_repo.select_user_by_id(user_id)
-    delta = datetime.today() - datetime.combine(user.last_interaction, time(hour=0, minute=0, second=0))
-    if delta.days < -1:
+    quest = await quest_repo.current_quest()
+
+    interaction = await user_repo.select_interaction(user_id)
+    if id in interaction:
         raise HTTPException(400, 'already take')
-    await user_repo.update_last_interaction(user_id)
+    interaction.append(id)
+    await user_repo.update_interaction(user_id, interaction)
+    
 
     if not await resources_repo.has_enough_resources(id, {'authority': 1000}):
         raise HTTPException(400, 'not enough authority')
     await resources_repo.update_recources(id, {'authority': -1000})
+
+    if quest:
+        if quest.type == QuestType.balanda.value:
+            amount = await user_repo.update_quest_amount(user_id)
+            if quest.amount == amount:
+                await user_repo.update_total_amount(user_id)
 
     await session.commit()
 
@@ -291,18 +335,27 @@ async def toss_to_user(id: int,
     """
     user_id = payload['user_id']
 
-    user_repo = UserRepository(session)    
-    resources_repo = ResourcesRepository(session)
+    user_repo = UserRepository(session)   
+    resources_repo = ResourcesRepository(session) 
+    quest_repo = QuestRepository(session) 
 
-    user = await user_repo.select_user_by_id(user_id)
-    delta = datetime.today() - datetime.combine(user.last_interaction, time(hour=0, minute=0, second=0))
-    if delta.days < -1:
+    quest = await quest_repo.current_quest()
+
+    interaction = await user_repo.select_interaction(user_id)
+    if id in interaction:
         raise HTTPException(400, 'already take')
-    await user_repo.update_last_interaction(user_id)
+    interaction.append(id)
+    await user_repo.update_interaction(user_id, interaction)
 
     if not await resources_repo.has_enough_resources(id, {'strength': 10}):
         raise HTTPException(400, 'not enough strength')
     await resources_repo.update_recources(id, {'strength': -10})
+
+    if quest:
+        if quest.type == QuestType.droji.value:
+            amount = await user_repo.update_quest_amount(user_id)
+            if quest.amount == amount:
+                await user_repo.update_total_amount(user_id)
 
     await session.commit()
 

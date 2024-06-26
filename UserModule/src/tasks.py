@@ -115,6 +115,22 @@ def clear_quest():
     conn.close()
 
 
+@celery.task 
+def clear_interaction():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+    cur.execute('''UPDATE users SET interaction='[]';''')
+    conn.commit()
+    conn.close()
+
+
 @celery.task
 def start_shodnyak_event():
     conn = psycopg2.connect(
@@ -185,6 +201,9 @@ def setup_periodic_tasks(sender, **kwargs):
                              name='update quest every day')
     sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
                              clear_limit_attacks.s(),
+                             name='add limits of attacks')
+    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
+                             clear_interaction.s(),
                              name='add limits of attacks')
     sender.add_periodic_task(
         crontab(day_of_month=1, minute=0, hour=0),

@@ -17,7 +17,7 @@ class User(db.Base):
     poison_damage = sa.Column('poison_damage', sa.Integer)
     total_damage = sa.Column('total_damage', sa.Integer)
     quest = sa.Column('quest', sa.Text)
-    last_interaction = sa.Column('last_interaction', sa.Date)
+    interaction = sa.Column('interaction', sa.Text)
     bosses = sa.Column('bosses', sa.Text)
     talants = sa.Column('talants', sa.Text)
     total_spend_energy = sa.Column('total_spend_energy', sa.Integer, default=0)
