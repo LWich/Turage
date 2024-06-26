@@ -46,7 +46,7 @@ async def get_current_quest(session: AsyncSession = Depends(db.get_session),
                          amount=quest['amount'],
                          type=cur_quest.type,
                          total=quest['total'],
-                         already_tacked=quest['already_tacked'],
+                         already_taked=quest['already_taked'],
                          completed_days=quest['completed_days']).model_dump()
 
 
@@ -69,7 +69,7 @@ async def get_rewards(request: QuestRewardsRequest,
     if rewards['total'] != quest['total']:
         raise HTTPException(400, 'not enough quests')
     
-    quest['already_tacked'].append(request.type)
+    quest['already_taked'].append(request.type)
     await user_repo.update_quest(user_id, quest)
 
     await resources_repo.update_recources(user_id, rewards['resource'])

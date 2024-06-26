@@ -8,7 +8,7 @@ class QuestResponse(BaseModel):
     type: int
     total: int 
     completed_days: List[int]
-    already_tacked: List[int]
+    already_taked: List[int]
     amount: int
 
 
