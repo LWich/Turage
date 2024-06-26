@@ -21,3 +21,14 @@ CLIENT_SECRET=vt35W9YjB71wdQYTjEkn
 Обзательно должень быть задан режим DEBUG:1 в docker-compose.yaml
 **Нужно скопировать код из url**
 [VK Auth](https://oauth.vk.com/authorize?client_id=51926277&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=code&v=5.131&scope=65538)
+
+
+### Сделать dump базы данных
+```
+docker exec -t postgres_container pg_dump -U postgres turaja > dump_file.sql
+```
+
+### Загрузить dump
+```
+cat dump_file.sql | docker exec -i postgres_container psql -U postgres turaja
+```

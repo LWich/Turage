@@ -23,6 +23,7 @@ import controllers.bosses as bosses
 import controllers.seller as seller
 import controllers.quests as quests
 import controllers.keys as keys
+import controllers.crow as crow
 import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
@@ -66,6 +67,7 @@ yard_router.include_router(seller.router)
 yard_router.include_router(katala.router)
 yard_router.include_router(poker.router)
 app.include_router(yard_router)
+app.include_router(crow.router)
 app.include_router(news.router)
 app.include_router(common.router)
 app.include_router(jails.router)
