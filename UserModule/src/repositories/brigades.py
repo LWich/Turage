@@ -76,6 +76,11 @@ class Brigades:
         result = await self.session.execute(stmt)
         return result.all()
     
+    async def add_member(self, brigade_id):
+        tablename = brigades.Brigades.__tablename__
+        stmt = sa.text('''UPDATE {0} SET members=members+1 WHERE id={1}'''.format(tablename, brigade_id))
+        await self.session.execute(stmt)
+    
     async def update_role(self, brigade_id, user_id, role):
         tablename = users_and_brigades.users_and_brigades.__tablename__
         stmt = sa.text('''UPDATE {0} SET role='{1}' WHERE brigade_id={2} AND user_id={3};'''.format(tablename, role, brigade_id, user_id))
@@ -109,7 +114,10 @@ class Brigades:
 
     async def kick_user(self, brigade_id, user_id):
         tablename = users_and_brigades.users_and_brigades.__tablename__
+        tablename2 = brigades.Brigades.__tablename__
         stmt = sa.text('''DELETE FROM {0} WHERE user_id={1} AND brigade_id={2}'''.format(tablename, user_id, brigade_id))
+        await self.session.execute(stmt)
+        stmt = sa.text('''UPDATE {0} SET members=members-1 WHERE id={1}'''.format(tablename2, brigade_id))
         await self.session.execute(stmt)
     
     async def get_brigade(self, user_id):
@@ -124,13 +132,21 @@ class Brigades:
         res = await self.session.execute(stmt)
         return return_or_None(res.first())
     
-    async def user_leave(self, user_id):
+    async def user_leave(self, user_id, brigade_id):
         tablename = users_and_brigades.users_and_brigades.__tablename__
+        tablename2 = brigades.Brigades.__tablename__
         stmt = sa.text('''DELETE FROM {0} WHERE user_id={1}'''.format(tablename, user_id))
         await self.session.execute(stmt)
-
+        stmt = sa.text('''UPDATE {0} SET members=members-1 WHERE id={1}'''.format(tablename2, brigade_id))
+        await self.session.execute(stmt)
+    
     async def get_attendants(self, brigade_id):
         tablename = users_and_brigades.users_and_brigades.__tablename__
         stmt = sa.text('''SELECT user_id FROM {0} WHERE brigade_id={1} AND role='attendant';'''.format(tablename, brigade_id))
         res = await self.session.execute(stmt)
         return res
+    
+    async def delete_brigade(self, brigade_id):
+        tablename = brigades.Brigades.__tablename__
+        stmt = sa.text('''DELETE FROM {0} WHERE id={1};'''.format(tablename, brigade_id))
+        await self.session.execute(stmt)

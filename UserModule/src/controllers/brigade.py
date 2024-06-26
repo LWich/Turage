@@ -82,6 +82,19 @@ async def get_brigades(brigade_id: Annotated[str, Query(description="ID of briga
         return JSONResponse(content=base.BaseResponse(message="No such brigade").model_dump(), status_code=status.HTTP_404_NOT_FOUND)
 
 
+@router.delete('/', response_model=base.BaseResponse, description="Delete brigade")
+async def delete_brigade(brigade_id: Annotated[int, Query(description="ID of the brigade")],
+                         payload: Dict = Depends(depends.get_payload),
+                         session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
+    brigade_repo = brigades_repository.Brigades(session)
+    users_role, = await brigade_repo.get_role(brigade_id, user_id)
+    if users_role is None or users_role != "owner":
+        return JSONResponse(content=base.BaseResponse(message="Can't delete this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    await brigade_repo.delete_brigade(brigade_id)
+    return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
+
+
 @router.get('/participants', response_model=base.BaseResponse, description="Returns participants list in format [first_usrID, second_usrID, ...]")
 async def get_participants(brigade_id: Annotated[int, Query(description="ID of brigades which members need to be displayed")],
                             session: AsyncSession = Depends(db.get_session)):
@@ -128,7 +141,11 @@ async def promote(brigade_id: Annotated[int, Query(description="ID of brigade wh
     promoters_role, = await brigade_repo.get_role(brigade_id, promoter)
     if promoters_role not in PROMOTER_ROLES:
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to promote").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    if role == "owner" and promoters_role != "owner":
+        return JSONResponse(content=base.BaseResponse(message="Only owner can promote to owner").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.update_role(brigade_id, user_id, role)
+    if role == "owner":
+        await brigade_repo.update_role(brigade_id, promoters_role, "member")
     return JSONResponse(content=base.BaseResponse(message="Successfully changed role").model_dump(), status_code=status.HTTP_200_OK)
 
 
@@ -180,7 +197,11 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
     accepter_role, = await brigade_repo.get_role(brigade_id, accepter)
     if accepter_role not in PROMOTER_ROLES:
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to accept to this brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    res = await brigade_repo.get_brigade_info(brigade_id)
+    if res.members == res.max_members:
+        return JSONResponse(content=base.BaseResponse(message="Brigade is full").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.update_role(brigade_id, user_id, "member")
+    await brigade_repo.add_member(brigade_id)
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
