@@ -253,7 +253,7 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
 
 
 @router.post('/{id}/spit', response_model=base.BaseResponse)
-@set_news_format('Харкнул в баланду')
+@set_news_format('харкнул в баланду')
 async def spit_to_user(id: int,
                        payload: dict[str, Any]=Depends(depends.get_payload),
                        session: AsyncSession=Depends(db.get_session)):
@@ -281,7 +281,7 @@ async def spit_to_user(id: int,
 
 
 @router.post('/{id}/toss', response_model=base.BaseResponse)
-@set_news_format('Подкинул дрожжей в парашу')
+@set_news_format('подкинул дрожжей в парашу')
 async def toss_to_user(id: int,
                        request: Request,
                        payload: dict[str, Any]=Depends(depends.get_payload),

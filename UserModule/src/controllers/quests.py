@@ -44,6 +44,7 @@ async def get_current_quest(session: AsyncSession = Depends(db.get_session),
 
     return QuestResponse(name=cur_quest.name,
                          amount=quest['amount'],
+                         need_amount=cur_quest.amount,
                          type=cur_quest.type,
                          total=quest['total'],
                          already_taked=quest['already_taked'],

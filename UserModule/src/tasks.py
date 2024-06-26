@@ -92,7 +92,7 @@ def update_quests():
     quests = cur.fetchall()
     for quest in quests:
         date = datetime.combine(quest[1], time(hour=0, minute=0, second=0))   
-        if (datetime.today() - date).days >= -1:
+        if (datetime.today() - date).days >= 1:
             cur.execute('UPDATE quests SET date=date+ INTERVAL \'1 month\' WHERE id={0}' \
                         .format(quest[0]))
     conn.commit()
@@ -174,16 +174,16 @@ def clear_limit_attacks():
 
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
-    sender.add_periodic_task(604800.0, 
+    sender.add_periodic_task(crontab(day_of_week=1, minute=0, hour=0), 
                              update_resources.s(), 
                              name='get rewards every week')
-    sender.add_periodic_task(86400.0,
+    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
                              generate_jail_id.s(),
                              name='update jail_id for zapret every day')
-    sender.add_periodic_task(86400.0,
+    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
                              update_quests.s(),
                              name='update quest every day')
-    sender.add_periodic_task(86400.0,
+    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
                              clear_limit_attacks.s(),
                              name='add limits of attacks')
     sender.add_periodic_task(

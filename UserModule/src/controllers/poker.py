@@ -18,7 +18,7 @@ import schemas.base as base
 import schemas.cards as cards
 from collections import Counter
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 
 router = APIRouter(prefix='/poker')
@@ -102,7 +102,15 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
         global LAST_AA
         LAST_AA = await user_repo.select_image(user_id)
     elif len(set(suit)) == 1 and check_street(value):
-        await items_repo.add_item(user_id, KEYS_ID)
+        keys = await items_repo.get_keys(user_id)
+        if keys.active:
+            await items_repo.add_days_to_keys(user_id, 180)
+        else:
+            expires = datetime.today() + timedelta(days=180)
+            await items_repo.add_item(user_id, 
+                                    KEYS_ID, 
+                                    active=True,
+                                    expires=expires.strftime('%Y-%m-%d %H:%M:%S'))
         item_, resource_ = KEYS_ID, None
     elif 4 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"soap": 1000})

@@ -10,3 +10,5 @@ class users_and_items(db.Base):
     item_id = sa.Column('item_id', sa.Integer, nullable=False)
     amount = sa.Column('amount', sa.Integer, nullable=False)
     active = sa.Column('active', sa.Boolean, nullable=False, default=False)
+    expires = sa.Column('expires', sa.DateTime)
+    

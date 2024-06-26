@@ -81,9 +81,14 @@ async def start_session(id: int,
 
     data = None
     if not await session_repo.has_session(id, user_id):
-        if not await boss_keys_repo.has_enough_keys(id, user_id):
-            raise HTTPException(400, 'user has not enough keys')
-        await boss_keys_repo.substract_keys(id, user_id)
+        keys = await users_items_repo.get_keys(user_id)
+        if keys and keys.expires and keys.active:
+            if (keys.expires - datetime.today()).days <= 0:
+                await users_items_repo.delete_item(user_id, keys.item_id)
+        else:
+            if not await boss_keys_repo.has_enough_keys(id, user_id):
+                raise HTTPException(400, 'user has not enough keys')
+            await boss_keys_repo.substract_keys(id, user_id)
 
         bosses['limit_attacks'] -= 1
 

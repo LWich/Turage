@@ -13,12 +13,32 @@ class UsersItemsRepository:
         self.session: AsyncSession = session
 
     async def has_crow(self, id: int):
-        tablename = users_and_items.users_and_items.__tablename__
+        user_items_tablename = users_and_items.users_and_items.__tablename__
+        items_tablename = items.Items.__tablename__
         stmt = sa.text('''
-        SELECT EXISTS(SELECT crow FROM {0} WHERE user_id={1})
-        '''.format(tablename, id))
+        SELECT EXISTS(SELECT 1 FROM {0} WHERE user_id={1} AND item_id=(SELECT id FROM {2} WHERE name='crow' LIMIT 1))
+        '''.format(user_items_tablename, id, items_tablename))
         rows = await self.session.execute(stmt)
         return rows.first()[0]
+    
+    async def get_keys(self, id: int):
+        user_items_tablename = users_and_items.users_and_items.__tablename__
+        items_tablename = items.Items.__tablename__
+        stmt = sa.text('''
+        SELECT active, expires, item_id FROM {0} WHERE user_id={1} AND item_id=(SELECT id FROM {2} WHERE name='keys' LIMIT 1)
+        '''.format(user_items_tablename, id, items_tablename))
+        rows = await self.session.execute(stmt)
+        return rows.first()
+    
+    async def add_days_to_keys(self, id: int, days: int=30):
+        user_items_tablename = users_and_items.users_and_items.__tablename__
+        items_tablename = items.Items.__tablename__
+        stmt = sa.text('''
+        UPDATE {0}
+        SET expires + INTERVAL '{1} days'
+        WHERE user_id={2} AND item_id=(SELECT id FROM {3} WHERE name='keys' LIMIT 1)
+        '''.format(user_items_tablename, days, id, items_tablename))
+        await self.session.execute(stmt)
 
     async def delete_crow(self, user_id: int):
         user_items_tablename = users_and_items.users_and_items.__tablename__
@@ -53,7 +73,7 @@ class UsersItemsRepository:
         res = await self.session.execute(stmt)
         return res.first() is not None
 
-    async def add_item(self, user_id, item_id, amount=0, active=False):
+    async def add_item(self, user_id, item_id, amount=0, active=False, expires=None):
         tablename = users_and_items.users_and_items.__tablename__
         if await self.check_item(user_id, item_id):
             stmt = sa.text('''UPDATE {0} SET amount=amount+1 WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
@@ -64,8 +84,8 @@ class UsersItemsRepository:
                 VALUES ({1}, {2}, {3}, {4})'''.format(tablename, user_id, item_id, active, amount))
             else:
                 stmt = sa.text('''
-                INSERT INTO {0} (user_id, item_id, active)
-                VALUES ({1}, {2}, {3})'''.format(tablename, user_id, item_id, active))
+                INSERT INTO {0} (user_id, item_id, active, expires)
+                VALUES ({1}, {2}, {3}, '{4}')'''.format(tablename, user_id, item_id, active, expires))
         await self.session.execute(stmt)
     
     async def delete_item(self, user_id, item_id):

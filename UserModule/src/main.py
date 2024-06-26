@@ -22,6 +22,7 @@ from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, Item
 import controllers.bosses as bosses
 import controllers.seller as seller
 import controllers.quests as quests
+import controllers.keys as keys
 import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
@@ -74,6 +75,7 @@ app.include_router(brigade.router)
 app.include_router(bosses.router)
 app.include_router(quests.router)
 app.include_router(ws.router)
+app.include_router(keys.router)
 
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")
