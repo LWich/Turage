@@ -62,11 +62,9 @@ def generate_jail_id():
     )
 
     cur = conn.cursor()
-    
     cur.execute('''
     UPDATE users SET has_zapret=false;
     ''')
-
     conn.commit()
     conn.close()
 
@@ -95,15 +93,14 @@ def update_quests():
     for quest in quests:
         date = datetime.combine(quest[1], time(hour=0, minute=0, second=0))   
         if (datetime.today() - date).days >= -1:
-            date += timedelta(days=30)
-            cur.execute('UPDATE quests SET date={0} WHERE id={1}' \
-                        .format(date.strftime('%Y-%m-%d'), quest[0]))
+            cur.execute('UPDATE quests SET date=date+ INTERVAL \'1 month\' WHERE id={0}' \
+                        .format(quest[0]))
     conn.commit()
     conn.close()
 
 
 @celery.task 
-def check_day_for_quest():
+def clear_quest():
     conn = psycopg2.connect(
         host=os.environ.get('DB_HOST', 'localhost'),
         user=os.environ.get('DB_USER'),
@@ -113,14 +110,7 @@ def check_day_for_quest():
     )
 
     cur = conn.cursor()
-
-    today = datetime.today()
-    if today.day != 1:
-        conn.close()
-        return 
-    
-    cur.execute('''UPDATE users SET quest='{"total": 0, "amount": 0, "completed_days": []}';''')
-        
+    cur.execute('''UPDATE users SET quest='{"total": 0, "amount": 0, "completed_days": [], "already_taked": []}';''')
     conn.commit()
     conn.close()
 
@@ -194,11 +184,13 @@ def setup_periodic_tasks(sender, **kwargs):
                              update_quests.s(),
                              name='update quest every day')
     sender.add_periodic_task(86400.0,
-                             check_day_for_quest.s(),
-                             name='check clear quest every day')
-    sender.add_periodic_task(86400.0,
                              clear_limit_attacks.s(),
                              name='add limits of attacks')
+    sender.add_periodic_task(
+        crontab(day_of_month=1, minute=0, hour=0),
+        clear_quest.s(),
+        name='clear quest every month'
+    )
     sender.add_periodic_task(
         crontab(day_of_week='mon', minute=0, hour=0),
         start_shodnyak_event.s(),
