@@ -70,7 +70,7 @@ async def start_game(payload: dict[str, str]=Depends(depends.get_payload),
         raise HTTPException(400, 'can not start')
     else:
         days = days[0]
-        
+
     if days < 1:
         raise HTTPException(400, 'not enough days')
 

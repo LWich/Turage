@@ -65,7 +65,8 @@ class CupsSessionRepository:
             CASE WHEN cup_11_is_open THEN cup_3 ELSE NULL END AS cup_3,
             CASE WHEN cup_12_is_open THEN cup_3 ELSE NULL END AS cup_3
         FROM {0}
-        '''.format(tablename))
+        WHERE user_id={1}
+        '''.format(tablename, user_id))
         rows = await self.session.execute(stmt)
         return rows.first()
     
