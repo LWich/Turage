@@ -181,7 +181,8 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
         resources_data = {key: value * 3 for key, value in resources_data.items()}
         
     resources_repo = ResourcesRepository(session)
-    await resources_repo.update_recources(user_id, resources_data)
+    if len(resources_data.keys()) > 0:
+        await resources_repo.update_recources(user_id, resources_data)
 
     await cups_session_repo.delete_session(user_id)
 
