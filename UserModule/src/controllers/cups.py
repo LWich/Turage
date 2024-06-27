@@ -66,6 +66,11 @@ async def start_game(payload: dict[str, str]=Depends(depends.get_payload),
 
     common_user_repo = CommonsUserRepository(session)
     days = await common_user_repo.select_thief_common(user_id)
+    if not days:
+        raise HTTPException(400, 'can not start')
+    else:
+        days = days[0]
+        
     if days < 1:
         raise HTTPException(400, 'not enough days')
 
