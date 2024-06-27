@@ -57,3 +57,7 @@ class BossKeysRepository:
         WHERE user_id={3} AND boss_id={2}
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
         await self.session.execute(stmt)
+    
+    async def get_keys_for_all_bosses(self, user_id: int):
+        stmt = sa.update(BossKeys).values({'amount': BossKeys.amount+1}).where(BossKeys.user_id==user_id)
+        await self.session.execute(stmt)

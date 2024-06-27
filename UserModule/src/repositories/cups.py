@@ -38,3 +38,14 @@ class CupsRepository:
         '''.format(cups_tablename, user_tablename))
         rows = await self.session.execute(stmt)
         return rows.first()
+
+    async def select_top(self):
+        cups_tablename = Cups.__tablename__
+        user_tablename = User.__tablename__
+        stmt = sa.text('''
+        SELECT {1}.image, {0}.total_games FROM {0}
+        JOIN {1} ON {0}.user_id={1}.id
+        ORDER BY {0}.total_games DESC
+        ''')
+        rows = await self.session.execute(stmt)
+        return rows

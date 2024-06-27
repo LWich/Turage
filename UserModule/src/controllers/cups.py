@@ -1,4 +1,5 @@
 from random import randint
+from typing import List
 
 from fastapi import ( APIRouter, Depends, HTTPException )
 
@@ -8,7 +9,7 @@ import storage.db as db
 import utils.depends as depends
 from services.cups import generate_cups
 from schemas.cups import ( CupsMenuResponse, CupsSessionResponse, CupResponse,
-                           CupsResourcesResponse )
+                           CupsResourcesResponse, UserResponse )
 
 from repositories.commons_user import CommonsUserRepository
 from repositories.cups_session import CupsSessionRepository
@@ -34,6 +35,21 @@ async def get_menu(payload: dict[str, str]=Depends(depends.get_payload),
     common_user_repo = CommonsUserRepository(session)
     days = await common_user_repo.select_thief_common(user_id)
     return CupsMenuResponse(common_days=days, has_session=False).model_dump()
+
+
+@router.get('/top', response_model=List[UserResponse])
+async def get_cups_top(payload: dict[str, str]=Depends(depends.get_payload),
+                       session: AsyncSession=Depends(db.get_session)):
+    """
+    Return top by total count of games
+    """
+    repo = CupsRepository(session)
+
+    users = await repo.select_top()
+
+    return [UserResponse(image=user.image, 
+                         total_games=user.total_games).model_dump() 
+            for user in users]
 
 
 @router.post('/', response_model=CupsSessionResponse)

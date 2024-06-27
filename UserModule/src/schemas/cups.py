@@ -46,3 +46,9 @@ class CupsSessionResponse(BaseModel):
     cup_11_is_open: bool = False
     cup_12: str 
     cup_12_is_open: bool = False
+
+
+class UserResponse(BaseModel):
+    image: str 
+    total_games: int 
+    
