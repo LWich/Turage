@@ -46,6 +46,6 @@ class CupsRepository:
         SELECT {1}.image, {0}.total_games FROM {0}
         JOIN {1} ON {0}.user_id={1}.id
         ORDER BY {0}.total_games DESC
-        ''')
+        '''.format(cups_tablename, user_tablename))
         rows = await self.session.execute(stmt)
         return rows

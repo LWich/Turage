@@ -31,9 +31,13 @@ async def get_menu(payload: dict[str, str]=Depends(depends.get_payload),
     user_id = payload['user_id']
     cups_session_repo = CupsSessionRepository(session)
     if await cups_session_repo.has_session(user_id):
-        return CupsMenuResponse(common_days=-1, has_session=True)
+        return CupsMenuResponse(common_days=-1, has_session=True).model_dump()
     common_user_repo = CommonsUserRepository(session)
     days = await common_user_repo.select_thief_common(user_id)
+    if not days:
+        days = 0
+    else:
+        days = days[0]
     return CupsMenuResponse(common_days=days, has_session=False).model_dump()
 
 

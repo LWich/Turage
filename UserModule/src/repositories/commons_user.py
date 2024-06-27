@@ -70,7 +70,7 @@ class CommonsUserRepository:
             commons_user.CommonsUser.common_id == 4
         )
         rows = await self.session.execute(stmt)
-        return rows.first()[0]
+        return rows.first()
 
     async def subtract_day_from_thief_common(self, user_id: int):
         tablename = commons_user.CommonsUser.__tablename__
