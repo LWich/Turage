@@ -165,8 +165,11 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     resources = await cups_session_repo.select_resources(user_id)
     has_x3 = False
     resources_data = {}
-    for resource in resources:
-        if not resource or resource == 'none':
+    for i in range(len(resources)-1):
+        if not resources[i]:
+            continue
+        resource = resources[i+1]
+        if resource == 'none':
             continue
         if resource == 'x3':
             has_x3 = True 

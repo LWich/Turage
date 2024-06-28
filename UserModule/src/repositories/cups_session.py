@@ -52,18 +52,18 @@ class CupsSessionRepository:
         tablename = CupsSession.__tablename__
         stmt = sa.text('''
         SELECT 
-            CASE WHEN cup_1_is_open THEN cup_1 ELSE NULL END AS cup_1,
-            CASE WHEN cup_2_is_open THEN cup_2 ELSE NULL END AS cup_2,
-            CASE WHEN cup_3_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_4_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_5_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_6_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_7_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_8_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_9_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_10_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_11_is_open THEN cup_3 ELSE NULL END AS cup_3,
-            CASE WHEN cup_12_is_open THEN cup_3 ELSE NULL END AS cup_3
+        cup_1_is_open, cup_1, 
+        cup_2_is_open, cup_2, 
+        cup_3_is_open, cup_3, 
+        cup_4_is_open, cup_4, 
+        cup_5_is_open, cup_5, 
+        cup_6_is_open, cup_6, 
+        cup_7_is_open, cup_7, 
+        cup_8_is_open, cup_8, 
+        cup_9_is_open, cup_9, 
+        cup_10_is_open, cup_10, 
+        cup_11_is_open, cup_11, 
+        cup_12_is_open, cup_12
         FROM {0}
         WHERE user_id={1}
         '''.format(tablename, user_id))
