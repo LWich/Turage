@@ -74,7 +74,7 @@ services:
       context: ../UserModule
       dockerfile: Dockerfile
     volumes:
-      - ../UserModule:/app/AuthModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
       - media:/media
     networks:
@@ -101,7 +101,7 @@ services:
       context: ../UserModule
       dockerfile: Dockerfile
     volumes:
-      - ../UserModule:/app/AuthModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
       - media:/media
     networks:
@@ -126,7 +126,7 @@ services:
       context: ../UserModule
       dockerfile: Dockerfile
     volumes:
-      - ../UserModule:/app/AuthModule
+      - ../UserModule:/app/UserModule
       - shared_data:/data
     networks:
       - common
