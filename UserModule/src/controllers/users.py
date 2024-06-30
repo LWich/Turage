@@ -257,7 +257,6 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
 
 
 @router.post('/{id}/pump_biceps', response_model=base.BaseResponse)
-@set_news_format('качнул бицуху')
 async def pump_biceps(id: int,
                       payload: dict[str, Any]=Depends(depends.get_payload),
                       session: AsyncSession=Depends(db.get_session)):
@@ -268,6 +267,7 @@ async def pump_biceps(id: int,
 
     user_repo = UserRepository(session)   
     quest_repo = QuestRepository(session) 
+    news_repo = NewsRepository(session)
 
     quest = await quest_repo.current_quest()
 
@@ -283,11 +283,12 @@ async def pump_biceps(id: int,
             if quest.amount == amount:
                 await user_repo.update_total_amount(user_id)
 
+    await news_repo.add_news('качнул бицуху', user_id, id)
+
     return base.BaseResponse(message='OK').model_dump()
 
 
 @router.post('/{id}/spit', response_model=base.BaseResponse)
-@set_news_format('харкнул в баланду')
 async def spit_to_user(id: int,
                        payload: dict[str, Any]=Depends(depends.get_payload),
                        session: AsyncSession=Depends(db.get_session)):
@@ -299,6 +300,7 @@ async def spit_to_user(id: int,
     user_repo = UserRepository(session)    
     resources_repo = ResourcesRepository(session)
     quest_repo = QuestRepository(session) 
+    news_repository = NewsRepository(session)
 
     quest = await quest_repo.current_quest()
 
@@ -319,13 +321,14 @@ async def spit_to_user(id: int,
             if quest.amount == amount:
                 await user_repo.update_total_amount(user_id)
 
+    await news_repository.add_news('харкнул в баланду', user_id, id)
+
     await session.commit()
 
     return base.BaseResponse(message='OK').model_dump()
 
 
 @router.post('/{id}/toss', response_model=base.BaseResponse)
-@set_news_format('подкинул дрожжей в парашу')
 async def toss_to_user(id: int,
                        request: Request,
                        payload: dict[str, Any]=Depends(depends.get_payload),
@@ -337,7 +340,8 @@ async def toss_to_user(id: int,
 
     user_repo = UserRepository(session)   
     resources_repo = ResourcesRepository(session) 
-    quest_repo = QuestRepository(session) 
+    quest_repo = QuestRepository(session)
+    news_repo = NewsRepository(session) 
 
     quest = await quest_repo.current_quest()
 
@@ -356,6 +360,8 @@ async def toss_to_user(id: int,
             amount = await user_repo.update_quest_amount(user_id)
             if quest.amount == amount:
                 await user_repo.update_total_amount(user_id)
+
+    await news_repo.add_news('подкинул дрожжей в парашу', user_id, id)
 
     await session.commit()
 

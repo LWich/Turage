@@ -24,7 +24,6 @@ router = APIRouter(prefix='/account')
 
 
 @router.get('/')
-@set_news_format('test')
 async def get_account_info(request: Request,
                            payload: dict[str, Any]=Depends(depends.get_payload),
                            session: AsyncSession=Depends(db.get_session)):

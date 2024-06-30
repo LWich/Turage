@@ -13,9 +13,25 @@ import utils.depends as depends
 import storage.db as db
 from services.crow import ( get_random_rewards, get_rewards_from_boxes )
 from schemas.crow import CrowResponse
+from schemas.base import StatusResponse
 
 
 router = APIRouter(prefix='/crow')
+
+
+@router.get('/', response_model=StatusResponse)
+async def has_crow(payload: dict[str, Any]=Depends(depends.get_payload),
+                   session: AsyncSession=Depends(db.get_session)):
+    """
+    Return status has crow or not
+    """
+    user_id = payload['user_id']
+
+    users_and_items_repo = UsersItemsRepository(session)
+
+    if not await users_and_items_repo.has_crow(user_id):
+        return StatusResponse(status=False).model_dump()
+    return StatusResponse(status=True).model_dump()
 
 
 @router.post('/', response_model=CrowResponse)
@@ -59,7 +75,13 @@ async def get_rewards_from_box(id: int,
                                payload: dict[str, Any]=Depends(depends.get_payload),
                                session: AsyncSession=Depends(db.get_session)):
     """
-    Get rewards from box
+    Выдаёт награды за открытие коробок
+
+    Пример id: 1 - это коробка за 15 билетов, 
+    2 - это коробка за 20 билетов и тд
+
+    reward в теле запроса могу быть следующими: set, crow, damage, 
+    soap, common, cigarettes, sugar, toilet_paper, condensed_milk
     """
     user_id = payload['user_id']
 
@@ -70,7 +92,7 @@ async def get_rewards_from_box(id: int,
     user_items_repo = UsersItemsRepository(session)
     user_repo = UserRepository(session)
 
-    need_tickets = 10 + 5 * (id - 1)
+    need_tickets = 10 + 5 * id
     if not await resources_repo.has_enough_resources(user_id, {'tickets': need_tickets}):
         raise HTTPException(400, 'not enough tickets')
     
@@ -80,6 +102,7 @@ async def get_rewards_from_box(id: int,
             await user_items_repo.get_crow(user_id)
         case 'damage':
             await user_repo.update_damage(user_id, value)
+        # TODO add set
         case 'set':
             ...
         case _:

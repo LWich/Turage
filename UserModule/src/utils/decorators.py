@@ -15,7 +15,8 @@ def set_news_format(text: str):
             if text:
                 user_id = payload['user_id']
                 async with get_session_maker().begin() as session:
-                    await NewsRepository(session).add_news(text, user_id)
+                    receiver_id = kwargs.get('id', -1)
+                    await NewsRepository(session).add_news(text, user_id, receiver_id)
                     await session.commit()
                 
             return await func(*args, **kwargs)

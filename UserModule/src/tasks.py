@@ -193,16 +193,16 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(crontab(day_of_week=1, minute=0, hour=0), 
                              update_resources.s(), 
                              name='get rewards every week')
-    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
+    sender.add_periodic_task(crontab(minute=0, hour=0),
                              generate_jail_id.s(),
                              name='update jail_id for zapret every day')
-    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
+    sender.add_periodic_task(crontab(minute=0, hour=0),
                              update_quests.s(),
                              name='update quest every day')
-    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
+    sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_limit_attacks.s(),
                              name='add limits of attacks')
-    sender.add_periodic_task(crontab(minute='0', hour='0', day_of_week='1-7'),
+    sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_interaction.s(),
                              name='add limits of attacks')
     sender.add_periodic_task(

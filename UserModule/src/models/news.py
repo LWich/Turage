@@ -9,3 +9,4 @@ class News(db.Base):
     user_id = sa.Column('user_id', sa.Integer)
     text = sa.Column('text', sa.Text)
     datetime = sa.Column('datetime', sa.DateTime)
+    receiver = sa.Column('receiver', sa.Integer)
