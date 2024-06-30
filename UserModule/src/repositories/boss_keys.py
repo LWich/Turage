@@ -8,25 +8,24 @@ from models.boss_keys import BossKeys
 class BossKeysRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
-
-    async def setup_bosses_keys_for_user(self, user_id: int):
-        boss_tablename = Boss.__tablename__
-        boss_keys_tablename = BossKeys.__tablename__
-        
-        stmt = sa.text('''
-        INSERT INTO {0} (user_id, boss_id)
-        SELECT {1} AS user_id, id AS boss_id 
-        FROM {2} 
-        '''.format(boss_keys_tablename, user_id, boss_tablename))
-
+    
+    async def setup_boss_keys(self, id: int, user_id: int):
+        stmt = sa.insert(BossKeys).values({'boss_id': id, 'user_id': user_id})
         await self.session.execute(stmt)
+    
+    async def has_boss_keys(self, id: int, user_id: int):
+        boss_keys_tablename = BossKeys.__tablename__
+        stmt = sa.text('SELECT EXISTS(SELECT 1 FROM {0} WHERE boss_id={1} AND user_id={2})' \
+                       .format(boss_keys_tablename, id, user_id))
+        rows = await self.session.execute(stmt)
+        return rows.first()[0]
 
     async def has_enough_keys(self, id: int, user_id: int):
         boss_tablename = Boss.__tablename__
         boss_keys_tablename = BossKeys.__tablename__
         
         stmt = sa.text('''
-        SELECT ({1}.keys - {0}.amount) AS keys
+        SELECT ({0}.amount - {1}.keys) AS keys
         FROM {0}
         JOIN {1} ON {1}.id={0}.boss_id
         WHERE {0}.user_id = {2} AND {0}.boss_id = {3}

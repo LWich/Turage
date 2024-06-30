@@ -34,26 +34,32 @@ async def get_bossess(payload=Depends(get_payload),
     user_id = payload['user_id']
 
     repo = BossRepository(session)
+    boss_keys_repo = BossKeysRepository(session)
     bosses = await repo.select_bosses(user_id)
     
-    return [BossResponse(id=boss.id,
-                         name=boss.name,
-                         image=boss.image,
-                         poison=boss.poison,
-                         makeshift=boss.makeshift,
-                         knife=boss.knife,
-                         toilet_paper=boss.toilet_paper,
-                         cigarettes=boss.cigarettes,
-                         authority=boss.authority,
-                         sugar=boss.sugar,
-                         boss_set=boss.boss_set,
-                         keys=boss.keys,
-                         user_keys=boss.user_keys,
-                         victories=boss.victories,
-                         achievements_1=boss.achievements_1,
-                         achievements_2=boss.achievements_2,
-                         achievements_3=boss.achievements_3).model_dump() 
-            for boss in bosses]
+    response = []
+    for boss in bosses:
+        if not await boss_keys_repo.has_boss_keys(boss.id, user_id):
+            await boss_keys_repo.setup_boss_keys(boss.id, user_id)
+        response.append(BossResponse(id=boss.id,
+                                     name=boss.name,
+                                     image=boss.image,
+                                     poison=boss.poison,
+                                     makeshift=boss.makeshift,
+                                     knife=boss.knife,
+                                     toilet_paper=boss.toilet_paper,
+                                     cigarettes=boss.cigarettes,
+                                     authority=boss.authority,
+                                     sugar=boss.sugar,
+                                     boss_set=boss.boss_set,
+                                     keys=boss.keys,
+                                     user_keys=boss.user_keys,
+                                     victories=boss.victories,
+                                     achievements_1=boss.achievements_1,
+                                     achievements_2=boss.achievements_2,
+                                     achievements_3=boss.achievements_3).model_dump())
+
+    return response
 
 
 @router.post('/{id}/session', response_model=BossSessionResponse, status_code=201)

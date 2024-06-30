@@ -22,6 +22,7 @@ class UserView(ModelView, model=user.User):
 
 class BossView(ModelView, model=boss.Boss):
     column_list = [boss.Boss.id, 
+                   boss.Boss.name,
                    boss.Boss.image, 
                    boss.Boss.authority,
                    boss.Boss.boss_set,

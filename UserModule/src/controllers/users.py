@@ -14,7 +14,6 @@ import utils.depends as depends
 from models.quest import QuestType
 from repositories.resources import ResourcesRepository
 from repositories.user import UserRepository
-from repositories.boss_keys import BossKeysRepository
 from repositories.items import ItemsRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.cards_users import CardsUsersRepository
@@ -182,7 +181,6 @@ async def create_user(user: users.UserRequest,
     if not await user_repo.is_exists(user.id):
         resources_repo = ResourcesRepository(session)
         users_cards_repo = CardsUsersRepository(session)
-        bosses_keys_repo = BossKeysRepository(session)
         upgrades_repo = UpgradesRepository(session)
 
         await user_repo.insert_user(
@@ -193,7 +191,6 @@ async def create_user(user: users.UserRequest,
         )
         
         # ----User Setup---- 
-        await bosses_keys_repo.setup_bosses_keys_for_user(user.id)
         await users_cards_repo.insert_cards_user(user.id)
         await user_repo.insert_user_items(user.id)
         await resources_repo.insert_resources(user.id)
