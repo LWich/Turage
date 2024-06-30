@@ -4,6 +4,7 @@ from pydantic import BaseModel
 class BossResponse(BaseModel):
     id: int 
     image: str
+    name: str
     poison: int
     makeshift: int
     knife: int

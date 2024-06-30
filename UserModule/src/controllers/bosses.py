@@ -37,6 +37,7 @@ async def get_bossess(payload=Depends(get_payload),
     bosses = await repo.select_bosses(user_id)
     
     return [BossResponse(id=boss.id,
+                         name=boss.name,
                          image=boss.image,
                          poison=boss.poison,
                          makeshift=boss.makeshift,

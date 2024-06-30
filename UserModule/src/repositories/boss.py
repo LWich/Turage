@@ -16,7 +16,7 @@ class BossRepository:
         boss_user_tablename = BossUser.__tablename__
         
         stmt = sa.text('''
-        SELECT {0}.id, {0}.poison, {0}.makeshift, {0}.knife, {0}.toilet_paper, 
+        SELECT {0}.id, {0}.name, {0}.poison, {0}.makeshift, {0}.knife, {0}.toilet_paper, 
         {0}.sugar, {0}.cigarettes, {0}.authority, {0}.boss_set, {0}.image,
         {0}.keys, COALESCE({1}.victories, 0) AS victories, COALESCE({1}.achievements_1, 0) AS achievements_1, 
         COALESCE({1}.achievements_2, 0) AS achievements_2, COALESCE({1}.achievements_3, 0) AS achievements_3, 

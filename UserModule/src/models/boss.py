@@ -9,6 +9,7 @@ import storage.db as db
 class Boss(db.Base):
     __tablename__ = 'bosses'
     id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
+    name = sa.Column('name', sa.String, nullable=False)
     health = sa.Column('health', sa.BigInteger, default=0)
     time = sa.Column('time', sa.Time, nullable=False)
     poison = sa.Column('poison', sa.Integer, default=0)
