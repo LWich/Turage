@@ -27,12 +27,18 @@ class UserRepository:
         '''.format(tablename, id, first_name, last_name, image))
         await self.session.execute(stmt)
     
-    async def update_damage(self, id: int, damage: int):
+    async def update_damage(self, id: int, damage: int, type: str=None):
         tablename = user.User.__tablename__
-        stmt = sa.text('''
-        UPDATE {0} SET poison_damage=poison_damage+{1}, knife_damage=knife_damage+{1}, makeshift_damage=makeshift_damage+{1}
-        WHERE id={2}
-        '''.format(tablename, damage, id))
+        if not type:
+            stmt = sa.text('''
+            UPDATE {0} SET poison_damage=poison_damage+{1}, knife_damage=knife_damage+{1}, makeshift_damage=makeshift_damage+{1}
+            WHERE id={2}
+            '''.format(tablename, damage, id))
+        else:
+            stmt = sa.text('''
+            UPDATE {0} SET {3}_damage=poison_damage+{1}
+            WHERE id={2}
+            '''.format(tablename, damage, id, type))
         await self.session.execute(stmt)
 
     async def update_energy(self, id: int, energy: int):

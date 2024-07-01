@@ -3,7 +3,7 @@ from typing import Any, Dict, Annotated
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, Query, status)
+from fastapi import ( APIRouter, Depends, Query, status, HTTPException )
 from fastapi.responses import JSONResponse
 import json
 import utils.depends as depends
@@ -13,6 +13,7 @@ import repositories.resources as resources_repository
 import repositories.users_and_items as users_items_repository
 import repositories.user as user_repository
 from repositories.news import NewsRepository
+from repositories.cards_users import CardsUsersRepository
 import utils.exceptions as exceptions
 import schemas.users as users_schemas
 import schemas.base as base
@@ -199,3 +200,72 @@ async def get_daily(payload: Dict[str, Any] = Depends(depends.get_payload),
     if current_day != datetime.now().strftime(DATE_FMT):
         return JSONResponse(content=base.BaseResponse(message="0").model_dump(), status_code=status.HTTP_200_OK)
     return JSONResponse(content=base.BaseResponse(message=str(games)).model_dump(), status_code=status.HTTP_200_OK)
+
+
+@router.post('/tattoos/{id}', response_model=cards.TattoosResponse)
+async def open_tattoos(id: int, 
+                       payload: Dict[str, Any] = Depends(depends.get_payload),
+                       session: AsyncSession = Depends(db.get_session)):
+    """
+    Open set of tattoos
+
+    id: 1, ..., 5
+
+    P.S: пока предмета наколки не существует
+    """
+    user_id = payload['user_id']
+    
+    if id not in range(1, 6):
+        raise HTTPException(400, 'id not in range')
+
+    cards_user_repo = CardsUsersRepository(session)
+    user_repo = user_repository.UserRepository(session)
+    resources_repo = resources_repository.ResourcesRepository(session)
+
+    need_match = 500 + 250 * (id - 1)
+    if not await resources_repo.has_enough_resources(user_id, {'match': need_match}):
+        raise HTTPException(400, 'not enough match')
+    
+    authority = random.randint(5000, 8000)
+    cigarettes = random.randint(30000, 50000)
+    sugar = random.randint(10000, 20000)
+    type_of_damage = random.choice(['poison', 'knife', 'makeshift'])
+    damage = random.randint(5000, 15000)
+
+    # Выдаём сет наколок
+    match id:
+        case 1:
+            ...
+        case 2:
+            ...
+        case 3:
+            ...
+        case 4:
+            ...
+        case 5:
+            ...
+
+    cards_list = []
+    for _ in range(random.randint(10, 20)):
+        category_id = random.randint(1, 23)
+        card_id = random.randint(1, 7)
+
+        await cards_user_repo.add_card(category_id, card_id, user_id)
+
+        cards_list.append([category_id, card_id])
+
+    await user_repo.update_damage(user_id, damage, type_of_damage)
+    await resources_repo.update_recources(user_id, {
+        'sugar': sugar,
+        'cigarettes': cigarettes,
+        'authority': authority
+    })
+
+    await session.commit()
+
+    return cards.TattoosResponse(authority=authority, 
+                                 cigarettes=cigarettes, 
+                                 sugar=sugar,
+                                 damage=damage, 
+                                 type_of_damage=type_of_damage, 
+                                 cards=cards_list).model_dump()
