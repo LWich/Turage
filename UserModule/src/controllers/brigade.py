@@ -60,7 +60,7 @@ async def create_brigade(brigade_: brigade.BrigadeRequest,
     await brigades_repo.create_new(brigade_.name, brigade_.icon, brigade_.arms, brigade_.requirements)
     id, = await brigades_repo.get_by_name(brigade_.name, "id")
     await brigades_repo.user_join(id, user_id, "owner")
-    await brigades_repo.add_news(id, f"Brigade {brigade_.name} was created", datetime.now().strftime(DATE_FMT))
+    await brigades_repo.add_news(id, f"Бригада {brigade_.name} была создана", datetime.now().strftime(DATE_FMT))
     return JSONResponse(content=base.BaseResponse(message=str(id)).model_dump(), status_code=status.HTTP_201_CREATED)
 
 
@@ -228,10 +228,13 @@ async def edit(brigade_id: Annotated[str, Query(description="ID of edited brigad
     name, icon, arms = edit_form.name, edit_form.icon, edit_form.arms
     if name != "":
         await brigade_repo.change_name(brigade_id, name)
+        await brigade_repo.add_news(brigade_id, "Обновлено название бригады", datetime.now().strftime("%Y-%m-%d"))
     if icon != "":
         await brigade_repo.change_icon(brigade_id, icon)
+        await brigade_repo.add_news(brigade_id, "Обновлен логотип бригады", datetime.now().strftime("%Y-%m-%d"))
     if arms != "":
         await brigade_repo.change_arms(brigade_id, arms)
+        await brigade_repo.add_news(brigade_id, "Обновлен герб бригады", datetime.now().strftime("%Y-%m-%d"))
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_201_CREATED)
 
 
