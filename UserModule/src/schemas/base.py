@@ -6,5 +6,5 @@ class BaseResponse(BaseModel):
     
 
 class StatusResponse(BaseModel):
-    status: bool
+    status: int
     

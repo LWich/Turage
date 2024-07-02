@@ -12,6 +12,7 @@ import repositories.poker as poker_repository
 import repositories.resources as resources_repository
 import repositories.users_and_items as users_items_repository
 import repositories.user as user_repository
+from repositories.items import ItemsRepository
 from repositories.news import NewsRepository
 from repositories.cards_users import CardsUsersRepository
 import utils.exceptions as exceptions
@@ -218,7 +219,9 @@ async def open_tattoos(id: int,
     if id not in range(1, 6):
         raise HTTPException(400, 'id not in range')
 
+    items_repo = ItemsRepository(session)
     cards_user_repo = CardsUsersRepository(session)
+    user_items_repo = users_items_repository.UsersItemsRepository(session)
     user_repo = user_repository.UserRepository(session)
     resources_repo = resources_repository.ResourcesRepository(session)
 
@@ -232,18 +235,9 @@ async def open_tattoos(id: int,
     type_of_damage = random.choice(['poison', 'knife', 'makeshift'])
     damage = random.randint(5000, 15000)
 
-    # Выдаём сет наколок
-    match id:
-        case 1:
-            ...
-        case 2:
-            ...
-        case 3:
-            ...
-        case 4:
-            ...
-        case 5:
-            ...
+    item_id = await items_repo.get_by_name(f'tattoo_poker_{id}', 'id')
+
+    await user_items_repo.add_item(user_id, item_id)
 
     cards_list = []
     for _ in range(random.randint(10, 20)):

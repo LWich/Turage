@@ -21,7 +21,7 @@ class CupsResourcesResponse(BaseModel):
 
 
 class CupsSessionResponse(BaseModel):
-    user_image: str
+    user_image: str | None
     cup_1: str 
     cup_1_is_open: bool = False
     cup_2: str 

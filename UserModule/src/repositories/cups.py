@@ -31,7 +31,7 @@ class CupsRepository:
         cups_tablename = Cups.__tablename__
         user_tablename = User.__tablename__
         stmt = sa.text('''
-        SELECT {1}.image FROM {0}
+        SELECT {1}.image, {0}.jackpot_date FROM {0}
         JOIN {1} ON {0}.user_id={1}.id 
         ORDER BY {0}.jackpot_date DESC
         LIMIT 1

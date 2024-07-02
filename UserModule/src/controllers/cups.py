@@ -79,9 +79,13 @@ async def start_game(payload: dict[str, str]=Depends(depends.get_payload),
 
     cups_session_repo = CupsSessionRepository(session)
     user = await cups_repo.select_last_jackpot()
+    image = None 
+    print(user.jackpot_date)
+    if user.jackpot_date:
+        image = user.image
     if await cups_session_repo.has_session(user_id):
         cups_session = await cups_session_repo.select_session(user_id)
-        return CupsSessionResponse(user_image=user.image,
+        return CupsSessionResponse(user_image=image,
                                    cup_1=cups_session.cup_1,
                                    cup_1_is_open=cups_session.cup_1_is_open,
                                    cup_2=cups_session.cup_2,

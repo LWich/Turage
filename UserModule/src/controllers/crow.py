@@ -1,4 +1,5 @@
 from typing import Any
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -24,14 +25,25 @@ async def has_crow(payload: dict[str, Any]=Depends(depends.get_payload),
                    session: AsyncSession=Depends(db.get_session)):
     """
     Return status has crow or not
+
+    status:
+    1 - there's no crow
+    2 - collected a crow
+    3 - didn't collect the crow
     """
     user_id = payload['user_id']
 
+    user_repo = UserRepository(session)
     users_and_items_repo = UsersItemsRepository(session)
 
     if not await users_and_items_repo.has_crow(user_id):
-        return StatusResponse(status=False).model_dump()
-    return StatusResponse(status=True).model_dump()
+        return StatusResponse(status=1).model_dump()
+    
+    user = await user_repo.select_user_by_id(user_id)
+    if (datetime.today() - user.take_date).days >= 1:
+        return StatusResponse(status=2).model_dump()
+
+    return StatusResponse(status=3).model_dump()
 
 
 @router.post('/', response_model=CrowResponse)
@@ -63,7 +75,7 @@ async def take_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
         case 'common':
             await commons_user_repo.add_days_to_common(user_id, 5)
     
-    await users_and_items_repo.delete_crow(user_id)
+    await user_repo.take_crow(user_id)
 
     await session.commit()
     

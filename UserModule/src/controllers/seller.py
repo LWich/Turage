@@ -12,6 +12,8 @@ from services.seller import get_reward
 from repositories.resources import ResourcesRepository
 from repositories.user import UserRepository
 from repositories.commons_user import CommonsUserRepository
+from repositories.items import ItemsRepository
+from repositories.users_and_items import UsersItemsRepository
 
 
 router = APIRouter(prefix='/seller')
@@ -28,6 +30,8 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
     resources_repo = ResourcesRepository(session)
     user_repo = UserRepository(session)
     commons_user_repo = CommonsUserRepository(session)
+    items_repo = ItemsRepository(session)
+    user_items_repo = UsersItemsRepository(session)
 
     if not await resources_repo.has_enough_resources(user_id, {'soap': 50}):
         raise HTTPException(400, 'user has not enough soap')
@@ -54,7 +58,8 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
         else:
             await commons_user_repo.add_days_to_common(user_id, 30)
     else:
-        ...
+        item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
+        await user_items_repo.add_item(user_id, item_id)
 
     await session.commit()
 
