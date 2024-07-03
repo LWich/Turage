@@ -1,4 +1,5 @@
 from typing import Dict
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -6,7 +7,7 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 
 import storage.db as db
 import utils.depends as depends
-from schemas.quest import ( QuestResponse, QuestRewardsRequest )
+from schemas.quest import ( QuestResponse, QuestRewardsRequest, ReplenishmentRequest )
 from schemas.base import BaseResponse
 from repositories.quest import QuestRepository
 from repositories.resources import ResourcesRepository
@@ -74,6 +75,36 @@ async def get_rewards(request: QuestRewardsRequest,
     await user_repo.update_quest(user_id, quest)
 
     await resources_repo.update_recources(user_id, rewards['resource'])
+
+    await session.commit()
+
+    return BaseResponse(message='OK').model_dump()
+
+
+@router.post('/replenishment_day', response_model=BaseResponse)
+async def replenishment_day(request: ReplenishmentRequest, 
+                            session: AsyncSession = Depends(db.get_session),
+                            payload: Dict = Depends(depends.get_payload)):
+    """
+    replenishment day if enough resources
+    """
+    if not (1 <= request.day <= 31) or datetime.today().day < request.day:
+        raise HTTPException(400, 'wrong day')
+
+    user_id = payload['user_id']
+    
+    resources_repo = ResourcesRepository(session)
+    user_repo = UserRepository(session)
+
+    if not await resources_repo.has_enough_resources(user_id, {'soap': 20}):
+        raise HTTPException(400, 'not enough soap')
+    
+    await resources_repo.update_recources(user_id, {'soap': -20})
+
+    quest = await user_repo.select_quest(user_id)
+    quest['completed_days'].append(request.day)
+    quest['total'] += 1
+    await user_repo.update_quest(user_id, quest)
 
     await session.commit()
 

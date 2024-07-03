@@ -15,3 +15,7 @@ class QuestResponse(BaseModel):
 
 class QuestRewardsRequest(BaseModel):
     type: int 
+
+
+class ReplenishmentRequest(BaseModel):
+    day: int

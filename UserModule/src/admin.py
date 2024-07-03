@@ -35,7 +35,15 @@ class BossView(ModelView, model=boss.Boss):
                    boss.Boss.poison,
                    boss.Boss.sugar,
                    boss.Boss.time,
-                   boss.Boss.toilet_paper]
+                   boss.Boss.toilet_paper,
+                   boss.Boss.authority_2,
+                   boss.Boss.authority_3,
+                   boss.Boss.sugar_2,
+                   boss.Boss.sugar_3,
+                   boss.Boss.cigarettes_2,
+                   boss.Boss.cigarettes_3,
+                   boss.Boss.item_id_2,
+                   boss.Boss.item_id_3]
 
 
 class ResourcesView(ModelView, model=resources.Resources):

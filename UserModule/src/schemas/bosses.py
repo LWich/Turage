@@ -21,6 +21,13 @@ class BossResponse(BaseModel):
     achievements_3: int 
 
 
+class BossRewardsResponse(BaseModel):
+    cigarettes: int
+    authority: int
+    toilet_paper: int
+    sugar: int
+    boss_set: int 
+
 class BossLevel(BaseModel):
     level: int
 

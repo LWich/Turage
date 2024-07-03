@@ -390,7 +390,7 @@ async def websocket_endpoint(id: int,
         await boss_user_repo.update_boss_user(id, user_id, level)
         boss = await boss_repo.select_boss(id)
 
-        resources_repo.update_recources(user_id, {
+        resources = {
             'authority': boss.authority,
             'cigarettes': boss.cigarettes,
             'knife': boss.knife,
@@ -398,12 +398,28 @@ async def websocket_endpoint(id: int,
             'makeshift': boss.makeshift,
             'poison': boss.poison,
             'toilet_paper': boss.toilet_paper,
-        })
+        }
+        if level != 1:
+            resources = {
+                'authority': getattr(boss, f'authority_{level}'),
+                'cigarettes': getattr(boss, f'cigarettes_{level}'),
+                'knife': getattr(boss, f'knife_{level}'),
+                'sugar': getattr(boss, f'sugar_{level}'),
+                'makeshift': getattr(boss, f'makeshift_{level}'),
+                'poison': getattr(boss, f'poison_{level}'),
+                'toilet_paper': getattr(boss, f'toilet_paper_{level}'),
+            }
+        await resources_repo.update_recources(user_id, resources)
+
         if await boss_repo.select_boss(boss.id+1):
             await boss_keys_repo.get_keys(boss.id+1, user_id)
-        if boss.item_id:
-            await users_items_repo.add_item(user_id, boss.item_id, boss.boss_set)
-        
+        if level == 1 and boss.item_id:
+            await users_items_repo.add_item(user_id, boss.item_id)
+        elif level == 2 and boss.item_id_2:
+            await users_items_repo.add_item(user_id, boss.item_id_2)
+        elif level == 3 and boss.item_id_3:
+            await users_items_repo.add_item(user_id, boss.item_id_3)
+
         await boss_session_repo.delete_session(id, user_id)
         await session.commit()
 

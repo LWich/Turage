@@ -8,7 +8,7 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossLevel, BossSessionResponse, BuyTalantRequest )
+from schemas.bosses import ( BossResponse, BossRewardsResponse, BossLevel, BossSessionResponse, BuyTalantRequest )
 from schemas.base import BaseResponse
 
 from repositories.boss import BossRepository
@@ -144,6 +144,29 @@ async def start_session(id: int,
                                makeshift=data.makeshift,
                                knife=data.knife
                             ).model_dump()
+
+
+@router.get('/{id}/level/{level}', response_model=BossRewardsResponse)
+async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depends(get_session)):
+    """
+    level start from 1 to 3
+    """
+    boss_repo = BossRepository(session)
+
+    boss = await boss_repo.select_boss(id)
+
+    if level == 1:
+        return BossRewardsResponse(toilet_paper=boss.toilet_paper,
+                                   cigarettes=boss.cigarettes,
+                                   authority=boss.authority,
+                                   sugar=boss.sugar,
+                                   boss_set=boss.boss_set).model_dump()
+    return BossRewardsResponse(toilet_paper=getattr(boss, f'toilet_paper_{level}'),
+                               cigarettes=getattr(boss, f'cigarettes_{level}'),
+                               authority=getattr(boss, f'authority_{level}'),
+                               sugar=getattr(boss, f'sugar_{level}'),
+                               boss_set=boss.boss_set).model_dump()
+
 
 
 @router.post('/talants', response_model=BaseResponse)
