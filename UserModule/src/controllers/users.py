@@ -243,11 +243,14 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
                       session: AsyncSession = Depends(db.get_session)):
     user_id = payload["user_id"]
     brigade_repo = Brigades(session)
+    user_repo = UserRepository(session)
     brigade_id, = await brigade_repo.get_brigade(user_id)
     if brigade_id is None:
         return JSONResponse(content=base.BaseResponse(message="User not in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     await brigade_repo.user_leave(user_id, brigade_id)
     left = await brigade_repo.get_members(brigade_id)
+    usr = await user_repo.select_user_by_id(user_id)
+    await brigade_repo.add_news(brigade_id, f"{usr.first_name} {usr.last_name} вышел из бригады", datetime.now().strftime("%Y-%m-%d"))
     if len(left) == 0:
         await brigade_repo.delete_brigade(brigade_id)
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)

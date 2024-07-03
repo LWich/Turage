@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from datetime import datetime
 import repositories.brigades as brigades_repository
 import repositories.resources as resource_repository
+import repositories.user as user_repository
 from typing import Annotated, Dict
 from sqlalchemy.ext.asyncio.session import AsyncSession
 import utils.depends as depends
@@ -100,7 +101,7 @@ async def get_participants(brigade_id: Annotated[int, Query(description="ID of b
                             session: AsyncSession = Depends(db.get_session)):
     brigades_repo = brigades_repository.Brigades(session)
     res = await brigades_repo.get_members(brigade_id)
-    result = list(x.user_id for x in res if x.role != "attendant")
+    result = list(x.user_id for x in res)
     return JSONResponse(content=base.BaseResponse(message=json.dumps(result)).model_dump(), status_code=status.HTTP_200_OK)
 
 
@@ -155,11 +156,14 @@ async def kick(brigade_id: Annotated[int, Query(description="ID of brigade from 
                payload: Dict = Depends(depends.get_payload),
                session: AsyncSession = Depends(db.get_session)):
     brigade_repo = brigades_repository.Brigades(session)
+    users_repo = user_repository.UserRepository(session)
     promoter = payload["user_id"]
     promoters_role, = await brigade_repo.get_role(brigade_id, promoter)
     if promoters_role not in PROMOTER_ROLES:
         return JSONResponse(content=base.BaseResponse(message="Not enough rights to kick").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.kick_user(brigade_id, user_id)
+    usr = await users_repo.select_user_by_id(user_id)
+    await brigade_repo.add_news(brigade_id, f"{usr.first_name} {usr.last_name} был выгнан из бригады", datetime.now().strftime("%Y-%m-%d"))
     return JSONResponse(content=base.BaseResponse(message="Successfully deleted user").model_dump(), status_code=status.HTTP_200_OK)
 
 
@@ -188,6 +192,7 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
                  session: AsyncSession = Depends(db.get_session)):
     accepter = payload["user_id"]
     brigade_repo = brigades_repository.Brigades(session)
+    users_repo = user_repository.UserRepository(session)
     brigade_id, = await brigade_repo.get_brigade(accepter)
     att_brigade_id, = await brigade_repo.get_brigade(user_id)
     if att_brigade_id is None:
@@ -202,6 +207,8 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
         return JSONResponse(content=base.BaseResponse(message="Brigade is full").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     await brigade_repo.update_role(brigade_id, user_id, "member")
     await brigade_repo.add_member(brigade_id)
+    usr = await users_repo.select_user_by_id(user_id)
+    await brigade_repo.add_news(brigade_id, f"{usr.first_name} {usr.last_name} был принят в бригаду", datetime.now().strftime("%Y-%m-%d"))
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
