@@ -67,12 +67,11 @@ class UserRepository:
 
     async def select_energy(self, limit: int):
         user_tablename = user.User.__tablename__
-        resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT id, image, total_spend_energy
+        SELECT id, image, total_spend_energy FROM {0}
         ORDER BY total_spend_energy DESC 
-        LIMIT {2}
-        '''.format(user_tablename, resources_tablename, limit))
+        LIMIT {1}
+        '''.format(user_tablename, limit))
         rows = await self.session.execute(stmt)
         return rows
     

@@ -10,7 +10,7 @@ class ItemsRepository:
     async def get_by_name(self, name, parameter: str):
         tablename = items.Items.__tablename__
         stmt = sa.text('''
-        SELECT {2} FROM {0} WHERE name={1}'''.format(tablename, name, parameter))
+        SELECT {2} FROM {0} WHERE name=\'{1}\''''.format(tablename, name, parameter))
         rows = await self.session.execute(stmt)
         return rows.first()[0]
     
