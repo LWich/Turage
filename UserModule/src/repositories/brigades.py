@@ -72,7 +72,7 @@ class Brigades:
     
     async def get_members(self, brigade_id):
         tablename = users_and_brigades.users_and_brigades.__tablename__
-        stmt = sa.text('''SELECT user_id FROM {0} WHERE brigade_id={1};'''.format(tablename, brigade_id))
+        stmt = sa.text('''SELECT user_id, role FROM {0} WHERE brigade_id={1};'''.format(tablename, brigade_id))
         result = await self.session.execute(stmt)
         return result.all()
     
