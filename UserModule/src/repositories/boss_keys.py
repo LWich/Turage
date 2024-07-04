@@ -33,7 +33,10 @@ class BossKeysRepository:
 
         rows = await self.session.execute(stmt)
         
-        return rows.first()[0] >= 0
+        first = rows.first()
+        if not first:
+            return None 
+        return first[0] >= 0
     
     async def substract_keys(self, id: int, user_id: int):
         boss_tablename = Boss.__tablename__
@@ -41,7 +44,7 @@ class BossKeysRepository:
 
         stmt = sa.text('''
         UPDATE {0}
-        SET amount=amount-(SELECT keys FROM {1} WHERE boss_id={2})
+        SET amount=amount-(SELECT keys FROM {1} WHERE boss_id={2} LIMIT 1)
         WHERE user_id={3} AND boss_id={2}
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
 

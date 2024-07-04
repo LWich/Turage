@@ -13,9 +13,9 @@ import config
 
 
 def get_async_engine():
-    engine = create_async_engine(config.get_postgres_async_url())
+    engine = create_async_engine(config.get_postgres_async_url(), echo=True)
     if config.DEBUG:
-        engine = create_async_engine(config.get_postgres_async_url(), poolclass=NullPool)
+        engine = create_async_engine(config.get_postgres_async_url(), poolclass=NullPool, echo=True)
     return engine
 
 def get_engine():

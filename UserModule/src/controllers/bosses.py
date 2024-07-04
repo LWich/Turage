@@ -3,13 +3,16 @@ from typing import List
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
+import aiohttp
 from fastapi import ( APIRouter, Depends, HTTPException )
 
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossRewardsResponse, BossLevel, BossSessionResponse, BuyTalantRequest )
+from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BossSessionResponse, BuyTalantRequest )
 from schemas.base import BaseResponse
+import lib.vk as vk
+import utils.depends as depends
 
 from repositories.boss import BossRepository
 from repositories.boss_session import BossSessionRepository
@@ -18,6 +21,8 @@ from repositories.boss_keys import BossKeysRepository
 from repositories.upgrades import UpgradesRepository
 from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
+from repositories.boss_session_hub import BossSessionHubRepository
+from repositories.brigades import Brigades
 
 
 router = APIRouter(
@@ -62,10 +67,11 @@ async def get_bossess(payload=Depends(get_payload),
     return response
 
 
-@router.post('/{id}/session', response_model=BossSessionResponse, status_code=201)
+@router.post('/{id}/session', response_model=BaseResponse, status_code=201)
 async def start_session(id: int, 
-                        req: BossLevel,
+                        req: BossSessionRequest,
                         payload=Depends(get_payload),
+                        client: aiohttp.ClientSession=Depends(depends.client_session),
                         session: AsyncSession=Depends(get_session)):
     """
     Start fight session, get values like health for boss by his level
@@ -75,19 +81,53 @@ async def start_session(id: int,
     
     user_id = payload['user_id']
 
+    boss_session_hub = BossSessionHubRepository(session)
     boss_keys_repo = BossKeysRepository(session)
     session_repo = BossSessionRepository(session)
     boss_user_repo = BossUserRepository(session)
-    boss_repo = BossRepository(session)
     user_repo = UserRepository(session)
     users_items_repo = UsersItemsRepository(session)
+    brigades_repo = Brigades(session)
+
+    users_ids = []
+    if req.type == 'common':
+        endpoint = vk.VKEndpoint(client)
+        frineds_ids = await endpoint.get_friend(payload['vk_token'])
+        users_ids = frineds_ids['response']['items']
+    elif req.type == 'brigade':
+        brigade = await brigades_repo.get_brigade(user_id)
+        if not brigade:
+            raise HTTPException(400, 'has not brigade')
+        members = await brigades_repo.get_members(brigade.brigade_id)
+        users_ids =  list(x.user_id for x in members)
 
     bosses = await user_repo.select_bosses(user_id)
     if bosses['limit_attacks'] <= 0:
         raise HTTPException(400, 'limit is enough')
 
-    data = None
-    if not await session_repo.has_session(id, user_id):
+    hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level)
+    if not hub_id:
+        upgrades_repo = UpgradesRepository(session)
+        time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
+        time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
+
+        talants = await user_repo.select_talants(user_id)
+        stages = talants['stages']
+
+        seconds = 2 * 60 * sum([stages[0][5] == 30,
+                                stages[1][3] == 90,
+                                stages[5][5] == 30,
+                                stages[6][3] == 30])
+
+        items = await users_items_repo.get_inventory(user_id)
+
+        for item in items:
+            seconds += item.time
+
+        hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, time_count, req.type, seconds)
+    hub_id = hub_id[0]
+
+    if not await session_repo.has_session(user_id):
         keys = await users_items_repo.get_keys(user_id)
         if keys and keys.expires and keys.active:
             if (keys.expires - datetime.today()).days <= 0:
@@ -99,51 +139,14 @@ async def start_session(id: int,
 
         bosses['limit_attacks'] -= 1
 
-        upgrades_repo = UpgradesRepository(session)
-        time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
-        time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
-
-        data = await session_repo.setup_boss_session(id, user_id, req.level, time_count)
+        await session_repo.setup_boss_session(user_id, hub_id)
     await boss_user_repo.setup_boss_user(id, user_id)
     bosses['last_fight'] = datetime.today().strftime('%Y-%m-%d')
     await user_repo.update_bosses(user_id, bosses)
-    
-    if data:
-        talants = await user_repo.select_talants(user_id)
-        stages = talants['stages']
-
-        items = await users_items_repo.get_inventory(user_id)
-        
-        boss = await boss_repo.select_boss(id)
-        timestamp = data.time.hour * 3600 + data.time.minute * 60 + data.time.second
-        timestamp += 2 * 60 * sum([stages[0][5] == 30,
-                                   stages[1][3] == 90,
-                                   stages[5][5] == 30,
-                                   stages[6][3] == 30])
-    
-        for item in items:
-            timestamp += item.time
-
-        return BossSessionResponse(id=id,
-                                   time=timestamp,
-                                   health=data.health,
-                                   poison=boss.poison,
-                                   makeshift=boss.makeshift,
-                                   knife=boss.knife
-                                ).model_dump()
-    
-    data = await session_repo.select_boss_data(id, user_id)
-    timestamp = data.time.hour * 3600 + data.time.minute * 60 + data.time.second
 
     await session.commit()
 
-    return BossSessionResponse(id=id,
-                               time=timestamp,
-                               health=data.health,
-                               poison=data.poison,
-                               makeshift=data.makeshift,
-                               knife=data.knife
-                            ).model_dump()
+    return BaseResponse(message='OK').model_dump()
 
 
 @router.get('/{id}/level/{level}', response_model=BossRewardsResponse)
