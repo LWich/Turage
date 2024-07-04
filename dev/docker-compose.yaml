@@ -84,33 +84,6 @@ services:
       - database
       - redis
 
-  users1:
-    container_name: users_service_container_1
-    restart: always
-    environment:
-      DB_HOST: database
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      SECRET_KEY: ${SECRET_KEY}
-      HASH_SALT: ${HASH_SALT}
-      ROOT_USERNAME: ${ROOT_USERNAME}
-      ROOT_PASSWORD: ${ROOT_PASSWORD}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-    build: 
-      context: ../UserModule
-      dockerfile: Dockerfile
-    volumes:
-      - ../UserModule:/app/UserModule
-      - shared_data:/data
-      - media:/media
-    networks:
-      - common
-    depends_on:
-      - database
-      - redis
-
   worker:
     container_name: worker_service_container
     restart: always

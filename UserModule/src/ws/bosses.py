@@ -19,6 +19,7 @@ from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_keys import BossKeysRepository
 from repositories.users_and_items import UsersItemsRepository
+from repositories.boss_session_hub import BossSessionHubRepository
 
 
 router = APIRouter(prefix='/bosses')
@@ -32,17 +33,17 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     [knife_damage, makeshift_damage, poison_damage] = await user_repo.select_damage_by_user_id(user_id)
 
     upgrades = await repo.get_levels(user_id, ['damage_knife_sugar', 'damage_knife_2sugar',
-                                               'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
-                                               'damage_makeshift_paper', 'damage_makeshift_2paper',
-                                               'second_damage_knife_sugar', 'second_damage_knife_sugar',
-                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
+                                            'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
+                                            'damage_makeshift_paper', 'damage_makeshift_2paper',
+                                            'second_damage_knife_sugar', 'second_damage_knife_sugar',
+                                            'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
 
     knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
                                 upgrades.damage_knife_2sugar == 60])
     
     poison_damage += 2500 * sum([upgrades.damage_poison_cig == 60,
-                                 upgrades.damage_poison_2cig == 60,
-                                 upgrades.damage_poison_3cig == 60])
+                                upgrades.damage_poison_2cig == 60,
+                                upgrades.damage_poison_3cig == 60])
     
     makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
                                     upgrades.damage_makeshift_2paper == 60])
@@ -181,17 +182,19 @@ async def calculate_damage(user_id: int, session: AsyncSession):
 async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     repo = BossSessionRepository(session)
     user_repo = UserRepository(session)
+    boss_session_hub = BossSessionHubRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 
     talants = await user_repo.select_talants(user_id)
 
-    session = await repo.select_session(boss_id, user_id)
-    users = await repo.get_top_damage(boss_id)
+    session = await repo.select_session(user_id)
+    users = await repo.get_top_damage(boss_id, session.hub_id)
+    hub = await boss_session_hub.select_hub(session.hub_id)
     top = [{'damage': user.damage, 'image': user.image} for user in users]
     
-    response = {'health': session.health,
+    response = {'health': hub.health,
                 'poison': session.poison,
                 'top': top,
                 'makeshift': session.makeshift,
@@ -202,6 +205,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'total_talant_points': talants['total_talant_points'],
                 'talant_points': talants['talant_points'],
                 'total_damage': total_damage,
+                'time': hub.time.strftime('%H:%M:%S'),
+                'start_time': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'need_damage': int(5000 * (1.01 ** talants['total_talant_points']))}
     
     return {'data': response}
@@ -219,11 +224,11 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     if ability_type not in (1, 2, 3):
         return {'error': 'incorrect ability type'}
     
-    boss_user_repo = BossUserRepository(session)
     boss_session_repo = BossSessionRepository(session)
     resources_repo = ResourcesRepository(session)
     user_repo = UserRepository(session)
     upgrades_repo = UpgradesRepository(session)
+    boss_session_hub_repo = BossSessionHubRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     
@@ -277,9 +282,10 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
         talant_damage -= int(5050 * (1.01 ** talants['total_talant_points']))
         new_points += 1
 
-    await boss_session_repo.get_damage(boss_id, user_id, damage)
+    session_obj = await boss_session_repo.select_session(user_id)
+    await boss_session_hub_repo.get_damage(session_obj.hub_id, damage)
 
-    await boss_session_repo.update_damage(boss_id, user_id, damage)
+    await boss_session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
     talants['total_talant_points'] += new_points
     talants['talant_points'] += new_points
@@ -291,10 +297,12 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
     session_repo = BossSessionRepository(session)
     resources_repo = ResourcesRepository(session)
     user_repo = UserRepository(session)
+    boss_session_hub = BossSessionHubRepository(session)
 
-    await session_repo.get_damage_by_kulak(boss_id, user_id)
-    
     strength = await resources_repo.select_resources_by_user_id(user_id, 'strength')
+    session_obj = await session_repo.select_session(user_id)
+    await boss_session_hub.get_damage(session_obj.hub_id, strength)
+    
     await resources_repo.update_recources(user_id, {'strength': 0})
 
     await session_repo.update_damage(boss_id, user_id, strength)
@@ -314,6 +322,7 @@ async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
 
     return {'message': 'QUIT'}
 
+# TODO add functional
 async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     repo = ResourcesRepository(session)
 
@@ -323,7 +332,6 @@ async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict
     await repo.update_recources(user_id, {'soap': -25})
 
     return await get_info(user_id, boss_id, session, data)
-
 
 @router.websocket('/{id}/session')
 async def websocket_endpoint(id: int, 
@@ -340,12 +348,13 @@ async def websocket_endpoint(id: int,
     user_id = payload['user_id']
 
     boss_session_repo = BossSessionRepository(session)
-    if not await boss_session_repo.has_session(id, user_id):
+
+    if not await boss_session_repo.has_session(user_id):
         raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
 
     await websocket.accept()
 
-    observer = BossObserver(user_id, id, session)
+    observer = BossObserver(user_id, id)
 
     observer.add_command('get_info', get_info)
     observer.add_command('get_damage', get_damage)
@@ -362,7 +371,7 @@ async def websocket_endpoint(id: int,
             if not command:
                 raise WebSocketException(code=status.WS_1003_UNSUPPORTED_DATA)
 
-            response = await observer.route_command(command, data)
+            response = await observer.route_command(command, data, session)
 
             data = response.get('data')
             if data:
@@ -385,42 +394,47 @@ async def websocket_endpoint(id: int,
         resources_repo = ResourcesRepository(session)
         users_items_repo = UsersItemsRepository(session)
         boss_keys_repo = BossKeysRepository(session)
+        boss_session_hub_repo = BossSessionHubRepository(session)
         
-        level = await boss_session_repo.get_level(id, user_id)
-        await boss_user_repo.update_boss_user(id, user_id, level)
+        session = await boss_session_repo.select_session(user_id)
+        hub = await boss_session_hub_repo.select_hub(session.hub_id)
+        level = hub.level
         boss = await boss_repo.select_boss(id)
-
-        resources = {
-            'authority': boss.authority,
-            'cigarettes': boss.cigarettes,
-            'knife': boss.knife,
-            'sugar': boss.sugar,
-            'makeshift': boss.makeshift,
-            'poison': boss.poison,
-            'toilet_paper': boss.toilet_paper,
-        }
-        if level != 1:
+     
+        users_ids = await boss_session_repo.select_users_ids(user_id)
+        for user_id in users_ids:
+            await boss_user_repo.update_boss_user(id, user_id, level)
             resources = {
-                'authority': getattr(boss, f'authority_{level}'),
-                'cigarettes': getattr(boss, f'cigarettes_{level}'),
-                'knife': getattr(boss, f'knife_{level}'),
-                'sugar': getattr(boss, f'sugar_{level}'),
-                'makeshift': getattr(boss, f'makeshift_{level}'),
-                'poison': getattr(boss, f'poison_{level}'),
-                'toilet_paper': getattr(boss, f'toilet_paper_{level}'),
+                'authority': boss.authority,
+                'cigarettes': boss.cigarettes,
+                'knife': boss.knife,
+                'sugar': boss.sugar,
+                'makeshift': boss.makeshift,
+                'poison': boss.poison,
+                'toilet_paper': boss.toilet_paper,
             }
-        await resources_repo.update_recources(user_id, resources)
+            if level != 1:
+                resources = {
+                    'authority': getattr(boss, f'authority_{level}'),
+                    'cigarettes': getattr(boss, f'cigarettes_{level}'),
+                    'knife': getattr(boss, f'knife_{level}'),
+                    'sugar': getattr(boss, f'sugar_{level}'),
+                    'makeshift': getattr(boss, f'makeshift_{level}'),
+                    'poison': getattr(boss, f'poison_{level}'),
+                    'toilet_paper': getattr(boss, f'toilet_paper_{level}'),
+                }
+            await resources_repo.update_recources(user_id, resources)
 
-        if await boss_repo.select_boss(boss.id+1):
-            await boss_keys_repo.get_keys(boss.id+1, user_id)
-        if level == 1 and boss.item_id:
-            await users_items_repo.add_item(user_id, boss.item_id)
-        elif level == 2 and boss.item_id_2:
-            await users_items_repo.add_item(user_id, boss.item_id_2)
-        elif level == 3 and boss.item_id_3:
-            await users_items_repo.add_item(user_id, boss.item_id_3)
+            if await boss_repo.select_boss(boss.id+1):
+                await boss_keys_repo.get_keys(boss.id+1, user_id)
+            if level == 1 and boss.item_id:
+                await users_items_repo.add_item(user_id, boss.item_id)
+            elif level == 2 and boss.item_id_2:
+                await users_items_repo.add_item(user_id, boss.item_id_2)
+            elif level == 3 and boss.item_id_3:
+                await users_items_repo.add_item(user_id, boss.item_id_3)
 
-        await boss_session_repo.delete_session(id, user_id)
+            await boss_session_repo.delete_session(id, user_id)
         await session.commit()
 
-    raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
+    await websocket.close()

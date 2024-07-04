@@ -11,13 +11,14 @@ class CupsMenuResponse(BaseModel):
 
 
 class CupsResourcesResponse(BaseModel):
-    poison: int
-    sugar: int
-    makeshift: int 
-    rubles: int 
+    common: int
+    keys: int
+    sugar: int 
+    cigarettes: int 
     soap: int 
-    knife: int 
+    damage: int 
     toilet_paper: int
+    condensed_milk: int
 
 
 class CupsSessionResponse(BaseModel):
