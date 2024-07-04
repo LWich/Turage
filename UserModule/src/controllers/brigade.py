@@ -101,7 +101,7 @@ async def get_participants(brigade_id: Annotated[int, Query(description="ID of b
                             session: AsyncSession = Depends(db.get_session)):
     brigades_repo = brigades_repository.Brigades(session)
     res = await brigades_repo.get_members(brigade_id)
-    result = list(x.user_id for x in res)
+    result = list(x.user_id for x in res if x.role != "attendant")
     return JSONResponse(content=base.BaseResponse(message=json.dumps(result)).model_dump(), status_code=status.HTTP_200_OK)
 
 
