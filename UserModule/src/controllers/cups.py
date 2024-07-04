@@ -1,5 +1,6 @@
 from random import randint
 from typing import List
+from datetime import datetime, timedelta
 
 from fastapi import ( APIRouter, Depends, HTTPException )
 
@@ -15,6 +16,8 @@ from repositories.commons_user import CommonsUserRepository
 from repositories.cups_session import CupsSessionRepository
 from repositories.resources import ResourcesRepository
 from repositories.cups import CupsRepository
+from repositories.user import UserRepository
+from repositories.users_and_items import UsersItemsRepository
 
 
 router = APIRouter(
@@ -80,7 +83,6 @@ async def start_game(payload: dict[str, str]=Depends(depends.get_payload),
     cups_session_repo = CupsSessionRepository(session)
     user = await cups_repo.select_last_jackpot()
     image = None 
-    print(user.jackpot_date)
     if user.jackpot_date:
         image = user.image
     if await cups_session_repo.has_session(user_id):
@@ -164,6 +166,9 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     if not await cups_session_repo.has_session(user_id):
         raise HTTPException(400, 'you don not have session')
     cups_repo = CupsRepository(session)
+    user_repo = UserRepository(session)
+    user_common_repo = CommonsUserRepository(session)
+    user_items_repo = UsersItemsRepository(session)
     await cups_repo.increament_games(user_id)
 
     resources = await cups_session_repo.select_resources(user_id)
@@ -173,19 +178,60 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
         if not resources[i]:
             continue
         resource = resources[i+1]
-        if resource == 'none':
-            continue
         if resource == 'x3':
             has_x3 = True 
             continue 
-
-        if resources_data.get(resource):
-            resources_data[resource] += randint(100, 500)
-        else:
-            resources_data[resource] = randint(100, 500)
+        
+        if not resources_data.get(resource):
+            resources_data[resource] = 0
+        
+        match resource:
+            case 'soap':
+                resources_data[resource] += randint(30, 60)
+            case 'sugar':
+                resources_data['sugar'] += randint(2000, 4000)
+            case 'cigarettes': 
+                resources_data['cigarettes'] += randint(2000, 4000)
+            case 'condensed_milk':
+                resources_data['condensed_milk'] += randint(500, 1000)
+            case 'toilet_paper':
+                resources_data['toilet_paper'] += randint(500, 1000)
+            case 'damage':
+                resources_data[resource] += randint(2000, 4000)
+            case 'keys':
+                resources_data[resource] += 1
+            case 'common':
+                resources_data[resource] += 1 
     
     if has_x3:
         resources_data = {key: value * 3 for key, value in resources_data.items()}
+    
+    damage = resources_data.get('damage')
+    if damage:
+        await user_repo.update_damage(user_id, damage)
+        del resources_data['damage']
+    
+    common = resources_data.get('common')
+    if common:
+        days = common * 15
+        if not await user_common_repo.has_common(user_id, 4):
+            await user_common_repo.insert_common(user_id, 4, days)
+        else:
+            await user_common_repo.add_days_to_common(user_id, days)
+        del resources_data['common']
+    
+    keys = resources_data.get('keys')
+    if keys:
+        keys = await user_items_repo.get_keys(user_id)
+        days = 15 * keys
+        if not (keys and keys.active):
+            expires = datetime.today() + timedelta(days=days)
+            await user_items_repo.add_item(user_id,
+                                           keys.item_id, 
+                                           expires=expires.strftime('%Y-%m-%d %H:%M:%S'),
+                                           active=True)
+        await user_items_repo.add_days_to_keys(user_id, days)
+        del resources_data['keys']
         
     resources_repo = ResourcesRepository(session)
     if len(resources_data.keys()) > 0:
@@ -196,11 +242,12 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     await session.commit()
     
     return CupsResourcesResponse(
-        poison=resources_data.get('poison', 0),
+        cigarettes=resources_data.get('cigarettes', 0),   
         sugar=resources_data.get('sugar', 0),
-        makeshift=resources_data.get('makeshift', 0),
-        rubles=resources_data.get('rubles', 0),
         soap=resources_data.get('soap', 0),
-        knife=resources_data.get('knife', 0),
+        condensed_milk=resources_data.get('condensed_milk', 0),
+        common=common or 0,
+        keys=keys or 0,
+        damage=damage or 0,
         toilet_paper=resources_data.get('toilet_paper', 0)
     ).model_dump()

@@ -21,11 +21,10 @@ class BossRepository:
         {0}.keys, COALESCE({1}.victories, 0) AS victories, COALESCE({1}.achievements_1, 0) AS achievements_1, 
         COALESCE({1}.achievements_2, 0) AS achievements_2, COALESCE({1}.achievements_3, 0) AS achievements_3, 
         COALESCE({2}.amount, 0) AS user_keys FROM {0} 
-        LEFT JOIN {1} ON {1}.boss_id = {0}.id 
-        LEFT JOIN {2} ON {2}.boss_id = {0}.id AND {2}.user_id = {3}
-        WHERE {1}.user_id = {3} OR {1}.user_id IS NULL
+        LEFT JOIN {1} ON {1}.boss_id = {0}.id AND {1}.user_id = {3}
+        LEFT JOIN {2} ON {2}.boss_id = {0}.id AND {1}.user_id = {3}
         '''.format(boss_tablename, boss_user_tablename, boss_keys_tablename, user_id))
-
+  
         rows = await self.session.execute(stmt)
 
         return rows

@@ -28,8 +28,9 @@ class BossRewardsResponse(BaseModel):
     sugar: int
     boss_set: int 
 
-class BossLevel(BaseModel):
+class BossSessionRequest(BaseModel):
     level: int
+    type: str
 
 
 class BossSessionResponse(BaseModel):

@@ -38,13 +38,20 @@ class CommonsUserRepository:
         row = await self.session.execute(stmt)
         return row.first()[0]
 
-    async def insert_common(self, user_id: int, common_id: int) -> None:
+    async def insert_common(self, user_id: int, common_id: int, days: int=-1) -> None:
         tablename = commons_user.CommonsUser.__tablename__
-        stmt = sa.text('''
-        INSERT INTO {0} (user_id, common_id) 
-        SELECT {1}, {2}  WHERE NOT EXISTS (SELECT 1 
-        FROM {0} WHERE user_id={1} AND common_id={2})
-        '''.format(tablename, user_id, common_id))
+        if days == -1:
+            stmt = sa.text('''
+            INSERT INTO {0} (user_id, common_id) 
+            SELECT {1}, {2}  WHERE NOT EXISTS (SELECT 1 
+            FROM {0} WHERE user_id={1} AND common_id={2})
+            '''.format(tablename, user_id, common_id))
+        else:
+            stmt = sa.text('''
+            INSERT INTO {0} (user_id, common_id, days) 
+            SELECT {1}, {2}, {3} AS days  WHERE NOT EXISTS (SELECT 1 
+            FROM {0} WHERE user_id={1} AND common_id={2})
+            '''.format(tablename, user_id, common_id, days))
         await self.session.execute(stmt)
     
     async def update_take_common(self, user_id: int, common_id: int) -> int:
