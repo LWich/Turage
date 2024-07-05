@@ -78,14 +78,16 @@ class UsersItemsRepository:
         if await self.check_item(user_id, item_id):
             stmt = sa.text('''UPDATE {0} SET amount=amount+1 WHERE user_id={1} AND item_id={2}'''.format(tablename, user_id, item_id))
         else:
+            values = {
+                'user_id': user_id,
+                'item_id': item_id,
+                'active': active
+            }
             if amount:
-                stmt = sa.text('''
-                INSERT INTO {0} (user_id, item_id, active, amount)
-                VALUES ({1}, {2}, {3}, {4})'''.format(tablename, user_id, item_id, active, amount))
-            else:
-                stmt = sa.text('''
-                INSERT INTO {0} (user_id, item_id, active, expires)
-                VALUES ({1}, {2}, {3}, '{4}')'''.format(tablename, user_id, item_id, active, expires))
+                values['amount'] = amount
+            if expires:
+                values['expires'] = expires
+            stmt = sa.insert(users_and_items.users_and_items).values(values)
         await self.session.execute(stmt)
     
     async def delete_item(self, user_id, item_id):

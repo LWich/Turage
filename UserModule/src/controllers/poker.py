@@ -211,8 +211,6 @@ async def open_tattoos(id: int,
     Open set of tattoos
 
     id: 1, ..., 5
-
-    P.S: пока предмета наколки не существует
     """
     user_id = payload['user_id']
     
