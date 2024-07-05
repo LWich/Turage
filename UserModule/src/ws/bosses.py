@@ -9,6 +9,7 @@ from fastapi import ( WebSocket, WebSocketException, status,
 from storage.db import get_session_maker, get_session
 from services.boss import BossObserver
 from utils.token import decode_token
+from models.resources import Resources
 
 from repositories.boss import BossRepository
 from repositories.boss_session import BossSessionRepository
@@ -190,7 +191,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
 
     talants = await user_repo.select_talants(user_id)
 
-    strength = resources_repo.select_resources_by_user_id(user_id, 'strength')
+    strength = await resources_repo.select_resources_by_user_id(user_id, Resources.strength)
 
     session = await repo.select_session(user_id)
     users = await repo.get_top_damage(boss_id, session.hub_id)
@@ -404,13 +405,13 @@ async def websocket_endpoint(id: int,
         boss_keys_repo = BossKeysRepository(session)
         boss_session_hub_repo = BossSessionHubRepository(session)
         
-        session = await boss_session_repo.select_session(user_id)
+        session_obj = await boss_session_repo.select_session(user_id)
 
         if message == 'QUIT':
-            users_count = await boss_session_hub_repo.active_users(session.hub_id)
+            users_count = await boss_session_hub_repo.active_users(session_obj.hub_id)
             if (users_count - 1) <= 0:
-                await boss_session_hub_repo.delete_hub(session.hub_id)
-            await boss_session_repo.delete_session(session.id)
+                await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+            await boss_session_repo.delete_session(session_obj.id)
 
             await session.commit()
             await websocket.close()
