@@ -317,13 +317,11 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
 
 async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     resources_repo = ResourcesRepository(session)
-    boss_session_repo = BossSessionRepository(session)
 
     if not await resources_repo.has_enough_resources(user_id, {'soap': 25}):
         return {'error': 'user has not enough resource'}
 
     await resources_repo.update_recources(user_id, {'soap': -25})
-    await boss_session_repo.delete_session(boss_id, user_id)
 
     return {'message': 'QUIT'}
 
@@ -418,7 +416,7 @@ async def websocket_endpoint(id: int,
 
             return
 
-        hub = await boss_session_hub_repo.select_hub(session.hub_id)
+        hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
         level = hub.level
         boss = await boss_repo.select_boss(id)
      

@@ -10,7 +10,7 @@ from storage.db import get_session
 from utils.depends import get_payload
 
 from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BossSessionResponse, BuyTalantRequest )
-from schemas.base import BaseResponse
+from schemas.base import ( BaseResponse, StatusResponse )
 import lib.vk as vk
 import utils.depends as depends
 
@@ -29,6 +29,22 @@ from repositories.brigades import Brigades
 router = APIRouter(
     prefix='/bosses'
 )
+
+
+@router.get('/has_session', response_model=StatusResponse)
+async def has_session(payload=Depends(get_payload),
+                      session: AsyncSession=Depends(get_session)):
+    """
+    Has session is 1, has not session 0
+    """
+    user_id = payload['user_id']
+
+    boss_session_repo = BossSessionRepository(session)
+
+    if await boss_session_repo.has_session(user_id):
+        return StatusResponse(status=1).model_dump()
+    
+    return StatusResponse(status=0).model_dump()
 
 
 @router.get('/', response_model=List[BossResponse])
@@ -201,7 +217,7 @@ async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depend
                                    sugar=boss.sugar,
                                    max_count=max_count,
                                    count=count).model_dump()
-    item_id = getattr(boss, f'item_{level}')
+    item_id = getattr(boss, f'item_id_{level}')
     if item_id:
         max_count = await items_repo.get_by_id(item_id, 'max_count')
         item = await user_items_repo.get_item_by_id(item_id)
@@ -292,7 +308,6 @@ async def buy_talants(req: BuyTalantRequest,
             bosses['max_limit_attacks'] += 1
         elif stage == 9 and type == 3:
             bosses['max_limit_attacks'] += 1
-    print(talants)
 
     await user_repo.update_talants(user_id, talants)
     await user_repo.update_bosses(user_id, bosses)

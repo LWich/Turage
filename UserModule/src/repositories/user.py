@@ -147,7 +147,7 @@ class UserRepository:
         stmt = sa.text('''
         SELECT {0}.yard_rewards, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
-        {1}.rubles, {1}.sugar, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
+        {1}.rubles, {1}.sugar, {1}.match, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
         WHERE {0}.id = {2}
         '''.format(user_tablename, resources_tablename, user_id))
