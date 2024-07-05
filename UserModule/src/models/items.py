@@ -16,3 +16,4 @@ class Items(db.Base):
     damage = sa.Column('damage', sa.Integer, nullable=False, default=0)
     energy = sa.Column('energy', sa.Integer, nullable=False, default=0)
     time = sa.Column('time', sa.Integer, nullable=False, default=0)
+    max_count = sa.Column('max_count', sa.Integer, default=0)

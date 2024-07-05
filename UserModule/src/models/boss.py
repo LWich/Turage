@@ -38,7 +38,6 @@ class Boss(db.Base):
     sugar = sa.Column('sugar', sa.Integer, default=0)
     sugar_2 = sa.Column('sugar_2', sa.Integer, default=0)
     sugar_3 = sa.Column('sugar_3', sa.Integer, default=0)
-    boss_set = sa.Column('boss_set', sa.Integer, default=0)
     keys = sa.Column('keys', sa.Integer, default=0)
     item_id = sa.Column('item_id', sa.Integer)
     item_id_2 = sa.Column('item_id_2', sa.Integer)

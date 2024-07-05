@@ -11,6 +11,10 @@ import models.items as items
 class UsersItemsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
+    
+    async def get_item_by_id(self, id: int):
+        stmt = sa.select(users_and_items.users_and_items).where(users_and_items.users_and_items.item_id == id)
+        return await self.session.scalar(stmt)
 
     async def has_crow(self, id: int):
         user_items_tablename = users_and_items.users_and_items.__tablename__

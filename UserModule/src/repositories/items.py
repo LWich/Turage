@@ -14,10 +14,12 @@ class ItemsRepository:
         rows = await self.session.execute(stmt)
         return rows.first()[0]
     
-    async def get_by_id(self, id, parameter: str):
+    async def get_by_id(self, id, parameter: str=''):
         tablename = items.Items.__tablename__
-        stmt = sa.text('''
-        SELECT {2} FROM {0} WHERE id={1}'''.format(tablename, id, parameter))
+        stmt = sa.select(items.Items).where(items.Items.id == id)
+        if parameter:
+            stmt = sa.text('''
+            SELECT {2} FROM {0} WHERE id={1}'''.format(tablename, id, parameter))
         rows = await self.session.execute(stmt)
         return rows.first()[0]
     

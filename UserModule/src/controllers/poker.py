@@ -250,7 +250,8 @@ async def open_tattoos(id: int,
     await resources_repo.update_recources(user_id, {
         'sugar': sugar,
         'cigarettes': cigarettes,
-        'authority': authority
+        'authority': authority,
+        'match': -need_match
     })
 
     await session.commit()

@@ -26,7 +26,6 @@ class BossView(ModelView, model=boss.Boss):
                    boss.Boss.name,
                    boss.Boss.image, 
                    boss.Boss.authority,
-                   boss.Boss.boss_set,
                    boss.Boss.health,
                    boss.Boss.cigarettes,
                    boss.Boss.item_id,
@@ -83,7 +82,8 @@ class ItemsView(ModelView, model=items.Items):
                    items.Items.energy,
                    items.Items.name,
                    items.Items.type,
-                   items.Items.time]
+                   items.Items.time,
+                   items.Items.max_count]
 
 
 class UsersItemsView(ModelView, model=users_and_items.users_and_items):

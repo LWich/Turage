@@ -114,16 +114,14 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
     users_items_repo = UsersItemsRepository(session)
     items = await users_items_repo.get_inventory(user_id)
     items_list = [
-        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active}
+        {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active, 'max_count': item.max_count}
         for item in items
     ]
-    return {
-        'data': items_list
-    }
+    return items_list
 
 
 @router.post('/inventory', description="Method for buying items")
-async def buy_item(item_id: Annotated[str, Query(description="ID of item which user tries to buy")],
+async def buy_item(item_id: Annotated[int, Query(description="ID of item which user tries to buy")],
                    payload: dict[str, Any]=Depends(depends.get_payload),
                    session: AsyncSession=Depends(db.get_session)):
     """

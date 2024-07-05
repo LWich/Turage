@@ -12,7 +12,8 @@ class BossResponse(BaseModel):
     authority: int
     toilet_paper: int
     sugar: int
-    boss_set: int 
+    max_count: int | None
+    count: int | None
     keys: int
     user_keys: int 
     victories: int 
@@ -26,7 +27,8 @@ class BossRewardsResponse(BaseModel):
     authority: int
     toilet_paper: int
     sugar: int
-    boss_set: int 
+    max_count: int | None 
+    count: int | None
 
 class BossSessionRequest(BaseModel):
     level: int

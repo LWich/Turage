@@ -18,6 +18,7 @@ from repositories.boss import BossRepository
 from repositories.boss_session import BossSessionRepository
 from repositories.boss_user import BossUserRepository
 from repositories.boss_keys import BossKeysRepository
+from repositories.items import ItemsRepository
 from repositories.upgrades import UpgradesRepository
 from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
@@ -44,6 +45,9 @@ async def get_bossess(type: str,
 
     repo = BossRepository(session)
     boss_keys_repo = BossKeysRepository(session)
+    items_repo = ItemsRepository(session)
+    user_items_repo = UsersItemsRepository(session)
+
     bosses = await repo.select_bosses(user_id, type)
     
     already_exists = []
@@ -53,9 +57,23 @@ async def get_bossess(type: str,
             continue
         if not await boss_keys_repo.has_boss_keys(boss.id, user_id):
             await boss_keys_repo.setup_boss_keys(boss.id, user_id)
+
         already_exists.append(boss.id)
+
+        max_count = None
+        count = None
+        if boss.item_id:
+            max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
+            item = await user_items_repo.get_item_by_id(boss.item_id)
+            if not item:
+                count = 0
+            else:
+                count = item.amount
+
         response.append(BossResponse(id=boss.id,
                                      name=boss.name,
+                                     max_count=max_count,
+                                     count=count,
                                      image=boss.image,
                                      poison=boss.poison,
                                      makeshift=boss.makeshift,
@@ -64,7 +82,6 @@ async def get_bossess(type: str,
                                      cigarettes=boss.cigarettes,
                                      authority=boss.authority,
                                      sugar=boss.sugar,
-                                     boss_set=boss.boss_set,
                                      keys=boss.keys,
                                      user_keys=boss.user_keys,
                                      victories=boss.victories,
@@ -163,20 +180,41 @@ async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depend
     level start from 1 to 3
     """
     boss_repo = BossRepository(session)
+    items_repo = ItemsRepository(session)
+    user_items_repo = UsersItemsRepository(session)
 
     boss = await boss_repo.select_boss(id)
 
+    max_count = None 
+    count = None
     if level == 1:
+        if boss.item_id:
+            max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
+            item = await user_items_repo.get_item_by_id(boss.item_id)
+            if not item:
+                count = 0
+            else:
+                count = item.amount
         return BossRewardsResponse(toilet_paper=boss.toilet_paper,
                                    cigarettes=boss.cigarettes,
                                    authority=boss.authority,
                                    sugar=boss.sugar,
-                                   boss_set=boss.boss_set).model_dump()
+                                   max_count=max_count,
+                                   count=count).model_dump()
+    item_id = getattr(boss, f'item_{level}')
+    if item_id:
+        max_count = await items_repo.get_by_id(item_id, 'max_count')
+        item = await user_items_repo.get_item_by_id(item_id)
+        if not item:
+                count = 0
+        else:
+            count = item.amount
     return BossRewardsResponse(toilet_paper=getattr(boss, f'toilet_paper_{level}'),
                                cigarettes=getattr(boss, f'cigarettes_{level}'),
                                authority=getattr(boss, f'authority_{level}'),
                                sugar=getattr(boss, f'sugar_{level}'),
-                               boss_set=boss.boss_set).model_dump()
+                               max_count=max_count,
+                               count=count).model_dump()
 
 
 
