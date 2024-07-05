@@ -10,7 +10,7 @@ class BossRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
 
-    async def select_bosses(self, user_id: int):
+    async def select_bosses(self, user_id: int, type: str):
         boss_tablename = Boss.__tablename__
         boss_keys_tablename = BossKeys.__tablename__
         boss_user_tablename = BossUser.__tablename__
@@ -23,7 +23,8 @@ class BossRepository:
         COALESCE({2}.amount, 0) AS user_keys FROM {0} 
         LEFT JOIN {1} ON {1}.boss_id = {0}.id AND {1}.user_id = {3}
         LEFT JOIN {2} ON {2}.boss_id = {0}.id AND {1}.user_id = {3}
-        '''.format(boss_tablename, boss_user_tablename, boss_keys_tablename, user_id))
+        WHERE {0}.type='{4}'
+        '''.format(boss_tablename, boss_user_tablename, boss_keys_tablename, user_id, type))
   
         rows = await self.session.execute(stmt)
 

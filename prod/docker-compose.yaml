@@ -151,7 +151,7 @@ services:
     volumes:
       - /etc/letsencrypt/:/etc/letsencrypt/
       - /root/Turaga/TuragaGameBuild:/usr/share/nginx/html
-      - media:/media/media
+      - /root/Turaga/UserModule/media:/media/media
     environment:
       NGINX_ENTRYPOINT_QUIET_LOGS: 1
 

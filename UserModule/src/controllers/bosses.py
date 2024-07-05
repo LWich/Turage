@@ -31,21 +31,29 @@ router = APIRouter(
 
 
 @router.get('/', response_model=List[BossResponse])
-async def get_bossess(payload=Depends(get_payload),
+async def get_bossess(type: str,
+                      payload=Depends(get_payload),
                       session: AsyncSession=Depends(get_session)):
     """
     Return bosses, their rewards and etc.
     """
     user_id = payload['user_id']
 
+    if type not in ('common', 'brigade'):
+        raise HTTPException(400, 'wrong type of bosses')
+
     repo = BossRepository(session)
     boss_keys_repo = BossKeysRepository(session)
-    bosses = await repo.select_bosses(user_id)
+    bosses = await repo.select_bosses(user_id, type)
     
+    already_exists = []
     response = []
     for boss in bosses:
+        if boss.id in already_exists:
+            continue
         if not await boss_keys_repo.has_boss_keys(boss.id, user_id):
             await boss_keys_repo.setup_boss_keys(boss.id, user_id)
+        already_exists.append(id=boss.id)
         response.append(BossResponse(id=boss.id,
                                      name=boss.name,
                                      image=boss.image,

@@ -322,12 +322,16 @@ async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
 
     return {'message': 'QUIT'}
 
-# TODO add functional
 async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     repo = ResourcesRepository(session)
+    boss_session_repo = BossSessionRepository(session)
+    boss_session_hub_repo = BossSessionHubRepository(session)
 
     if not await repo.has_enough_resources(user_id, {'soap': 25}):
         return {'error': 'user has not enough resource'}
+
+    session_obj = await boss_session_repo.select_session(user_id)
+    await boss_session_hub_repo.add_time(session_obj.hub_id)
 
     await repo.update_recources(user_id, {'soap': -25})
 
@@ -363,6 +367,7 @@ async def websocket_endpoint(id: int,
     observer.add_command('add_time', add_time)
     
     health = float('inf')
+    message = ''
     while health > 0:
         async with get_session_maker().begin() as session:
             data = await websocket.receive_json()
@@ -382,8 +387,7 @@ async def websocket_endpoint(id: int,
 
             message = response.get('message')
             if message is not None and message == 'QUIT':
-                await websocket.close()
-                return 
+                break
             
             await session.commit()
 
@@ -397,12 +401,25 @@ async def websocket_endpoint(id: int,
         boss_session_hub_repo = BossSessionHubRepository(session)
         
         session = await boss_session_repo.select_session(user_id)
+
+        if message == 'QUIT':
+            users_count = await boss_session_hub_repo.active_users(session.hub_id)
+            if (users_count - 1) <= 0:
+                await boss_session_hub_repo.delete_hub(session.hub_id)
+            await boss_session_repo.delete_session(session.id)
+
+            await session.commit()
+            await websocket.close()
+
+            return
+
         hub = await boss_session_hub_repo.select_hub(session.hub_id)
         level = hub.level
         boss = await boss_repo.select_boss(id)
      
         users_ids = await boss_session_repo.select_users_ids(user_id)
         for user_id in users_ids:
+            user_id = user_id[0]
             await boss_user_repo.update_boss_user(id, user_id, level)
             resources = {
                 'authority': boss.authority,
@@ -434,7 +451,11 @@ async def websocket_endpoint(id: int,
             elif level == 3 and boss.item_id_3:
                 await users_items_repo.add_item(user_id, boss.item_id_3)
 
-            await boss_session_repo.delete_session(id, user_id)
+            session_obj = await boss_session_repo.select_session(user_id)
+            await boss_session_repo.delete_session(session_obj.id)
+        
+        await boss_session_hub_repo.delete_hub(hub.id)
+
         await session.commit()
 
     await websocket.close()

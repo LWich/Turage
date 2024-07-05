@@ -21,7 +21,7 @@ class BossSessionRepository:
         resources_tablename = Resources.__tablename__
 
         stmt = sa.text('''
-        SELECT {0}.hub_id, {1}.makeshift, {1}.knife, {1}.poison 
+        SELECT {0}.id, {0}.hub_id, {1}.makeshift, {1}.knife, {1}.poison 
         FROM {0}
         JOIN {1} ON {1}.user_id = {2}
         WHERE {0}.user_id={2}
@@ -81,6 +81,10 @@ class BossSessionRepository:
         WHERE user_id={2} AND damage < {1}
         '''.format(boss_tablename, damage, user_id))
         
+        await self.session.execute(stmt)
+    
+    async def delete_session(self, id: int):
+        stmt = sa.delete(BossSession).where(BossSession.id == id)
         await self.session.execute(stmt)
 
     async def get_top_damage(self, id: int, hub_id: int):

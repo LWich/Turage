@@ -4,6 +4,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from models.boss_session_hub import BossSessionHub
+from models.boss_session import BossSession
 from models.boss import Boss
 
 
@@ -18,6 +19,10 @@ class BossSessionHubRepository:
         '''.format(tablename, user_id, ', '.join(str(id) for id in ids), level))
         rows = await self.session.execute(stmt)
         return rows.first()
+
+    async def delete_hub(self, id: int):
+        stmt = sa.delete(BossSessionHub).where(BossSessionHub.id == id)
+        await self.session.execute(stmt)
     
     async def select_hub(self, id: int):
         stmt = sa.select(BossSessionHub).where(BossSessionHub.id == id)
@@ -61,3 +66,22 @@ class BossSessionHubRepository:
 
         return rows.first()
         
+    async def active_users(self, id: int):
+        tablename = BossSession.__tablename__
+
+        stmt = sa.text('''
+        SELECT COUNT(*) FROM {0} WHERE hub_id={1}
+        '''.format(tablename, id))
+
+        rows = await self.session.execute(stmt)
+
+        return rows.first()[0]
+    
+    async def add_time(self, id: int, minutes: int=30):
+        tablename = BossSessionHub.__tablename__
+
+        stmt = sa.text('''
+        UPDATE {0} SET time=time+INTERVAL '{1} minutes' WHERE id={2}
+        '''.format(tablename, minutes, id))
+
+        await self.session.execute(stmt)

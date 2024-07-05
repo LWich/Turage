@@ -22,6 +22,7 @@ class UserView(ModelView, model=user.User):
 
 class BossView(ModelView, model=boss.Boss):
     column_list = [boss.Boss.id, 
+                   boss.Boss.type,
                    boss.Boss.name,
                    boss.Boss.image, 
                    boss.Boss.authority,
@@ -31,8 +32,14 @@ class BossView(ModelView, model=boss.Boss):
                    boss.Boss.item_id,
                    boss.Boss.keys,
                    boss.Boss.knife,
+                   boss.Boss.knife_2,
+                   boss.Boss.knife_3,
                    boss.Boss.makeshift,
+                   boss.Boss.makeshift_2,
+                   boss.Boss.makeshift_3,
                    boss.Boss.poison,
+                   boss.Boss.poison_2,
+                   boss.Boss.poison_3,
                    boss.Boss.sugar,
                    boss.Boss.time,
                    boss.Boss.toilet_paper,
