@@ -60,8 +60,8 @@ async def get_bossess(type: str,
 
         already_exists.append(boss.id)
 
-        max_count = None
-        count = None
+        max_count = -1
+        count = -1
         if boss.item_id:
             max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
             item = await user_items_repo.get_item_by_id(boss.item_id)
@@ -185,8 +185,8 @@ async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depend
 
     boss = await boss_repo.select_boss(id)
 
-    max_count = None 
-    count = None
+    max_count = -1
+    count = -1
     if level == 1:
         if boss.item_id:
             max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
