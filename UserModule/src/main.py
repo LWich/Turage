@@ -10,8 +10,6 @@ import storage.db
 
 import controllers.account as account
 import controllers.users as users
-import controllers.katala as katala
-import controllers.poker as poker
 import controllers.common as common
 import controllers.jails as jails
 import controllers.upgrades as upgrades
@@ -21,10 +19,10 @@ import controllers.krisha as krisha
 import controllers.brigade as brigade
 from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
 import controllers.bosses as bosses
-import controllers.seller as seller
 import controllers.quests as quests
 import controllers.keys as keys
 import controllers.crow as crow
+import controllers.yard as yard
 import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
@@ -63,11 +61,7 @@ app.add_middleware(
 
 app.include_router(account.router)
 app.include_router(users.router)
-yard_router = APIRouter(prefix="/yard")
-yard_router.include_router(seller.router)
-yard_router.include_router(katala.router)
-yard_router.include_router(poker.router)
-app.include_router(yard_router)
+app.include_router(yard.router)
 app.include_router(crow.router)
 app.include_router(news.router)
 app.include_router(common.router)

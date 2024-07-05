@@ -41,6 +41,12 @@ class UserRepository:
             '''.format(tablename, damage, id, type))
         await self.session.execute(stmt)
 
+    async def update_yard(self, id: int):
+        stmt = sa.update(user.User).values({
+            'yard_rewards': datetime.today()
+        }).where(user.User.id == id)
+        await self.session.execute(stmt)
+
     async def update_energy(self, id: int, energy: int):
         tablename = user.User.__tablename__
         stmt = sa.text('''
@@ -139,7 +145,7 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
+        SELECT {0}.yard_rewards, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
         {1}.rubles, {1}.sugar, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 

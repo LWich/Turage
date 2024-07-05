@@ -21,4 +21,5 @@ class User(db.Base):
     bosses = sa.Column('bosses', sa.Text)
     talants = sa.Column('talants', sa.Text)
     take_crow = sa.Column('take_crow', sa.DateTime)
+    yard_rewards = sa.Column('yard_rewards', sa.DateTime)
     total_spend_energy = sa.Column('total_spend_energy', sa.Integer, default=0)
