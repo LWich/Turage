@@ -53,7 +53,7 @@ async def get_bossess(type: str,
             continue
         if not await boss_keys_repo.has_boss_keys(boss.id, user_id):
             await boss_keys_repo.setup_boss_keys(boss.id, user_id)
-        already_exists.append(id=boss.id)
+        already_exists.append(boss.id)
         response.append(BossResponse(id=boss.id,
                                      name=boss.name,
                                      image=boss.image,
