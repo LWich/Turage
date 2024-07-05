@@ -183,11 +183,14 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     repo = BossSessionRepository(session)
     user_repo = UserRepository(session)
     boss_session_hub = BossSessionHubRepository(session)
+    resources_repo = ResourcesRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 
     talants = await user_repo.select_talants(user_id)
+
+    strength = resources_repo.select_resources_by_user_id(user_id, 'strength')
 
     session = await repo.select_session(user_id)
     users = await repo.get_top_damage(boss_id, session.hub_id)
@@ -198,6 +201,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'poison': session.poison,
                 'top': top,
                 'makeshift': session.makeshift,
+                'strength': strength,
                 'knife': session.knife,
                 'knife_damage': knife_damage, 
                 'makeshift_damage': makeshift_damage, 

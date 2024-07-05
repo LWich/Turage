@@ -67,7 +67,7 @@ async def get_top_damage_users(limit: int=100,
     }
 
 
-@router.get("/all_items", response_model=items.ItemResponse, description="Get items from the shop")
+@router.get("/all_items", description="Get items from the shop")
 async def all_items(category: Annotated[str, Query(description="Category of items")] = None,
                     session: AsyncSession = Depends(db.get_session)):
     items_repo = ItemsRepository(session)
@@ -82,7 +82,7 @@ async def all_items(category: Annotated[str, Query(description="Category of item
     for item in res:
         ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.name,
                 "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time})
-    return JSONResponse(content=items.ItemResponse(items=json.dumps(ls)).model_dump(), status_code=status.HTTP_200_OK)
+    return ls
 
 
 @router.get('/top_energy')
@@ -117,7 +117,9 @@ async def get_users(payload: dict[str, Any]=Depends(depends.get_payload),
         {"id": item.id, "name": item.name, "type": item.type, "amount": item.amount, "active": item.active, 'max_count': item.max_count}
         for item in items
     ]
-    return items_list
+    return {
+        'data': items_list
+    }
 
 
 @router.post('/inventory', description="Method for buying items")
