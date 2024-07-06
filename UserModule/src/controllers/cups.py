@@ -237,16 +237,16 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
             await user_common_repo.add_days_to_common(user_id, days)
         del resources_data['common']
     
-    keys = resources_data.get('keys')
-    if keys:
-        days = 15 * keys
+    keys_count = resources_data.get('keys')
+    if keys_count:
+        days = 15 * keys_count
         keys = await user_items_repo.get_keys(user_id)
         if not (keys and keys.active):
             item_id = await items_repo.get_by_name('keys', 'id')
             expires = datetime.today() + timedelta(days=days)
             await user_items_repo.add_item(user_id,
                                            item_id, 
-                                           expires=expires.strftime('%Y-%m-%d %H:%M:%S'),
+                                           expires=expires,
                                            active=True)
         await user_items_repo.add_days_to_keys(user_id, days)
         del resources_data['keys']
@@ -265,7 +265,7 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
         soap=resources_data.get('soap', 0),
         condensed_milk=resources_data.get('condensed_milk', 0),
         common=common or 0,
-        keys=keys or 0,
+        keys=keys_count or 0,
         knife=knife or 0,
         makeshift=makeshift or 0,
         poison=poison or 0,

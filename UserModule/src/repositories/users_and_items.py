@@ -39,7 +39,7 @@ class UsersItemsRepository:
         items_tablename = items.Items.__tablename__
         stmt = sa.text('''
         UPDATE {0}
-        SET expires + INTERVAL '{1} days'
+        SET expires=expires+INTERVAL '{1} days'
         WHERE user_id={2} AND item_id=(SELECT id FROM {3} WHERE name='keys' LIMIT 1)
         '''.format(user_items_tablename, days, id, items_tablename))
         await self.session.execute(stmt)
