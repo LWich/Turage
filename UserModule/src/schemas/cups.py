@@ -16,7 +16,9 @@ class CupsResourcesResponse(BaseModel):
     sugar: int 
     cigarettes: int 
     soap: int 
-    damage: int 
+    poison: int 
+    knife: int 
+    makeshift: int
     toilet_paper: int
     condensed_milk: int
 

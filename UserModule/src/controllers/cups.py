@@ -1,4 +1,4 @@
-from random import randint
+from random import randint, choice
 from typing import List
 from datetime import datetime, timedelta
 
@@ -196,7 +196,11 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
                 resources_data['condensed_milk'] += randint(500, 1000)
             case 'toilet_paper':
                 resources_data['toilet_paper'] += randint(500, 1000)
-            case 'damage':
+            case 'poison':
+                resources_data[resource] += randint(2000, 4000)
+            case 'knife':
+                resources_data[resource] += randint(2000, 4000)
+            case 'makeshift':
                 resources_data[resource] += randint(2000, 4000)
             case 'keys':
                 resources_data[resource] += 1
@@ -206,10 +210,20 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     if has_x3:
         resources_data = {key: value * 3 for key, value in resources_data.items()}
     
-    damage = resources_data.get('damage')
-    if damage:
-        await user_repo.update_damage(user_id, damage)
-        del resources_data['damage']
+    poison = resources_data.get('poison')
+    if poison:
+        await user_repo.update_damage(user_id, poison, 'poison')
+        del resources_data['poison']
+
+    knife = resources_data.get('knife')
+    if knife:
+        await user_repo.update_damage(user_id, knife, 'knife')
+        del resources_data['knife']
+
+    makeshift = resources_data.get('makeshift')
+    if makeshift:
+        await user_repo.update_damage(user_id, makeshift, 'makeshift')
+        del resources_data['makeshift']
     
     common = resources_data.get('common')
     if common:
@@ -248,6 +262,8 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
         condensed_milk=resources_data.get('condensed_milk', 0),
         common=common or 0,
         keys=keys or 0,
-        damage=damage or 0,
+        knife=knife or 0,
+        makeshift=makeshift or 0,
+        poison=poison or 0,
         toilet_paper=resources_data.get('toilet_paper', 0)
     ).model_dump()

@@ -28,5 +28,8 @@ def generate_cups() -> dict:
                     name = choice(['condensed_milk', 'toilet_paper'])
                 elif name == 'sc':
                     name = choice(['sugar', 'cigarettes'])
+                elif name == 'damage':
+                    name = choice(['poison', 'knife', 'makeshift'])
                 result[f'cup_{i}'] = name
+                break
     return result
