@@ -18,6 +18,7 @@ from repositories.resources import ResourcesRepository
 from repositories.cups import CupsRepository
 from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
+from repositories.items import ItemsRepository
 
 
 router = APIRouter(
@@ -169,6 +170,8 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     user_repo = UserRepository(session)
     user_common_repo = CommonsUserRepository(session)
     user_items_repo = UsersItemsRepository(session)
+    items_repo = ItemsRepository(session)
+
     await cups_repo.increament_games(user_id)
 
     resources = await cups_session_repo.select_resources(user_id)
@@ -239,9 +242,10 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
         days = 15 * keys
         keys = await user_items_repo.get_keys(user_id)
         if not (keys and keys.active):
+            item_id = await items_repo.get_by_name('keys', 'id')
             expires = datetime.today() + timedelta(days=days)
             await user_items_repo.add_item(user_id,
-                                           keys.item_id, 
+                                           item_id, 
                                            expires=expires.strftime('%Y-%m-%d %H:%M:%S'),
                                            active=True)
         await user_items_repo.add_days_to_keys(user_id, days)
