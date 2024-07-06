@@ -68,7 +68,7 @@ async def get_rewards(request: QuestRewardsRequest,
     quest = await user_repo.select_quest(user_id)
 
     rewards = REWARDS.get(request.type)
-    if rewards['total'] != quest['total']:
+    if rewards['total'] > quest['total']:
         raise HTTPException(400, 'not enough quests')
     
     quest['already_taked'].append(request.type)
