@@ -40,7 +40,7 @@ async def has_crow(payload: dict[str, Any]=Depends(depends.get_payload),
         return StatusResponse(status=1).model_dump()
     
     user = await user_repo.select_user_by_id(user_id)
-    if (datetime.today() - user.take_date).days >= 1:
+    if (datetime.today() - user.take_crow).days >= 1:
         return StatusResponse(status=2).model_dump()
 
     return StatusResponse(status=3).model_dump()

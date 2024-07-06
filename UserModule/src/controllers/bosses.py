@@ -150,7 +150,8 @@ async def start_session(id: int,
     if not hub_id:
         upgrades_repo = UpgradesRepository(session)
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
-        time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
+        if time_upgrades:
+            time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
 
         talants = await user_repo.select_talants(user_id)
         stages = talants['stages']
