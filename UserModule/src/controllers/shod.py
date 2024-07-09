@@ -68,6 +68,20 @@ async def mark_finished(brigade_id: Annotated[int, Query(description="ID of brig
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 
+@router.get("/top")
+async def get_top(session: AsyncSession = Depends(db.get_session)):
+    shod_repo = shod_repository.ShodnyakRepository(session)
+    brigade_repo = brigades_repository.Brigades(session)
+    res = await shod_repo.get_top()
+    ans = list()
+    for i, x in enumerate(res):
+        id = x.brigade_id
+        total_cost = x.sorted_column
+        info = await brigade_repo.get_brigade_info(id)
+        ans.append({"place": i+1, "name": info.name, "total": total_cost})
+    return JSONResponse(content=json.dumps(ans), status_code=status.HTTP_200_OK)
+
+
 @router.get("/status", response_model=shod_schema.StatusResponse, description="Returns status of the event")
 async def get_status(session: AsyncSession = Depends(db.get_session)):
     shod_repo = shod_repository.ShodnyakRepository(session)

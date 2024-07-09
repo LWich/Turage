@@ -62,3 +62,9 @@ class ShodnyakRepository:
         stmt = sa.text('''SELECT start_date, awards_gathering FROM {0}'''.format(tablename))
         res = await self.session.execute(stmt)
         return res.first()
+
+    async def get_top(self):
+        stmt = sa.text('''select brigades_and_tasks.brigade_id, sum(shod_tasks.award) as sorted_column from brigades_and_tasks join shod_tasks on brigades_and_tasks.task_id=shod_tasks.id 
+                       where done=TRUE group by brigades_and_tasks.brigade_id order by sorted_column limit 100''')
+        result = await self.session.execute(stmt)
+        return result.fetchall()
