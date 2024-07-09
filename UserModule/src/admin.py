@@ -83,7 +83,8 @@ class ItemsView(ModelView, model=items.Items):
                    items.Items.name,
                    items.Items.type,
                    items.Items.time,
-                   items.Items.max_count]
+                   items.Items.max_count,
+                   items.Items.acquire_method]
 
 
 class UsersItemsView(ModelView, model=users_and_items.users_and_items):

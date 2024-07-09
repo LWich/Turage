@@ -17,3 +17,4 @@ class Items(db.Base):
     energy = sa.Column('energy', sa.Integer, nullable=False, default=0)
     time = sa.Column('time', sa.Integer, nullable=False, default=0)
     max_count = sa.Column('max_count', sa.Integer, default=0)
+    acquire_method = sa.Column('acquire_method', sa.String)

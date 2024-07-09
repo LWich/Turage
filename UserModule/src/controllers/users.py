@@ -81,7 +81,8 @@ async def all_items(category: Annotated[str, Query(description="Category of item
     ls = list()
     for item in res:
         ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.image,
-                "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time})
+                "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time,
+                "acquire_method": item.acquire_method})
     return ls
 
 
