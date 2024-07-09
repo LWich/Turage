@@ -15,7 +15,7 @@ class QuestRepository:
         tablename = Quest.__tablename__
         stmt = sa.text('''
         SELECT id, name, type, amount FROM {0}
-        ORDER BY date DESC 
+        ORDER BY date
         LIMIT 1
         '''.format(tablename))
         rows = await self.session.execute(stmt)

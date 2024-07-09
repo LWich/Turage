@@ -80,7 +80,7 @@ async def all_items(category: Annotated[str, Query(description="Category of item
             res = await items_repo.get_items_by_category(f"('{category}')")
     ls = list()
     for item in res:
-        ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.name,
+        ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.image,
                 "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time})
     return ls
 
