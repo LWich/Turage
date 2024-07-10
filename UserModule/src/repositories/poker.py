@@ -69,7 +69,7 @@ class PokerRepository:
     async def take_cards(self, user_id: int):
         cards = list()
         while len(cards) != 5:
-            if x := (random.choice(CARDS) + random.choice(SUITS)):
+            if x := (random.choice(CARDS) + random.choice(SUITS)) in cards:
                 cards.append(x)
         cards = ",".join(cards)
         await self.set_characteristic(user_id, cards=f"'{cards}'")
