@@ -155,19 +155,20 @@ async def calculate_damage(user_id: int, session: AsyncSession):
         poison_damage += item.damage
         makeshift_damage += item.damage
 
-    if upgrades.damage_knife_sugar == 42:
-        knife_damage += 2500
-        makeshift_damage += 2500
-        poison_damage += 2500
+    if upgrades:
+        if upgrades.damage_knife_sugar == 42:
+            knife_damage += 2500
+            makeshift_damage += 2500
+            poison_damage += 2500
 
-    if upgrades.second_damage_knife_sugar == 42:
-        knife_damage += 1000
-    
-    if upgrades.second_damage_makeshift_rubles == 42:
-        makeshift_damage += 1000
-    
-    if upgrades.second_damage_poison_cig == 42:
-        poison_damage += 1000       
+        if upgrades.second_damage_knife_sugar == 42:
+            knife_damage += 1000
+        
+        if upgrades.second_damage_makeshift_rubles == 42:
+            makeshift_damage += 1000
+        
+        if upgrades.second_damage_poison_cig == 42:
+            poison_damage += 1000       
 
     if await user_repo.has_zapret(user_id):
         zapret_type = await user_repo.get_zapret_type(user_id)
