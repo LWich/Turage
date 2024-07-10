@@ -219,9 +219,6 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     return {'data': response}
 
 async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: dict):
-    if not isinstance(data, dict):
-        raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
-
     ability_type = data.get('ability_type')
     ability_id = data.get('ability_id')
 
@@ -263,21 +260,19 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
         case 1:
             damage *= knife_damage
             resource = 'knife'
-            await resources_repo.update_recources(user_id, {'knife': -resource_amount})
         case 2:
             damage *= makeshift_damage
             resource = 'makeshift'
-            await resources_repo.update_recources(user_id, {'makeshift': -resource_amount})
         case 3:
             damage *= poison_damage
             resource = 'poison'
-            await resources_repo.update_recources(user_id, {'poison': -resource_amount})
-
-    if randint(1, 100) <= chance:
-        damage *= 2
 
     if not await resources_repo.has_enough_resources(user_id, {resource: resource_amount}):
         return {'error': 'user has not enough resource'}
+    await resources_repo.update_recources(user_id, {'poison': -resource_amount})
+
+    if randint(1, 100) <= chance:
+        damage *= 2
     
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 
