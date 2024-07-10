@@ -237,7 +237,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     
     resource = ''
-    resource_amount = 10 ** (ability_id)
+    resource_amount = 10 ** (ability_id - 1)
 
     talants = await user_repo.select_talants(user_id)
     stages = talants['stages']
@@ -338,9 +338,8 @@ async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict
 
     return await get_info(user_id, boss_id, session, data)
 
-@router.websocket('/{id}/session')
-async def websocket_endpoint(id: int, 
-                             websocket: WebSocket,
+@router.websocket('/session')
+async def websocket_endpoint(websocket: WebSocket,
                              session: AsyncSession=Depends(get_session)):
     access_token = websocket.cookies.get('access_token')
     if not access_token:
@@ -353,11 +352,16 @@ async def websocket_endpoint(id: int,
     user_id = payload['user_id']
 
     boss_session_repo = BossSessionRepository(session)
+    boss_session_hub_repo = BossSessionHubRepository(session)
 
     if not await boss_session_repo.has_session(user_id):
         raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
 
     await websocket.accept()
+
+    session_obj = await boss_session_repo.select_session(user_id)
+    hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
+    id = hub.boss_id
 
     observer = BossObserver(user_id, id)
 
@@ -400,8 +404,6 @@ async def websocket_endpoint(id: int,
         users_items_repo = UsersItemsRepository(session)
         boss_keys_repo = BossKeysRepository(session)
         boss_session_hub_repo = BossSessionHubRepository(session)
-        
-        session_obj = await boss_session_repo.select_session(user_id)
 
         if message == 'QUIT':
             users_count = await boss_session_hub_repo.active_users(session_obj.hub_id)
@@ -414,7 +416,6 @@ async def websocket_endpoint(id: int,
 
             return
 
-        hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
         level = hub.level
         boss = await boss_repo.select_boss(id)
      
