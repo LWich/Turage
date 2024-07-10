@@ -34,20 +34,21 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     [knife_damage, makeshift_damage, poison_damage] = await user_repo.select_damage_by_user_id(user_id)
 
     upgrades = await repo.get_levels(user_id, ['damage_knife_sugar', 'damage_knife_2sugar',
-                                            'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
-                                            'damage_makeshift_paper', 'damage_makeshift_2paper',
-                                            'second_damage_knife_sugar', 'second_damage_knife_sugar',
-                                            'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
+                                               'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
+                                               'damage_makeshift_paper', 'damage_makeshift_2paper',
+                                               'second_damage_knife_sugar', 'second_damage_knife_sugar',
+                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
 
-    knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
-                                upgrades.damage_knife_2sugar == 60])
-    
-    poison_damage += 2500 * sum([upgrades.damage_poison_cig == 60,
-                                upgrades.damage_poison_2cig == 60,
-                                upgrades.damage_poison_3cig == 60])
-    
-    makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
-                                    upgrades.damage_makeshift_2paper == 60])
+    if upgrades:
+        knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
+                                    upgrades.damage_knife_2sugar == 60])
+        
+        poison_damage += 2500 * sum([upgrades.damage_poison_cig == 60,
+                                     upgrades.damage_poison_2cig == 60,
+                                     upgrades.damage_poison_3cig == 60])
+        
+        makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
+                                        upgrades.damage_makeshift_2paper == 60])
 
     talants = await user_repo.select_talants(user_id)
     stages = talants['stages']
@@ -248,13 +249,14 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     upgrades = await upgrades_repo.get_levels(user_id, ['boss_krit_rub', 'boss_krit_2rub', 'boss_krit_3rub'])
 
-    chance += 2 * sum([upgrades.boss_krit_rub == 60,
-                       upgrades.boss_krit_2rub == 60,
-                       upgrades.boss_krit_3rub == 60,
-                       stages[0][7] == 2,
-                       stages[3][1] == 3,
-                       stages[5][7] == 2,
-                       stages[8][1] == 3])
+    if upgrades:
+        chance += 2 * sum([upgrades.boss_krit_rub == 60,
+                           upgrades.boss_krit_2rub == 60,
+                           upgrades.boss_krit_3rub == 60,
+                           stages[0][7] == 2,
+                           stages[3][1] == 3,
+                           stages[5][7] == 2,
+                           stages[8][1] == 3])
 
     match ability_type:
         case 1:
