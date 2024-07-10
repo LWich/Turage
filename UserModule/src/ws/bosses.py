@@ -34,20 +34,21 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     [knife_damage, makeshift_damage, poison_damage] = await user_repo.select_damage_by_user_id(user_id)
 
     upgrades = await repo.get_levels(user_id, ['damage_knife_sugar', 'damage_knife_2sugar',
-                                            'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
-                                            'damage_makeshift_paper', 'damage_makeshift_2paper',
-                                            'second_damage_knife_sugar', 'second_damage_knife_sugar',
-                                            'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
+                                               'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
+                                               'damage_makeshift_paper', 'damage_makeshift_2paper',
+                                               'second_damage_knife_sugar', 'second_damage_knife_sugar',
+                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
 
-    knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
-                                upgrades.damage_knife_2sugar == 60])
-    
-    poison_damage += 2500 * sum([upgrades.damage_poison_cig == 60,
-                                upgrades.damage_poison_2cig == 60,
-                                upgrades.damage_poison_3cig == 60])
-    
-    makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
-                                    upgrades.damage_makeshift_2paper == 60])
+    if upgrades:
+        knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
+                                    upgrades.damage_knife_2sugar == 60])
+        
+        poison_damage += 2500 * sum([upgrades.damage_poison_cig == 60,
+                                     upgrades.damage_poison_2cig == 60,
+                                     upgrades.damage_poison_3cig == 60])
+        
+        makeshift_damage += 2500 * sum([upgrades.damage_makeshift_paper == 60,
+                                        upgrades.damage_makeshift_2paper == 60])
 
     talants = await user_repo.select_talants(user_id)
     stages = talants['stages']
@@ -154,19 +155,20 @@ async def calculate_damage(user_id: int, session: AsyncSession):
         poison_damage += item.damage
         makeshift_damage += item.damage
 
-    if upgrades.damage_knife_sugar == 42:
-        knife_damage += 2500
-        makeshift_damage += 2500
-        poison_damage += 2500
+    if upgrades:
+        if upgrades.damage_knife_sugar == 42:
+            knife_damage += 2500
+            makeshift_damage += 2500
+            poison_damage += 2500
 
-    if upgrades.second_damage_knife_sugar == 42:
-        knife_damage += 1000
-    
-    if upgrades.second_damage_makeshift_rubles == 42:
-        makeshift_damage += 1000
-    
-    if upgrades.second_damage_poison_cig == 42:
-        poison_damage += 1000       
+        if upgrades.second_damage_knife_sugar == 42:
+            knife_damage += 1000
+        
+        if upgrades.second_damage_makeshift_rubles == 42:
+            makeshift_damage += 1000
+        
+        if upgrades.second_damage_poison_cig == 42:
+            poison_damage += 1000       
 
     if await user_repo.has_zapret(user_id):
         zapret_type = await user_repo.get_zapret_type(user_id)
@@ -217,9 +219,6 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     return {'data': response}
 
 async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: dict):
-    if not isinstance(data, dict):
-        raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
-
     ability_type = data.get('ability_type')
     ability_id = data.get('ability_id')
 
@@ -248,33 +247,32 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     upgrades = await upgrades_repo.get_levels(user_id, ['boss_krit_rub', 'boss_krit_2rub', 'boss_krit_3rub'])
 
-    chance += 2 * sum([upgrades.boss_krit_rub == 60,
-                       upgrades.boss_krit_2rub == 60,
-                       upgrades.boss_krit_3rub == 60,
-                       stages[0][7] == 2,
-                       stages[3][1] == 3,
-                       stages[5][7] == 2,
-                       stages[8][1] == 3])
+    if upgrades:
+        chance += 2 * sum([upgrades.boss_krit_rub == 60,
+                           upgrades.boss_krit_2rub == 60,
+                           upgrades.boss_krit_3rub == 60,
+                           stages[0][7] == 2,
+                           stages[3][1] == 3,
+                           stages[5][7] == 2,
+                           stages[8][1] == 3])
 
     match ability_type:
         case 1:
             damage *= knife_damage
             resource = 'knife'
-            await resources_repo.update_recources(user_id, {'knife': -resource_amount})
         case 2:
             damage *= makeshift_damage
             resource = 'makeshift'
-            await resources_repo.update_recources(user_id, {'makeshift': -resource_amount})
         case 3:
             damage *= poison_damage
             resource = 'poison'
-            await resources_repo.update_recources(user_id, {'poison': -resource_amount})
-
-    if randint(1, 100) <= chance:
-        damage *= 2
 
     if not await resources_repo.has_enough_resources(user_id, {resource: resource_amount}):
         return {'error': 'user has not enough resource'}
+    await resources_repo.update_recources(user_id, {'poison': -resource_amount})
+
+    if randint(1, 100) <= chance:
+        damage *= 2
     
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 
