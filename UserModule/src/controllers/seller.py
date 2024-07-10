@@ -50,6 +50,8 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
             resource1 = 'sugar'
             resource2 = 'cigarettes'
         await resources_repo.update_recources(user_id, {resource1: reward['amount'][0], resource2: reward['amount'][1]})
+        return CrowResponse(reward1=resource1, value1=reward['amount'][0],
+                            reward2=resource2, value2=reward['amount'][1]).model_dump()
     elif reward['name'] == 'damage':
         await user_repo.update_damage(user_id, reward['amount'])
     elif reward['name'] == 'common':
@@ -63,4 +65,4 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
 
     await session.commit()
 
-    return CrowResponse(reward=reward['name'], value=reward['amount']).model_dump()
+    return CrowResponse(reward1=reward['name'], value1=reward['amount']).model_dump()

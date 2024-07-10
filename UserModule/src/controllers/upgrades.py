@@ -42,7 +42,7 @@ async def increase(param: Annotated[str | None, Query(description=f"""The field 
                    payload: Dict = Depends(depends.get_payload),
                    session = Depends(db.get_session)):
     user_id = payload["user_id"]
-    field, resource = PARAMS[param]
+    field, resource, _ = PARAMS[param]
     resource_repo = resources_repository.ResourcesRepository(session)
     upgrades_repo = upgrades_repository.UpgradesRepository(session)
     if not await resource_repo.has_enough_resources(user_id, resource):
