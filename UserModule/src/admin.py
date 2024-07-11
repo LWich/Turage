@@ -13,11 +13,25 @@ class QuestView(ModelView, model=quest.Quest):
 
 
 class UserView(ModelView, model=user.User):
-    can_create = False
     column_list = [user.User.id, 
                    user.User.first_name,
                    user.User.last_name,
-                   user.User.image]
+                   user.User.image,
+                   user.User.has_zapret,
+                   user.User.bosses,
+                   user.User.quest,
+                   user.User.take_zapret,
+                   user.User.take_crow,
+                   user.User.zapret_type,
+                   user.User.knife_damage,
+                   user.User.makeshift_damage,
+                   user.User.poison_damage,
+                   user.User.total_damage,
+                   user.User.interaction,
+                   user.User.talants,
+                   user.User.yard_rewards,
+                   user.User.total_spend_energy,
+                   user.User.krisha]
 
 
 class BossView(ModelView, model=boss.Boss):

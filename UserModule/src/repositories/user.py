@@ -277,6 +277,17 @@ class UserRepository:
         interaction = json.dumps(interaction)
         stmt = sa.update(user.User).values({'interaction': interaction}).where(user.User.id == id)
         await self.session.execute(stmt)
+
+    async def select_krisha(self, id: int):
+        stmt = sa.select(user.User.krisha).where(user.User.id == id)
+        rows = await self.session.execute(stmt)
+        krisha = rows.first()[0]
+        return json.loads(krisha)
+
+    async def update_krisha(self, id: int, krisha: dict):
+        krisha = json.dumps(krisha)
+        stmt = sa.update(user.User).values({'krisha': krisha}).where(user.User.id == id)
+        await self.session.execute(stmt)
     
     async def take_crow(self, id: int):
         stmt = sa.update(user.User).values({'take_crow': datetime.today()}).where(user.User.id == id)

@@ -100,6 +100,30 @@ def update_quests():
 
 
 @celery.task 
+def update_users_tasks():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+    
+    cur.execute('SELECT id, quest FROM users')
+    users = cur.fetchall()
+    for user in users:
+        id = user[0]
+        quest = json.loads(user[1])
+        quest['amount'] = 0
+        quest_text = json.dumps(quest)
+        cur.execute(f'UPDATE users SET quest=\'{quest_text}\' WHERE id={id}')
+    cur.close()
+    conn.commit()
+
+
+@celery.task 
 def clear_quest():
     conn = psycopg2.connect(
         host=os.environ.get('DB_HOST', 'localhost'),
@@ -202,6 +226,9 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_limit_attacks.s(),
                              name='add limits of attacks')
+    sender.add_periodic_task(crontab(minute=0, hour=0),
+                             update_users_tasks.s(),
+                             name='update users quest every day')
     sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_interaction.s(),
                              name='add limits of attacks')

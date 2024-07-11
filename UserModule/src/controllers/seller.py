@@ -65,4 +65,4 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
 
     await session.commit()
 
-    return CrowResponse(reward1=reward['name'], value1=reward['amount'], reward2=0, value2='').model_dump()
+    return CrowResponse(reward1=reward['name'], value1=reward['amount'], reward2='', value2=0).model_dump()
