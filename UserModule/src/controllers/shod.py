@@ -5,6 +5,7 @@ import utils.depends as depends
 from storage import db
 from sqlalchemy.ext.asyncio.session import AsyncSession
 import repositories.shod as shod_repository
+import repositories.user as user_repository
 import repositories.brigades as brigades_repository
 import schemas.shodnyak as shod_schema
 import schemas.base as base
@@ -16,10 +17,12 @@ router = APIRouter(prefix="/shod")
 async def get_tasks(brigade_id: Annotated[int, Query(description="ID of brigade")],
                     session: AsyncSession = Depends(db.get_session)):
     shod_repo = shod_repository.ShodnyakRepository(session)
+    user_repo = user_repository.UserRepository(session)
     res = await shod_repo.get_brigades_tasks(brigade_id)
     ls = list()
     for x in res.fetchall():
-        ls.append({'id': x.id, 'award': x.award, 'description': x.description, 'cost': x.cost, 'user_id': x.user_id, 'done': x.done})
+        image = await user_repo.select_image(x.user_id)
+        ls.append({'id': x.id, 'award': x.award, 'description': x.description, 'cost': x.cost, 'user_id': x.user_id, 'done': x.done, 'image': image})
     if len(ls) == 0:
         await shod_repo.add_to_shodnyak(brigade_id)
     else:
