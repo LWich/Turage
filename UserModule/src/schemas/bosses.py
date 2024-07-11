@@ -35,13 +35,9 @@ class BossSessionRequest(BaseModel):
     type: str
 
 
-class BossSessionResponse(BaseModel):
-    id: int 
-    poison: int 
-    makeshift: int 
-    knife: int 
-    health: int 
-    time: float
+class HasSessionResponse(BaseModel):
+    status: int 
+    boss_id: int
 
     
 class BuyTalantRequest(BaseModel):

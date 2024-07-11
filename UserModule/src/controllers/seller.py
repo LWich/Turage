@@ -6,7 +6,7 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 
 import utils.depends as depends
 import storage.db as db
-from schemas.crow import CrowResponse
+from schemas.seller import SellerResponse
 from services.seller import get_reward
 
 from repositories.resources import ResourcesRepository
@@ -19,7 +19,7 @@ from repositories.users_and_items import UsersItemsRepository
 router = APIRouter(prefix='/seller')
 
 
-@router.post('/buy', response_model=CrowResponse)
+@router.post('/buy', response_model=SellerResponse)
 async def buy_secret(payload: Dict = Depends(depends.get_payload),
                      session: AsyncSession = Depends(db.get_session)):
     """
@@ -37,6 +37,13 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
         raise HTTPException(400, 'user has not enough soap')
     await resources_repo.update_recources(user_id, {'soap': -50})
 
+    item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
+
+    item = await user_items_repo.get_item_by_id(item_id)
+    amount = 0
+    if item:
+        amount = item.amount
+
     reward = get_reward()
     if reward['name'] in ('energy', 'soap', 'tickets'):
         await resources_repo.update_recources(user_id, {reward['name']: reward['amount']})
@@ -50,8 +57,9 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
             resource1 = 'sugar'
             resource2 = 'cigarettes'
         await resources_repo.update_recources(user_id, {resource1: reward['amount'][0], resource2: reward['amount'][1]})
-        return CrowResponse(reward1=resource1, value1=reward['amount'][0],
-                            reward2=resource2, value2=reward['amount'][1]).model_dump()
+        return SellerResponse(reward1=resource1, value1=reward['amount'][0],
+                              reward2=resource2, value2=reward['amount'][1],
+                              count_of_set=amount).model_dump()
     elif reward['name'] == 'damage':
         await user_repo.update_damage(user_id, reward['amount'])
     elif reward['name'] == 'common':
@@ -60,9 +68,8 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
         else:
             await commons_user_repo.add_days_to_common(user_id, 30)
     else:
-        item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
         await user_items_repo.add_item(user_id, item_id)
 
     await session.commit()
 
-    return CrowResponse(reward1=reward['name'], value1=reward['amount'], reward2='', value2=0).model_dump()
+    return SellerResponse(reward1=reward['name'], value1=reward['amount'], reward2='', value2=0, count_of_set=amount).model_dump()

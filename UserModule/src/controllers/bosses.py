@@ -9,8 +9,8 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BossSessionResponse, BuyTalantRequest )
-from schemas.base import ( BaseResponse, StatusResponse )
+from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse )
+from schemas.base import BaseResponse
 import lib.vk as vk
 import utils.depends as depends
 
@@ -24,6 +24,7 @@ from repositories.user import UserRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_session_hub import BossSessionHubRepository
 from repositories.brigades import Brigades
+from repositories.boss_session_hub import BossSessionHubRepository
 
 
 router = APIRouter(
@@ -31,7 +32,7 @@ router = APIRouter(
 )
 
 
-@router.get('/has_session', response_model=StatusResponse)
+@router.get('/has_session', response_model=HasSessionResponse)
 async def has_session(payload=Depends(get_payload),
                       session: AsyncSession=Depends(get_session)):
     """
@@ -40,11 +41,14 @@ async def has_session(payload=Depends(get_payload),
     user_id = payload['user_id']
 
     boss_session_repo = BossSessionRepository(session)
+    boss_session_hub_repo = BossSessionHubRepository(session)
 
     if await boss_session_repo.has_session(user_id):
-        return StatusResponse(status=1).model_dump()
+        session_obj = await boss_session_repo.select_session(user_id)
+        hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
+        return HasSessionResponse(status=1, boss_id=hub.boss_id).model_dump()
     
-    return StatusResponse(status=0).model_dump()
+    return HasSessionResponse(status=0, boss_id=0).model_dump()
 
 
 @router.get('/', response_model=List[BossResponse])
