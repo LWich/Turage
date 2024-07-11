@@ -21,7 +21,10 @@ async def get_tasks(brigade_id: Annotated[int, Query(description="ID of brigade"
     res = await shod_repo.get_brigades_tasks(brigade_id)
     ls = list()
     for x in res.fetchall():
-        image = await user_repo.select_image(x.user_id)
+        if x.user_id is None:
+            image = None
+        else:
+            image = await user_repo.select_image(x.user_id)
         ls.append({'id': x.id, 'award': x.award, 'description': x.description, 'cost': x.cost, 'user_id': x.user_id, 'done': x.done, 'image': image})
     if len(ls) == 0:
         await shod_repo.add_to_shodnyak(brigade_id)
