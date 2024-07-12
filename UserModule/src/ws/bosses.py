@@ -1,5 +1,6 @@
 import json
 from random import randint
+from datetime import ( datetime, timedelta )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -292,7 +293,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     await user_repo.update_total_damage(user_id, damage)
     talants['total_talant_points'] += new_points
     talants['talant_points'] += new_points
-    await user_repo.update_talants(user_id, talants)
+    
+    await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
     return await get_info(user_id, boss_id, session, data)
     
@@ -372,8 +374,14 @@ async def websocket_endpoint(websocket: WebSocket,
     observer.add_command('add_time', add_time)
     
     health = float('inf')
+
+    current_time = datetime.now()
+    start_time = None
+    fight_time = None
+    fight_status = True
+
     message = ''
-    while health > 0:
+    while health > 0 and fight_status:
         async with get_session_maker().begin() as session:
             data = await websocket.receive_json()
             command = data.get('command')
@@ -386,6 +394,17 @@ async def websocket_endpoint(websocket: WebSocket,
             data = response.get('data')
             if data:
                 health = data.get('health')
+
+                start_time = datetime.strptime(data.get('start_time'), "%Y-%m-%d %H:%M:%S")
+                fight_time = datetime.strptime(data.get('time'), '%H:%M:%S').time()
+
+            if start_time and fight_time:
+                fight_end = start_time + \
+                    timedelta(hours=fight_time.hour, 
+                            minutes=fight_time.minute, 
+                            seconds=fight_time.second)
+                if current_time >= fight_end:
+                    fight_status = False
 
             response_dump = json.dumps(response)
             await websocket.send_json(response_dump)
@@ -400,10 +419,21 @@ async def websocket_endpoint(websocket: WebSocket,
         boss_session_repo = BossSessionRepository(session)
         boss_user_repo = BossUserRepository(session)
         boss_repo = BossRepository(session)
+        user_repo = UserRepository(session)
         resources_repo = ResourcesRepository(session)
         users_items_repo = UsersItemsRepository(session)
         boss_keys_repo = BossKeysRepository(session)
         boss_session_hub_repo = BossSessionHubRepository(session)
+
+        if not fight_status:
+            await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+
+            await user_repo.update(user_id, {'last_fight_status': 102})
+
+            await session.commit()
+            await websocket.close(reason='102')
+            
+            return  
 
         if message == 'QUIT':
             users_count = await boss_session_hub_repo.active_users(session_obj.hub_id)
@@ -411,8 +441,10 @@ async def websocket_endpoint(websocket: WebSocket,
                 await boss_session_hub_repo.delete_hub(session_obj.hub_id)
             await boss_session_repo.delete_session(session_obj.id)
 
+            await user_repo.update(user_id, {'last_fight_status': 101})
+
             await session.commit()
-            await websocket.close()
+            await websocket.close(reason='101')
 
             return
 
@@ -456,8 +488,10 @@ async def websocket_endpoint(websocket: WebSocket,
             session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_repo.delete_session(session_obj.id)
         
+            await user_repo.update(user_id, {'last_fight_status': 100})
+
         await boss_session_hub_repo.delete_hub(hub.id)
 
         await session.commit()
 
-    await websocket.close()
+    await websocket.close(reason='100')

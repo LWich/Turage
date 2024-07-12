@@ -276,7 +276,8 @@ async def pump_biceps(id: int,
     if id in interaction:
         raise HTTPException(400, 'already take')
     interaction.append(id)
-    await user_repo.update_interaction(user_id, interaction)
+
+    await user_repo.update(user_id, {'interaction': json.dumps(interaction)})
 
     if quest:
         if quest.type == QuestType.biceps.value:
@@ -309,7 +310,8 @@ async def spit_to_user(id: int,
     if id in interaction:
         raise HTTPException(400, 'already take')
     interaction.append(id)
-    await user_repo.update_interaction(user_id, interaction)
+    
+    await user_repo.update(user_id, {'interaction': json.dumps(interaction)})
     
 
     if not await resources_repo.has_enough_resources(id, {'authority': 1000}):
@@ -350,7 +352,8 @@ async def toss_to_user(id: int,
     if id in interaction:
         raise HTTPException(400, 'already take')
     interaction.append(id)
-    await user_repo.update_interaction(user_id, interaction)
+    
+    await user_repo.update(user_id, {'interaction': json.dumps(interaction)})
 
     if not await resources_repo.has_enough_resources(id, {'strength': 10}):
         raise HTTPException(400, 'not enough strength')

@@ -24,3 +24,4 @@ class User(db.Base):
     yard_rewards = sa.Column('yard_rewards', sa.DateTime)
     total_spend_energy = sa.Column('total_spend_energy', sa.Integer, default=0)
     krisha = sa.Column('krisha', sa.Text)
+    last_fight_status = sa.Column('last_fight_status', sa.Integer)

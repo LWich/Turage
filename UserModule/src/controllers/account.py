@@ -67,7 +67,7 @@ async def update_account(account: users_schemas.UpdateAccount,
     user_id = payload['user_id']
 
     repo = user_repository.UserRepository(session)
-    await repo.update_user(user_id, account.first_name, account.last_name)
+    await repo.update(user_id, {'first_name': account.first_name, 'last_name': account.last_name})
 
     await session.commit()
 

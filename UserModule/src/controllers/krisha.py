@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from fastapi import ( APIRouter, Depends, HTTPException )
@@ -72,13 +73,12 @@ async def get_rewards_for_krisha(request: KrishaRequest,
     if not await resources_repo.has_enough_resources(user_id, {'krisha': need_krisha}):
         raise HTTPException(400, 'not enough krisha')
 
-    await resources_repo.update_recources(user_id, {'krisha': -need_krisha})
-
     krisha = await user_repo.select_krisha(user_id)
     if request.type in krisha:
         raise HTTPException(400, 'already taken')
     krisha.append(request.type)
-    await user_repo.update_krisha(user_id, krisha)
+
+    await user_repo.update(user_id, {'krisha': json.dumps(krisha)})
 
     match request.type:
         case 1:
@@ -99,7 +99,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
         case 4:
             bosses = await user_repo.select_bosses(user_id)
             bosses['max_limit_attacks'] += 1
-            await user_repo.update_bosses(user_id, bosses)
+            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:
@@ -114,7 +114,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
         case 6:
             bosses = await user_repo.select_bosses(user_id)
             bosses['max_limit_attacks'] += 1
-            await user_repo.update_bosses(user_id, bosses)
+            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:
@@ -131,7 +131,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             await user_repo.update_damage(user_id, 5000)
             bosses = await user_repo.select_bosses(user_id)
             bosses['max_limit_attacks'] += 2
-            await user_repo.update_bosses(user_id, bosses)
+            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:

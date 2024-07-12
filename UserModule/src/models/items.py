@@ -3,7 +3,7 @@ from fastapi_storages import FileSystemStorage
 from fastapi_storages.integrations.sqlalchemy import FileType
 
 import storage.db as db
-import config
+import config 
 
 
 class Items(db.Base):
