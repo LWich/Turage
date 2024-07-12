@@ -2,4 +2,5 @@ from pydantic import BaseModel
 
 
 class KeysResponse(BaseModel):
-    has_keys: bool
+    days: int
+    status: int

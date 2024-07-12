@@ -23,18 +23,26 @@ async def get_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
                    session: AsyncSession=Depends(db.get_session)):
     """
     Return info it has keys or not
+
+    0 - does not have keys
+    1 - not active
+    2 - active
     """
     user_id = payload['user_id']
-    status = False
+    status = 0
+    days = 0
 
     user_items_repo = UsersItemsRepository(session)
     
     keys = await user_items_repo.get_keys(user_id)
 
     if keys and keys.active and keys.expires:
-        status = True 
+        days = (keys.expires - datetime.now()).days
+        status = 2
+    elif keys and not keys.active:
+        status = 1
 
-    return KeysResponse(has_keys=status).model_dump()
+    return KeysResponse(status=status, days=days).model_dump()
 
 
 @router.post('/activate', response_model=BaseResponse)
