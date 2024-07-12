@@ -11,6 +11,8 @@ networks:
 
 configs:
   nginx:
+    file: nginx.conf
+  default-nginx:
     file: default.conf
 
 services:
@@ -142,6 +144,8 @@ services:
       - auth
     configs:
       - source: nginx
+        target: "/etc/nginx/conf.d/default.conf"
+      - source: default-nginx
         target: "/etc/nginx/conf.d/default.conf"
     networks:
       - common

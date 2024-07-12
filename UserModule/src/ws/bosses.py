@@ -1,5 +1,6 @@
 import json
 from random import randint
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -372,6 +373,11 @@ async def websocket_endpoint(websocket: WebSocket,
     observer.add_command('add_time', add_time)
     
     health = float('inf')
+
+    current_time = datetime.now()
+    start_time = None
+    fight_time = None
+
     message = ''
     while health > 0:
         async with get_session_maker().begin() as session:
@@ -386,6 +392,9 @@ async def websocket_endpoint(websocket: WebSocket,
             data = response.get('data')
             if data:
                 health = data.get('health')
+
+                start_time = datetime.strptime(data.get('start_time'), "%Y-%m-%d %H:%M:%S")
+                fight_time = datetime.strptime(data.get('time'), '%H:%M:%S').time()
 
             response_dump = json.dumps(response)
             await websocket.send_json(response_dump)

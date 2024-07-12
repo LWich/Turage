@@ -72,8 +72,6 @@ async def get_rewards_for_krisha(request: KrishaRequest,
     if not await resources_repo.has_enough_resources(user_id, {'krisha': need_krisha}):
         raise HTTPException(400, 'not enough krisha')
 
-    await resources_repo.update_recources(user_id, {'krisha': -need_krisha})
-
     krisha = await user_repo.select_krisha(user_id)
     if request.type in krisha:
         raise HTTPException(400, 'already taken')
