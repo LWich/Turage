@@ -85,7 +85,7 @@ async def get_bossess(type: str,
         count = -1
         if boss.item_id:
             max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
-            item = await user_items_repo.get_item_by_id(boss.item_id)
+            item = await user_items_repo.get_item_by_id(user_id, boss.item_id)
             if not item:
                 count = 0
             else:
@@ -198,10 +198,15 @@ async def start_session(id: int,
 
 
 @router.get('/{id}/level/{level}', response_model=BossRewardsResponse)
-async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depends(get_session)):
+async def get_rewards_by_level(id: int, 
+                               level: int, 
+                               payload=Depends(get_payload),
+                               session: AsyncSession=Depends(get_session)):
     """
     level start from 1 to 3
     """
+    user_id = payload['user_id']
+
     boss_repo = BossRepository(session)
     items_repo = ItemsRepository(session)
     user_items_repo = UsersItemsRepository(session)
@@ -213,7 +218,7 @@ async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depend
     if level == 1:
         if boss.item_id:
             max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
-            item = await user_items_repo.get_item_by_id(boss.item_id)
+            item = await user_items_repo.get_item_by_id(user_id, boss.item_id)
             if not item:
                 count = 0
             else:
@@ -227,7 +232,7 @@ async def get_rewards_by_level(id: int, level: int, session: AsyncSession=Depend
     item_id = getattr(boss, f'item_id_{level}')
     if item_id:
         max_count = await items_repo.get_by_id(item_id, 'max_count')
-        item = await user_items_repo.get_item_by_id(item_id)
+        item = await user_items_repo.get_item_by_id(user_id, item_id)
         if not item:
                 count = 0
         else:

@@ -39,7 +39,7 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
 
     item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
 
-    item = await user_items_repo.get_item_by_id(item_id)
+    item = await user_items_repo.get_item_by_id(user_id, item_id)
     amount = 0
     if item:
         amount = item.amount

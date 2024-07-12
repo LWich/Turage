@@ -12,8 +12,9 @@ class UsersItemsRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
     
-    async def get_item_by_id(self, id: int):
-        stmt = sa.select(users_and_items.users_and_items).where(users_and_items.users_and_items.item_id == id)
+    async def get_item_by_id(self, user_id: int, id: int):
+        stmt = sa.select(users_and_items.users_and_items).where(users_and_items.users_and_items.item_id == id, 
+                                                                users_and_items.users_and_items.user_id == user_id)
         return await self.session.scalar(stmt)
 
     async def has_crow(self, id: int):
