@@ -84,7 +84,7 @@ async def get_top(session: AsyncSession = Depends(db.get_session)):
         id = x.brigade_id
         total_cost = x.sorted_column
         info = await brigade_repo.get_brigade_info(id)
-        ans.append({"place": i+1, "name": info.name, "total": total_cost})
+        ans.append({"place": i+1, "name": info.name, "total": total_cost, "icon": info.icon})
     return JSONResponse(content=json.dumps(ans), status_code=status.HTTP_200_OK)
 
 
