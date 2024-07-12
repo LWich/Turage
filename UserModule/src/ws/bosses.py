@@ -413,9 +413,6 @@ async def websocket_endpoint(websocket: WebSocket,
                 break
             
             await session.commit()
-        
-    if not fight_status:
-        await websocket.close(code=102)
 
     async with get_session_maker().begin() as session:
         boss_session_repo = BossSessionRepository(session)
@@ -426,6 +423,14 @@ async def websocket_endpoint(websocket: WebSocket,
         boss_keys_repo = BossKeysRepository(session)
         boss_session_hub_repo = BossSessionHubRepository(session)
 
+        if not fight_status:
+            await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+
+            await session.commit()
+            await websocket.close(reason='102')
+            
+            return  
+
         if message == 'QUIT':
             users_count = await boss_session_hub_repo.active_users(session_obj.hub_id)
             if (users_count - 1) <= 0:
@@ -433,7 +438,7 @@ async def websocket_endpoint(websocket: WebSocket,
             await boss_session_repo.delete_session(session_obj.id)
 
             await session.commit()
-            await websocket.close(code=101)
+            await websocket.close(reason='101')
 
             return
 
@@ -481,4 +486,4 @@ async def websocket_endpoint(websocket: WebSocket,
 
         await session.commit()
 
-    await websocket.close(code=100)
+    await websocket.close(reason='100')
