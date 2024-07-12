@@ -66,7 +66,7 @@ async def activate_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
     expires = datetime.today() + timedelta(days=30)
     await user_items_repo.add_item(user_id,
                                    keys.item_id, 
-                                   expires=expires.strftime('%Y-%m-%d %H:%M:%S'),
+                                   expires=expires,
                                    active=True)
 
     await session.commit()

@@ -18,3 +18,4 @@ class Items(db.Base):
     time = sa.Column('time', sa.Integer, nullable=False, default=0)
     max_count = sa.Column('max_count', sa.Integer, default=0)
     acquire_method = sa.Column('acquire_method', sa.String)
+    description = sa.Column('description', sa.Text)

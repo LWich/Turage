@@ -245,6 +245,18 @@ async def get_rewards_by_level(id: int,
                                count=count).model_dump()
 
 
+@router.get('/talants', response_model=List[int])
+async def get_talants(stage: int, 
+                      payload=Depends(get_payload),
+                      session: AsyncSession=Depends(get_session)):
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)
+
+    talants = await user_repo.select_talants(user_id)
+
+    return talants['stages'][stage]
+
 
 @router.post('/talants', response_model=BaseResponse)
 async def buy_talants(req: BuyTalantRequest,
