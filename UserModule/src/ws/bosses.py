@@ -293,7 +293,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     await user_repo.update_total_damage(user_id, damage)
     talants['total_talant_points'] += new_points
     talants['talant_points'] += new_points
-    await user_repo.update_talants(user_id, talants)
+    
+    await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
     return await get_info(user_id, boss_id, session, data)
     
@@ -418,6 +419,7 @@ async def websocket_endpoint(websocket: WebSocket,
         boss_session_repo = BossSessionRepository(session)
         boss_user_repo = BossUserRepository(session)
         boss_repo = BossRepository(session)
+        user_repo = UserRepository(session)
         resources_repo = ResourcesRepository(session)
         users_items_repo = UsersItemsRepository(session)
         boss_keys_repo = BossKeysRepository(session)
@@ -425,6 +427,8 @@ async def websocket_endpoint(websocket: WebSocket,
 
         if not fight_status:
             await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+
+            await user_repo.update(user_id, {'last_fight_status': 102})
 
             await session.commit()
             await websocket.close(reason='102')
@@ -436,6 +440,8 @@ async def websocket_endpoint(websocket: WebSocket,
             if (users_count - 1) <= 0:
                 await boss_session_hub_repo.delete_hub(session_obj.hub_id)
             await boss_session_repo.delete_session(session_obj.id)
+
+            await user_repo.update(user_id, {'last_fight_status': 101})
 
             await session.commit()
             await websocket.close(reason='101')
@@ -482,6 +488,8 @@ async def websocket_endpoint(websocket: WebSocket,
             session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_repo.delete_session(session_obj.id)
         
+            await user_repo.update(user_id, {'last_fight_status': 100})
+
         await boss_session_hub_repo.delete_hub(hub.id)
 
         await session.commit()

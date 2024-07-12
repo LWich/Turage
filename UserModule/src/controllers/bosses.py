@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from typing import List
 
@@ -10,7 +11,7 @@ from storage.db import get_session
 from utils.depends import get_payload
 
 from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse )
-from schemas.base import BaseResponse
+from schemas.base import ( BaseResponse, StatusResponse )
 import lib.vk as vk
 import utils.depends as depends
 
@@ -189,7 +190,7 @@ async def start_session(id: int,
         await session_repo.setup_boss_session(user_id, hub_id)
     await boss_user_repo.setup_boss_user(id, user_id)
     bosses['last_fight'] = datetime.today().strftime('%Y-%m-%d')
-    await user_repo.update_bosses(user_id, bosses)
+    await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
 
     await session.commit()
 
@@ -315,8 +316,33 @@ async def buy_talants(req: BuyTalantRequest,
         elif stage == 9 and type == 3:
             bosses['max_limit_attacks'] += 1
 
-    await user_repo.update_talants(user_id, talants)
-    await user_repo.update_bosses(user_id, bosses)
+    await user_repo.update(user_id, {'talants': json.dumps(talants)})
+
+    await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
+
+    await session.commit()
+
+    return BaseResponse(message='OK').model_dump()
+
+
+@router.get('/last_fight_status', response_model=StatusResponse)
+async def get_fight_status(payload=Depends(get_payload),
+                           session: AsyncSession=Depends(get_session)):
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)
+    user = await user_repo.select_user_by_id(user_id)
+
+    return StatusResponse(status=user.last_fight_status).model_dump()
+
+
+@router.put('/last_fight_status', response_model=BaseResponse)
+async def update_fight_status(payload=Depends(get_payload),
+                              session: AsyncSession=Depends(get_session)):
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)
+    await user_repo.update(user_id, {'last_fight_status': 0})
 
     await session.commit()
 

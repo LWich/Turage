@@ -1,3 +1,4 @@
+import json
 from typing import Any
 from datetime import datetime
 
@@ -71,11 +72,11 @@ async def take_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
         case 'limit':
             bosses = await user_repo.select_bosses(user_id)
             bosses['max_limit_attacks'] += 1
-            await user_repo.update_bosses(user_id, bosses)
+            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
         case 'common':
             await commons_user_repo.add_days_to_common(user_id, 5)
     
-    await user_repo.take_crow(user_id)
+    await user_repo.update(user_id, {'take_crow': datetime.today()})
 
     await session.commit()
     

@@ -145,7 +145,7 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {0}.yard_rewards, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
+        SELECT {0}.yard_rewards, {0}.last_fight_status, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
         {1}.rubles, {1}.sugar, {1}.match, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
@@ -153,17 +153,6 @@ class UserRepository:
         '''.format(user_tablename, resources_tablename, user_id))
         rows = await self.session.execute(stmt)  
         return rows.first()   
-
-    async def update_user(self, id: int, first_name: str, last_name: str):
-        data = {}
-        if first_name:
-            data['first_name'] = first_name
-        if last_name:
-            data['last_name'] = last_name
-
-        stmt = sa.update(user.User).values(data).where(user.User.id == id)
-
-        await self.session.execute(stmt)
     
     async def get_zapret(self, id: int):
         today = datetime.today()
@@ -245,16 +234,6 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         quest = rows.first()[0]
         return json.loads(quest)
-
-    async def update_bosses(self, id: int, bosses: dict):
-        bosses = json.dumps(bosses)
-        stmt = sa.update(user.User).values({'bosses': bosses}).where(user.User.id == id)
-        await self.session.execute(stmt)
-    
-    async def update_quest(self, id: int, quest: dict):
-        quest = json.dumps(quest)
-        stmt = sa.update(user.User).values({'quest': quest}).where(user.User.id == id)
-        await self.session.execute(stmt)
         
     async def select_talants(self, id: int):
         stmt = sa.select(user.User.talants).where(user.User.id == id)
@@ -262,34 +241,18 @@ class UserRepository:
         quest = rows.first()[0]
         return json.loads(quest)
 
-    async def update_talants(self, id: int, talants: dict):
-        talants = json.dumps(talants)
-        stmt = sa.update(user.User).values({'talants': talants}).where(user.User.id == id)
-        await self.session.execute(stmt)
-
     async def select_interaction(self, id: int):
         stmt = sa.select(user.User.interaction).where(user.User.id == id)
         rows = await self.session.execute(stmt)
         interaction = rows.first()[0]
         return json.loads(interaction)
 
-    async def update_interaction(self, id: int, interaction: dict):
-        interaction = json.dumps(interaction)
-        stmt = sa.update(user.User).values({'interaction': interaction}).where(user.User.id == id)
-        await self.session.execute(stmt)
-
     async def select_krisha(self, id: int):
         stmt = sa.select(user.User.krisha).where(user.User.id == id)
         rows = await self.session.execute(stmt)
         krisha = rows.first()[0]
         return json.loads(krisha)
-
-    async def update_krisha(self, id: int, krisha: dict):
-        krisha = json.dumps(krisha)
-        stmt = sa.update(user.User).values({'krisha': krisha}).where(user.User.id == id)
-        await self.session.execute(stmt)
     
-    async def take_crow(self, id: int):
-        stmt = sa.update(user.User).values({'take_crow': datetime.today()}).where(user.User.id == id)
+    async def update(self, id: int, values: dict):
+        stmt = sa.update(user.User).values(values).where(user.User.id == id)
         await self.session.execute(stmt)
-        

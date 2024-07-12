@@ -1,3 +1,4 @@
+import json
 from typing import Dict
 from datetime import datetime
 
@@ -75,7 +76,7 @@ async def get_rewards(request: QuestRewardsRequest,
         raise HTTPException(400, 'not enough quests')
     
     quest['already_taked'].append(request.type)
-    await user_repo.update_quest(user_id, quest)
+    await user_repo.update(user_id, {'quest': json.dumps(quest)})
 
     await resources_repo.update_recources(user_id, rewards['resource'])
 
@@ -107,7 +108,7 @@ async def replenishment_day(request: ReplenishmentRequest,
     quest = await user_repo.select_quest(user_id)
     quest['completed_days'].append(request.day)
     quest['total'] += 1
-    await user_repo.update_quest(user_id, quest)
+    await user_repo.update(user_id, {'quest': json.dumps(quest)})
 
     await session.commit()
 
