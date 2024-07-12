@@ -1,6 +1,6 @@
 import json
 from random import randint
-from datetime import datetime
+from datetime import ( datetime, timedelta )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -377,9 +377,10 @@ async def websocket_endpoint(websocket: WebSocket,
     current_time = datetime.now()
     start_time = None
     fight_time = None
+    fight_status = True
 
     message = ''
-    while health > 0:
+    while health > 0 and fight_status:
         async with get_session_maker().begin() as session:
             data = await websocket.receive_json()
             command = data.get('command')
@@ -396,6 +397,14 @@ async def websocket_endpoint(websocket: WebSocket,
                 start_time = datetime.strptime(data.get('start_time'), "%Y-%m-%d %H:%M:%S")
                 fight_time = datetime.strptime(data.get('time'), '%H:%M:%S').time()
 
+            if start_time and fight_time:
+                fight_end = start_time + \
+                    timedelta(hours=fight_time.hour, 
+                            minutes=fight_time.minute, 
+                            seconds=fight_time.second)
+                if current_time >= fight_end:
+                    fight_status = False
+
             response_dump = json.dumps(response)
             await websocket.send_json(response_dump)
 
@@ -404,6 +413,9 @@ async def websocket_endpoint(websocket: WebSocket,
                 break
             
             await session.commit()
+        
+    if not fight_status:
+        await websocket.close(code=102)
 
     async with get_session_maker().begin() as session:
         boss_session_repo = BossSessionRepository(session)
@@ -421,7 +433,7 @@ async def websocket_endpoint(websocket: WebSocket,
             await boss_session_repo.delete_session(session_obj.id)
 
             await session.commit()
-            await websocket.close()
+            await websocket.close(code=101)
 
             return
 
@@ -469,4 +481,4 @@ async def websocket_endpoint(websocket: WebSocket,
 
         await session.commit()
 
-    await websocket.close()
+    await websocket.close(code=100)
