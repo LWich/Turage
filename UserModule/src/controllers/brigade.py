@@ -126,6 +126,10 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
     brigade_repo = brigades_repository.Brigades(session)
     if not await resource_repo.has_enough_resources(user_id, {"soap": 50}):
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    upgrades = await brigade_repo.get_levels(brigade_id)
+    talent = getattr(upgrades, f"talent_{talent}")
+    if talent == 30:
+        return JSONResponse(content=base.BaseResponse(message="It is max").model_dump(), status_code=status.HTTP_400_BAD_REQUEST) 
     await resource_repo.update_recources(user_id, {"soap": -50})
     await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
