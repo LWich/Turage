@@ -275,64 +275,61 @@ async def buy_talants(req: BuyTalantRequest,
     talants = await user_repo.select_talants(user_id)
     bosses = await user_repo.select_bosses(user_id)
 
-    delta = talants['talant_points']
+    need_points = 0
     if stage in (0, 5):
         if type in (0, 1, 2):
-            delta -= 10
+            need_points = 10
         elif type in (3, 4, 5):
-            delta -= 30
+            need_points = 30
         elif type in (5, 6):
-            delta -= 2
+            need_points = 2
         elif type in (7, 8, 9):
-            delta -= 20
+            need_points = 20
     elif stage in (1, 6):
         if type in (0, 1, 2):
-            delta -= 20
+            need_points = 20
         else:
-            delta -= 90
+            need_points = 90
     elif stage in (2, 7):
         if type == 0:
-            delta -= 20
+            need_points = 20
         elif type == 1:
-            delta -= 30
+            need_points = 30
         elif type == 2:
-            delta -= 4
+            need_points = 4
         else:
-            delta -= 99
+            need_points = 99
     elif stage in (3, 8):
         if type in (0, 3, 4, 5):
-            delta -= 100
+            need_points = 100
         else:
-            delta -= 3
+            need_points = 3
     elif stage in (4, 9):
         if type in (0, 1, 2):
-            delta -= 35
+            need_points = 35
         else:
-            delta -= 3
+            need_points = 3
+
+    need_points = min(need_points, talants['talant_points'])
     
-    if (talants['stages'][stage][type] - delta + talants['talant_points']) == 0:
+    if talants['stages'][stage][type] == need_points:
         raise HTTPException(400, 'talant is maximum')
 
-    delta += talants['stages'][stage][type]
-        
-    if delta < 0:
-        talants['stages'][stage][type] += talants['talant_points']
-        talants['talant_points'] = 0
-    else:
-        talants['talant_points'] = delta
-        talants['stages'][stage][type] = delta + talants['talant_points']
-        if stage == 0 and type == 6:
-            bosses['max_limit_attacks'] += 1
-        elif stage == 3 and type == 2:
-            bosses['max_limit_attacks'] += 1
-        elif stage == 4 and type == 3:
-            bosses['max_limit_attacks'] += 1
-        elif stage == 5 and type == 6:
-            bosses['max_limit_attacks'] += 1 
-        elif stage == 8 and type == 2:
-            bosses['max_limit_attacks'] += 1
-        elif stage == 9 and type == 3:
-            bosses['max_limit_attacks'] += 1
+    talants['stages'][stage][type] += need_points
+    talants['talant_points'] -= need_points
+
+    if stage == 0 and type == 6:
+        bosses['max_limit_attacks'] += 1
+    elif stage == 3 and type == 2:
+        bosses['max_limit_attacks'] += 1
+    elif stage == 4 and type == 3:
+        bosses['max_limit_attacks'] += 1
+    elif stage == 5 and type == 6:
+        bosses['max_limit_attacks'] += 1 
+    elif stage == 8 and type == 2:
+        bosses['max_limit_attacks'] += 1
+    elif stage == 9 and type == 3:
+        bosses['max_limit_attacks'] += 1
 
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
