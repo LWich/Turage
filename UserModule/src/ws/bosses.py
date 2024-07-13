@@ -270,7 +270,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     if not await resources_repo.has_enough_resources(user_id, {resource: resource_amount}):
         return {'error': 'user has not enough resource'}
-    await resources_repo.update_recources(user_id, {'poison': -resource_amount})
+    await resources_repo.update_recources(user_id, {resource: -resource_amount})
 
     if randint(1, 100) <= chance:
         damage *= 2
@@ -358,12 +358,31 @@ async def websocket_endpoint(websocket: WebSocket,
 
     if not await boss_session_repo.has_session(user_id):
         raise WebSocketException(status.WS_1003_UNSUPPORTED_DATA)
-
-    await websocket.accept()
-
+    
     session_obj = await boss_session_repo.select_session(user_id)
     hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
     id = hub.boss_id
+    
+    if hub.health <= 0:
+        await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+
+        await session.commit()
+
+        raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
+    fight_time = hub.time
+    fight_end = hub.start_fight + \
+        timedelta(hours=fight_time.hour, 
+                  minutes=fight_time.minute, 
+                  seconds=fight_time.second)
+    current_time = datetime.now()
+    if current_time >= fight_end:
+        await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+
+        await session.commit()
+
+        raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
+
+    await websocket.accept()
 
     observer = BossObserver(user_id, id)
 
@@ -375,7 +394,6 @@ async def websocket_endpoint(websocket: WebSocket,
     
     health = float('inf')
 
-    current_time = datetime.now()
     start_time = None
     fight_time = None
     fight_status = True
@@ -398,6 +416,7 @@ async def websocket_endpoint(websocket: WebSocket,
                 start_time = datetime.strptime(data.get('start_time'), "%Y-%m-%d %H:%M:%S")
                 fight_time = datetime.strptime(data.get('time'), '%H:%M:%S').time()
 
+            current_time = datetime.now()
             if start_time and fight_time:
                 fight_end = start_time + \
                     timedelta(hours=fight_time.hour, 

@@ -11,6 +11,7 @@ class BossResponse(BaseModel):
     cigarettes: int
     authority: int
     toilet_paper: int
+    health: int
     sugar: int
     max_count: int | None
     count: int | None
