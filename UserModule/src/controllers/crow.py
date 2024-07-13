@@ -1,5 +1,6 @@
 import json
 from typing import Any
+from random import choice
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -114,7 +115,8 @@ async def get_rewards_from_box(id: int,
         case 'crow':
             await user_items_repo.get_crow(user_id)
         case 'damage':
-            await user_repo.update_damage(user_id, value)
+            reward = choice(['knife', 'poison', 'makeshift'])
+            await user_repo.update_damage(user_id, value, reward)
         # TODO add set
         case 'set':
             ...
