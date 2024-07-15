@@ -174,10 +174,10 @@ async def start_session(id: int,
         frineds_ids = await endpoint.get_friend(payload['vk_token'])
         users_ids = frineds_ids['response']['items']
     elif req.type == 'brigade':
-        brigade = await brigades_repo.get_brigade(user_id)
-        if not brigade:
+        brigade_id, = await brigades_repo.get_brigade(user_id)
+        if not brigade_id:
             raise HTTPException(400, 'has not brigade')
-        members = await brigades_repo.get_members(brigade.brigade_id)
+        members = await brigades_repo.get_members(brigade_id)
         users_ids =  list(x.user_id for x in members)
 
     bosses = await user_repo.select_bosses(user_id)
