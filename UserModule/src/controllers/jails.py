@@ -160,7 +160,7 @@ async def triger_loupe(id: int,
 
     if new_hodki > past_hodki and id == get_zapret_jail_id():
         user_repo = UserRepository(session)
-        await user_repo.get_zapret(user_id)
+        await user_repo.update_zapret(user_id, has_zapret=True)
 
     categories_ids = await CardsCategoriesRepository(session).select_categories_ids(id)
     response = Card(id=-1, category_id=-1)

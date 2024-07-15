@@ -61,6 +61,7 @@ async def has_session(payload=Depends(get_payload),
             last_fight_info['status'] = 100
             last_fight_info['info'] = info
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
+            await session.commit()
             return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
         else:
             fight_time = hub.time
@@ -75,9 +76,8 @@ async def has_session(payload=Depends(get_payload),
                 last_fight_info['status'] = 102
                 last_fight_info['info'] = info
                 await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
+                await session.commit()
                 return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
-        
-        await session.commit()
 
         return HasSessionResponse(status=1, boss_id=hub.boss_id, level=hub.level, type=hub.type).model_dump()
     
