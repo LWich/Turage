@@ -184,7 +184,7 @@ async def start_session(id: int,
     if bosses['limit_attacks'] <= 0:
         raise HTTPException(400, 'limit is enough')
 
-    hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level)
+    hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type)
     if not hub_id:
         upgrades_repo = UpgradesRepository(session)
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
