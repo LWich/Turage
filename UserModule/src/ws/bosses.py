@@ -172,14 +172,18 @@ async def calculate_damage(user_id: int, session: AsyncSession):
             poison_damage += 1000       
 
     if await user_repo.has_zapret(user_id):
-        zapret_type = await user_repo.get_zapret_type(user_id)
-        match zapret_type:
-            case 1:
-                knife_damage *= 1.5
-            case 2:
-                makeshift_damage *= 1.5
-            case 3:
-                poison_damage *= 1.5
+        zapret = await user_repo.get_zapret(user_id)
+        if (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
+            await user_repo.update_zapret(user_id)
+        else:
+            zapret_type = zapret.zapret_type
+            match zapret_type:
+                case 1:
+                    knife_damage *= 1.5
+                case 2:
+                    makeshift_damage *= 1.5
+                case 3:
+                    poison_damage *= 1.5
 
     return (knife_damage, makeshift_damage, poison_damage)
 
@@ -199,7 +203,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     session = await repo.select_session(user_id)
     users = await repo.get_top_damage(boss_id, session.hub_id)
     hub = await boss_session_hub.select_hub(session.hub_id)
-    top = [{'damage': user.damage, 'image': user.image} for user in users]
+    top = [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users]
     
     response = {'health': hub.health,
                 'poison': session.poison,

@@ -135,7 +135,7 @@ class UserRepository:
         user_tablename = user.User.__tablename__
         resources_tablename = resources.Resources.__tablename__
         stmt = sa.text('''
-        SELECT {0}.yard_rewards, {0}.last_fight_status, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
+        SELECT {0}.yard_rewards, {0}.take_crow, {1}.krisha, {0}.interaction, {0}.first_name, {0}.last_name, {0}.image, {1}.cigarettes, {1}.energy, 
         {1}.poison, {1}.makeshift, {1}.knife, {1}.strength, {1}.authority, 
         {1}.rubles, {1}.sugar, {1}.match, {1}.condensed_milk, {1}.soap, {1}.toilet_paper, 
         {1}.tickets, {1}.chips FROM {0} JOIN {1} ON {0}.id = {1}.user_id 
@@ -145,10 +145,8 @@ class UserRepository:
         return rows.first()   
     
     async def get_zapret(self, id: int):
-        today = datetime.today()
         stmt = sa.update(user.User).values({
-            'has_zapret': True,
-            'take_zapret': today.date()
+            'has_zapret': True
         }).where(user.User.id == id)
         await self.session.execute(stmt)
 
@@ -157,17 +155,29 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         return rows.first()[0]
     
+    async def update_zapret(self, id: int, type: int=0, has_zapret: bool=False, take_zapret: datetime=None):
+        values = {
+            'type': type,
+            'has_zapret': has_zapret,
+            'take_zapret': take_zapret
+        }
+        stmt = sa.update(user.User).values(values).where(user.User.id == id)
+        await self.session.execute(stmt)
+    
     async def set_zapret_type(self, id: int, type: int):
+        today = datetime.now()
         stmt = sa.update(user.User).values({
+            'take_zapret': today,
             'zapret_type': type,
             'has_zapret': False
         }).where(user.User.id == id)
         await self.session.execute(stmt)
-    
-    async def get_zapret_type(self, id: int):
-        stmt = sa.select(user.User.zapret_type).where(user.User.id == id)
+
+    async def get_zapret(self, id: int):
+        tablename = user.User.__tablename__
+        stmt = sa.text(f'SELECT take_zapret, zapret_type FROM {tablename} WHERE id={id}')
         rows = await self.session.execute(stmt)
-        return rows.first()[0]
+        return rows.first()
 
     async def select_damage_by_user_id(self, user_id: int):
         stmt = sa.select(user.User.knife_damage, user.User.makeshift_damage, user.User.poison_damage).where(user.User.id == user_id)

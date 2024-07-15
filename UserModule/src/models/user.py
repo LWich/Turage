@@ -10,7 +10,7 @@ class User(db.Base):
     last_name = sa.Column('last_name', sa.String, nullable=False)
     image = sa.Column('image', sa.String, nullable=False)
     has_zapret = sa.Column('has_zapret', sa.Boolean)
-    take_zapret = sa.Column('take_zapret', sa.Date)
+    take_zapret = sa.Column('take_zapret', sa.DateTime)
     zapret_type = sa.Column('zapret_type', sa.Integer)
     knife_damage = sa.Column('knife_damage', sa.BIGINT)
     makeshift_damage = sa.Column('makeshift_damage', sa.BIGINT)

@@ -52,7 +52,7 @@ async def has_session(payload=Depends(get_payload),
         info = {
             'id': hub.boss_id,
             'level': hub.level,
-            'top': [{'damage': user.damage, 'image': user.image} for user in users],
+            'top': [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users],
             'damage': session_obj.damage
         }
         if hub.health <= 0:
