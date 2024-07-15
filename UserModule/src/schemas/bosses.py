@@ -1,4 +1,5 @@
-from pydantic import BaseModel 
+from pydantic import BaseModel
+from typing import Any 
 
 
 class BossResponse(BaseModel):
@@ -39,8 +40,15 @@ class BossSessionRequest(BaseModel):
 class HasSessionResponse(BaseModel):
     status: int 
     boss_id: int
+    level: int 
+    type: str
 
     
 class BuyTalantRequest(BaseModel):
     stage: int 
     talant_type: int
+
+
+class LastFightInfo(BaseModel):
+    status: int 
+    info: dict[str, Any]

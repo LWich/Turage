@@ -239,16 +239,14 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     
     keys_count = resources_data.get('keys')
     if keys_count:
-        days = 15 * keys_count
         keys = await user_items_repo.get_keys(user_id)
         if not (keys and keys.active):
             item_id = await items_repo.get_by_name('keys', 'id')
-            expires = datetime.today() + timedelta(days=days)
+            expires = datetime.today() + timedelta(days=30)
             await user_items_repo.add_item(user_id,
                                            item_id, 
                                            expires=expires,
                                            active=True)
-        await user_items_repo.add_days_to_keys(user_id, days)
         del resources_data['keys']
         
     resources_repo = ResourcesRepository(session)

@@ -10,8 +10,8 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse )
-from schemas.base import ( BaseResponse, StatusResponse )
+from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse, LastFightInfo )
+from schemas.base import BaseResponse
 import lib.vk as vk
 import utils.depends as depends
 
@@ -61,7 +61,7 @@ async def has_session(payload=Depends(get_payload),
             last_fight_info['status'] = 100
             last_fight_info['info'] = info
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
-            return HasSessionResponse(status=0, boss_id=0).model_dump()
+            return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
         else:
             fight_time = hub.time
             fight_end = hub.start_fight + \
@@ -75,13 +75,13 @@ async def has_session(payload=Depends(get_payload),
                 last_fight_info['status'] = 102
                 last_fight_info['info'] = info
                 await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
-                return HasSessionResponse(status=0, boss_id=0).model_dump()
+                return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
         
         await session.commit()
 
-        return HasSessionResponse(status=1, boss_id=hub.boss_id).model_dump()
+        return HasSessionResponse(status=1, boss_id=hub.boss_id, level=hub.level, type=hub.type).model_dump()
     
-    return HasSessionResponse(status=0, boss_id=0).model_dump()
+    return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
 
 
 @router.get('/', response_model=List[BossResponse])
@@ -372,7 +372,7 @@ async def buy_talants(req: BuyTalantRequest,
     return BaseResponse(message='OK').model_dump()
 
 
-@router.get('/last_fight_status', response_model=StatusResponse)
+@router.get('/last_fight_status', response_model=LastFightInfo)
 async def get_fight_status(payload=Depends(get_payload),
                            session: AsyncSession=Depends(get_session)):
     user_id = payload['user_id']
@@ -380,8 +380,8 @@ async def get_fight_status(payload=Depends(get_payload),
     user_repo = UserRepository(session)
     last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
 
-    return StatusResponse(status=last_fight_info['status'],
-                          info=last_fight_info['info']).model_dump()
+    return LastFightInfo(status=last_fight_info['status'],
+                         info=last_fight_info['info']).model_dump()
 
 
 @router.put('/last_fight_status', response_model=BaseResponse)
