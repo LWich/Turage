@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import Any
 
 
 class BaseResponse(BaseModel):
@@ -7,4 +8,5 @@ class BaseResponse(BaseModel):
 
 class StatusResponse(BaseModel):
     status: int
+    info: dict[str, Any]
     

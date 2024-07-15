@@ -21,7 +21,7 @@ class BossSessionRepository:
         resources_tablename = Resources.__tablename__
 
         stmt = sa.text('''
-        SELECT {0}.id, {0}.hub_id, {1}.makeshift, {1}.knife, {1}.poison 
+        SELECT {0}.id, {0}.hub_id, {0}.damage, {1}.makeshift, {1}.knife, {1}.poison 
         FROM {0}
         JOIN {1} ON {1}.user_id = {2}
         WHERE {0}.user_id={2}
@@ -77,8 +77,8 @@ class BossSessionRepository:
 
         stmt = sa.text('''
         UPDATE {0}
-        SET damage={1}
-        WHERE user_id={2} AND damage < {1}
+        SET damage=damage+{1}
+        WHERE user_id={2}
         '''.format(boss_tablename, damage, user_id))
         
         await self.session.execute(stmt)

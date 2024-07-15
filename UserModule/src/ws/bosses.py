@@ -368,7 +368,8 @@ async def websocket_endpoint(websocket: WebSocket,
 
         await session.commit()
 
-        raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
+        return
+    
     fight_time = hub.time
     fight_end = hub.start_fight + \
         timedelta(hours=fight_time.hour, 
@@ -398,6 +399,8 @@ async def websocket_endpoint(websocket: WebSocket,
     fight_time = None
     fight_status = True
 
+    top = []
+
     message = ''
     while health > 0 and fight_status:
         async with get_session_maker().begin() as session:
@@ -412,6 +415,7 @@ async def websocket_endpoint(websocket: WebSocket,
             data = response.get('data')
             if data:
                 health = data.get('health')
+                top = data.get('top')
 
                 start_time = datetime.strptime(data.get('start_time'), "%Y-%m-%d %H:%M:%S")
                 fight_time = datetime.strptime(data.get('time'), '%H:%M:%S').time()
@@ -445,9 +449,19 @@ async def websocket_endpoint(websocket: WebSocket,
         boss_session_hub_repo = BossSessionHubRepository(session)
 
         if not fight_status:
+            session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_hub_repo.delete_hub(session_obj.hub_id)
 
-            await user_repo.update(user_id, {'last_fight_status': 102})
+            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+            last_fight_info['status'] = 102
+            last_fight_info['info'] = {
+                'id': id,
+                'level': hub.level,
+                'time': hub.time.strftime('%H:%M:%S'),
+                'top': top,
+                'damage': session_obj.damage
+            }
+            await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
             await session.commit()
             await websocket.close(reason='102')
@@ -455,12 +469,22 @@ async def websocket_endpoint(websocket: WebSocket,
             return  
 
         if message == 'QUIT':
+            session_obj = await boss_session_repo.select_session(user_id)
             users_count = await boss_session_hub_repo.active_users(session_obj.hub_id)
             if (users_count - 1) <= 0:
                 await boss_session_hub_repo.delete_hub(session_obj.hub_id)
             await boss_session_repo.delete_session(session_obj.id)
 
-            await user_repo.update(user_id, {'last_fight_status': 101})
+            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+            last_fight_info['status'] = 101
+            last_fight_info['info'] = {
+                'id': id,
+                'level': hub.level,
+                'time': hub.time.strftime('%H:%M:%S'),
+                'top': top,
+                'damage': session_obj.damage
+            }
+            await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
             await session.commit()
             await websocket.close(reason='101')
@@ -506,8 +530,17 @@ async def websocket_endpoint(websocket: WebSocket,
 
             session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_repo.delete_session(session_obj.id)
-        
-            await user_repo.update(user_id, {'last_fight_status': 100})
+
+            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+            last_fight_info['status'] = 100
+            last_fight_info['info'] = {
+                'id': id,
+                'level': hub.level,
+                'time': hub.time.strftime('%H:%M:%S'),
+                'top': top,
+                'damage': session_obj.damage
+            }
+            await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
         await boss_session_hub_repo.delete_hub(hub.id)
 

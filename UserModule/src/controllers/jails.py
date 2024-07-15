@@ -55,6 +55,21 @@ async def get_jails(payload: dict[str, Any]=Depends(depends.get_payload),
             for jail in jails]).model_dump()
 
 
+@router.get('/zapret')
+async def get_zapret_type(payload: dict[str, Any]=Depends(depends.get_payload),
+                          session: AsyncSession=Depends(db.get_session)):
+    """
+    Response: {'type': zapret_type}
+    """
+    user_id = payload['user_id']
+
+    repo = UserRepository(session)
+
+    zapret_type = await repo.get_zapret_type(user_id)
+
+    return {'type': zapret_type}
+
+
 @router.post('/zapret', response_model=BaseResponse)
 async def choose_zapret_type(request: ZapretRequest,
                              payload: dict[str, Any]=Depends(depends.get_payload),
@@ -71,6 +86,10 @@ async def choose_zapret_type(request: ZapretRequest,
 
     if not await repo.has_zapret(user_id):
         raise HTTPException(400, 'user has not zapret')
+    
+    zapret_type = await repo.get_zapret_type(user_id)
+    if zapret_type != 0:
+        raise HTTPException(400, 'already taken')
 
     await repo.set_zapret_type(user_id, request.type)
 

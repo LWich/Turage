@@ -103,16 +103,6 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         return rows
     
-    async def update_resourses(self, user_id: int, resourses: Dict[str, int]):
-        tablename = resources.Resources.__tablename__
-        whereclause = ','.join(f'{resourse}={resourse}+{value}' for resourse, value in resourses.items())
-        stmt = sa.text('''
-        UPDATE {0}
-        SET {1}
-        WHERE user_id={2}
-        '''.format(tablename, whereclause, user_id))
-        await self.session.execute(stmt)
-    
     async def select_items(self, user_id: int):
         tablename = items.users_and_items.__tablename__
         stmt = sa.text('''
@@ -252,6 +242,13 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         krisha = rows.first()[0]
         return json.loads(krisha)
+
+    async def select_json(self, id: int, field: str):
+        tablename = user.User.__tablename__
+        stmt = sa.text(f'SELECT {field} FROM {tablename} WHERE id={id}')
+        rows = await self.session.execute(stmt)
+        row = rows.first()[0]
+        return json.loads(row)
     
     async def update(self, id: int, values: dict):
         stmt = sa.update(user.User).values(values).where(user.User.id == id)

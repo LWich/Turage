@@ -346,9 +346,10 @@ async def get_fight_status(payload=Depends(get_payload),
     user_id = payload['user_id']
 
     user_repo = UserRepository(session)
-    user = await user_repo.select_user_by_id(user_id)
+    last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
 
-    return StatusResponse(status=user.last_fight_status).model_dump()
+    return StatusResponse(status=last_fight_info['status'],
+                          info=last_fight_info['info']).model_dump()
 
 
 @router.put('/last_fight_status', response_model=BaseResponse)
@@ -357,7 +358,9 @@ async def update_fight_status(payload=Depends(get_payload),
     user_id = payload['user_id']
 
     user_repo = UserRepository(session)
-    await user_repo.update(user_id, {'last_fight_status': 0})
+    last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+    last_fight_info['status'] = 0
+    await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
     await session.commit()
 

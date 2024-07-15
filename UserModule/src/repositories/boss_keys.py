@@ -25,7 +25,7 @@ class BossKeysRepository:
         boss_keys_tablename = BossKeys.__tablename__
         
         stmt = sa.text('''
-        SELECT ({0}.amount - {1}.keys) AS keys
+        SELECT (ABS({0}.amount) - ABS({1}.keys)) AS keys
         FROM {0}
         JOIN {1} ON {1}.id={0}.boss_id
         WHERE {0}.user_id = {2} AND {0}.boss_id = {3}
