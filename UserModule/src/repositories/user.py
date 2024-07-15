@@ -157,7 +157,7 @@ class UserRepository:
     
     async def update_zapret(self, id: int, type: int=0, has_zapret: bool=False, take_zapret: datetime=None):
         values = {
-            'type': type,
+            'zapret_type': type,
             'has_zapret': has_zapret,
             'take_zapret': take_zapret
         }

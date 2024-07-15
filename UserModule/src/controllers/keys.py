@@ -74,28 +74,28 @@ async def activate_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
     return BaseResponse(message='OK').model_dump()
 
 
-@router.post('/extend', response_model=BaseResponse)
-async def extend_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
-                      session: AsyncSession=Depends(db.get_session)):
-    """
-    Extend keys if exists
-    """
-    user_id = payload['user_id']
+# @router.post('/extend', response_model=BaseResponse)
+# async def extend_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
+#                       session: AsyncSession=Depends(db.get_session)):
+#     """
+#     Extend keys if exists
+#     """
+#     user_id = payload['user_id']
 
-    resources_repo = ResourcesRepository(session)
-    user_items_repo = UsersItemsRepository(session)
+#     resources_repo = ResourcesRepository(session)
+#     user_items_repo = UsersItemsRepository(session)
 
-    if not await resources_repo.has_enough_resources(user_id, {'soap': 200}):
-        raise HTTPException(400, 'not enough soap')
+#     if not await resources_repo.has_enough_resources(user_id, {'soap': 200}):
+#         raise HTTPException(400, 'not enough soap')
     
-    keys = await user_items_repo.get_keys(user_id)
+#     keys = await user_items_repo.get_keys(user_id)
 
-    if not (keys and keys.active):
-        raise HTTPException(400, 'wrong keys')
+#     if not (keys and keys.active):
+#         raise HTTPException(400, 'wrong keys')
     
-    await resources_repo.update_recources(user_id, {'soap': -200})
-    await user_items_repo.add_days_to_keys(user_id)
+#     await resources_repo.update_recources(user_id, {'soap': -200})
+#     await user_items_repo.add_days_to_keys(user_id)
 
-    await session.commit()
+#     await session.commit()
     
-    return BaseResponse(message='OK').model_dump()
+#     return BaseResponse(message='OK').model_dump()
