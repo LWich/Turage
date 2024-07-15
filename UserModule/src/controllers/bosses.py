@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import ( datetime, timedelta )
 from typing import List
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -43,10 +43,42 @@ async def has_session(payload=Depends(get_payload),
 
     boss_session_repo = BossSessionRepository(session)
     boss_session_hub_repo = BossSessionHubRepository(session)
+    user_repo = UserRepository(session)
 
     if await boss_session_repo.has_session(user_id):
         session_obj = await boss_session_repo.select_session(user_id)
         hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
+        users = await boss_session_repo .get_top_damage(hub.boss_id, session_obj.hub_id)
+        info = {
+            'id': hub.boss_id,
+            'level': hub.level,
+            'top': [{'damage': user.damage, 'image': user.image} for user in users],
+            'damage': session_obj.damage
+        }
+        if hub.health <= 0:
+            await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+            last_fight_info['status'] = 100
+            last_fight_info['info'] = info
+            await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
+            return HasSessionResponse(status=0, boss_id=0).model_dump()
+        else:
+            fight_time = hub.time
+            fight_end = hub.start_fight + \
+            timedelta(hours=fight_time.hour, 
+                    minutes=fight_time.minute, 
+                    seconds=fight_time.second)
+            current_time = datetime.now()
+            if current_time >= fight_end:
+                await boss_session_hub_repo.delete_hub(session_obj.hub_id)
+                last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+                last_fight_info['status'] = 102
+                last_fight_info['info'] = info
+                await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
+                return HasSessionResponse(status=0, boss_id=0).model_dump()
+        
+        await session.commit()
+
         return HasSessionResponse(status=1, boss_id=hub.boss_id).model_dump()
     
     return HasSessionResponse(status=0, boss_id=0).model_dump()

@@ -362,26 +362,6 @@ async def websocket_endpoint(websocket: WebSocket,
     session_obj = await boss_session_repo.select_session(user_id)
     hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
     id = hub.boss_id
-    
-    if hub.health <= 0:
-        await boss_session_hub_repo.delete_hub(session_obj.hub_id)
-
-        await session.commit()
-
-        return
-    
-    fight_time = hub.time
-    fight_end = hub.start_fight + \
-        timedelta(hours=fight_time.hour, 
-                  minutes=fight_time.minute, 
-                  seconds=fight_time.second)
-    current_time = datetime.now()
-    if current_time >= fight_end:
-        await boss_session_hub_repo.delete_hub(session_obj.hub_id)
-
-        await session.commit()
-
-        raise WebSocketException(status.WS_1000_NORMAL_CLOSURE)
 
     await websocket.accept()
 
