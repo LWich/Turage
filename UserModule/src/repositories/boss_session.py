@@ -93,7 +93,7 @@ class BossSessionRepository:
         boss_session_hub_tablename = BossSessionHub.__tablename__
 
         stmt = sa.text('''
-        SELECT {0}.damage, {1}.image, {1}.first_name FROM {0}
+        SELECT {0}.damage, {1}.id, {1}.image, {1}.first_name FROM {0}
         JOIN {1} ON {1}.id = {0}.user_id
         JOIN {3} ON {3}.id = {0}.hub_id
         WHERE {3}.boss_id = {2} AND {0}.hub_id = {4}

@@ -203,9 +203,10 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     session = await repo.select_session(user_id)
     users = await repo.get_top_damage(boss_id, session.hub_id)
     hub = await boss_session_hub.select_hub(session.hub_id)
-    top = [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users]
+    top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
-    response = {'health': hub.health,
+    response = {'id': user_id,
+                'health': hub.health,
                 'poison': session.poison,
                 'top': top,
                 'makeshift': session.makeshift,

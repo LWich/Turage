@@ -12,7 +12,7 @@ class Resources(db.Base):
     poison = sa.Column('poison', sa.Integer, default=0)
     makeshift = sa.Column('makeshift', sa.Integer, default=0)
     knife = sa.Column('knife', sa.Integer, default=0)
-    strength = sa.Column('strength', sa.Integer, default=0)
+    strength = sa.Column('strength', sa.BIGINT, default=0)
     cigarettes = sa.Column('cigarettes', sa.Integer, default=0)
     authority = sa.Column('authority', sa.Integer, default=0)
     rubles = sa.Column('rubles', sa.Integer, default=0)
