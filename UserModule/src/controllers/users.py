@@ -141,7 +141,7 @@ async def buy_item(item_id: Annotated[int, Query(description="ID of item which u
         response.message = 'not enough cost'
         return JSONResponse(response.model_dump(), 400)
     cost = {key: -value for key, value in cost.items()}
-    await user_repo.update_resourses(user_id, cost)
+    await src_repo.update_recources(user_id, cost)
     await users_and_items_repo.add_item(user_id, item_id)
     await session.commit()
     response.message = 'OK'

@@ -15,7 +15,7 @@ class BossSessionHubRepository:
     async def has_hub(self, user_id: int, ids: list[int], level, type):
         tablename = BossSessionHub.__tablename__
         stmt = sa.text('''
-        SELECT id FROM {0} WHERE (owner_id={1} OR owner_id IN ({2})) AND level={3} AND type={4} LIMIT 1
+        SELECT id FROM {0} WHERE (owner_id={1} OR owner_id IN ({2})) AND level={3} AND type=\'{4}\' LIMIT 1
         '''.format(tablename, user_id, ', '.join(str(id) for id in ids), level, type))
         rows = await self.session.execute(stmt)
         return rows.first()

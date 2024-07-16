@@ -11,6 +11,7 @@ from repositories.users_and_items import UsersItemsRepository
 from repositories.resources import ResourcesRepository
 from repositories.user import UserRepository
 from repositories.commons_user import CommonsUserRepository
+from repositories.items import ItemsRepository
 
 import utils.depends as depends
 import storage.db as db
@@ -105,6 +106,7 @@ async def get_rewards_from_box(id: int,
     resources_repo = ResourcesRepository(session)
     user_items_repo = UsersItemsRepository(session)
     user_repo = UserRepository(session)
+    items_repo = ItemsRepository(session)
 
     need_tickets = 10 + 5 * id
     if not await resources_repo.has_enough_resources(user_id, {'tickets': need_tickets}):
@@ -117,9 +119,9 @@ async def get_rewards_from_box(id: int,
         case 'damage':
             reward = choice(['knife', 'poison', 'makeshift'])
             await user_repo.update_damage(user_id, value, reward)
-        # TODO add set
         case 'set':
-            ...
+            item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
+            await user_items_repo.add_item(user_id, item_id)
         case _:
             await resources_repo.update_recources(user_id, {reward: value})
 

@@ -75,6 +75,24 @@ def generate_jail_id():
     with open('data/data.json', 'w') as f:
         json.dump(data, f)
 
+
+@celery.task 
+def add_energy():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    cur.execute('UPDATE resources SET energy=energy+1')
+
+    cur.close()
+    conn.commit()
+
     
 @celery.task 
 def update_quests():
@@ -232,6 +250,9 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_interaction.s(),
                              name='add limits of attacks')
+    sender.add_periodic_task(300.0,
+                             add_energy.s(),
+                             name='add energy')
     sender.add_periodic_task(
         crontab(day_of_month=1, minute=0, hour=0),
         clear_quest.s(),

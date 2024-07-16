@@ -92,7 +92,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             item_id = await items_repo.get_by_name('donat_arms_money', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 3:
-            # TODO add max energy (100)
+            await resources_repo.update_recources(user_id, {'energy': 100})
             await user_repo.update_damage(user_id, 350)
             item_id = await items_repo.get_by_name('donat_arms_wine', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
@@ -107,7 +107,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             item_id = await items_repo.get_by_name('donat_arms_tarantul', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 5:
-            # TODO add max energy (300)
+            await resources_repo.update_recources(user_id, {'energy': 300})
             await user_repo.update_damage(user_id, 1000)
             item_id = await items_repo.get_by_name('donat_arms_chain', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
@@ -122,12 +122,12 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             item_id = await items_repo.get_by_name('donat_arms_samopal', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 7:
-            # TODO add max energy (500)
+            await resources_repo.update_recources(user_id, {'energy': 500})
             await user_repo.update_damage(user_id, 3000)
             item_id = await items_repo.get_by_name('donat_arms_lampa', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 8:
-            # TODO add max energy (500)
+            await resources_repo.update_recources(user_id, {'energy': 500})
             await user_repo.update_damage(user_id, 5000)
             bosses = await user_repo.select_bosses(user_id)
             bosses['max_limit_attacks'] += 2
