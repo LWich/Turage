@@ -182,8 +182,11 @@ async def start_session(id: int,
         users_ids =  list(x.user_id for x in members)
 
     boss_user = await boss_user_repo.get_boss_user(id, user_id)
-    if boss_user.boss_limit <= 0:
+    if boss_user and boss_user.boss_limit <= 0:
         raise HTTPException(400, 'limit is enough')
+    
+    if not boss_user:
+        await boss_user_repo.setup_boss_user(id, user_id)
 
     hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type)
     if not hub_id:
@@ -219,10 +222,10 @@ async def start_session(id: int,
                 raise HTTPException(400, 'user has not enough keys')
             await boss_keys_repo.substract_keys(id, user_id)
 
-        await boss_user_repo.update_limit(id, user_id, boss_user.boss_limit-1)
+        
+        await boss_user_repo.update_limit(id, user_id, 1)
 
         await session_repo.setup_boss_session(user_id, hub_id)
-    await boss_user_repo.setup_boss_user(id, user_id)
 
     await session.commit()
 

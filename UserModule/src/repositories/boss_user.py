@@ -32,13 +32,12 @@ class BossUserRepository:
         await self.session.execute(stmt)
 
     async def get_boss_user(self, id: int, user_id: int):
-        stmt = sa.select(BossUser).where(BossUser.id == id, BossUser.user_id == user_id)
+        stmt = sa.select(BossUser).where(BossUser.boss_id == id, BossUser.user_id == user_id)
         scalar = await self.session.scalar(stmt)
         return scalar
     
     async def update_limit(self, id: int, user_id: int, limit: int):
-        stmt = sa.update(BossUser).values({
-            'boss_limit': limit
-        }).where(BossUser.id == id, BossUser.user_id == user_id)
+        tablename = BossUser.__tablename__
+        stmt = sa.text(f'UPDATE {tablename} SET boss_limit=boss_limit-{limit} WHERE boss_id={id} AND user_id={user_id}')
         await self.session.execute(stmt)
     
