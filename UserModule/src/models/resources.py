@@ -24,3 +24,4 @@ class Resources(db.Base):
     tickets = sa.Column('tickets', sa.Integer, default=0)
     chips = sa.Column('chips', sa.Integer, default=0)
     krisha = sa.Column('krisha', sa.Integer, default=0)
+    max_energy = sa.Column('max_energy', sa.Integer, default=100)

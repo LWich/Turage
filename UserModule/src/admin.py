@@ -85,7 +85,8 @@ class ResourcesView(ModelView, model=resources.Resources):
                    resources.Resources.soap,
                    resources.Resources.toilet_paper,
                    resources.Resources.tickets,
-                   resources.Resources.chips]
+                   resources.Resources.chips,
+                   resources.Resources.max_energy]
 
 
 class ItemsView(ModelView, model=items.Items):

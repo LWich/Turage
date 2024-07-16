@@ -22,6 +22,7 @@ from repositories.boss_keys import BossKeysRepository
 from repositories.items import ItemsRepository
 from repositories.upgrades import UpgradesRepository
 from repositories.user import UserRepository
+from repositories.resources import ResourcesRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_session_hub import BossSessionHubRepository
 from repositories.brigades import Brigades
@@ -246,8 +247,8 @@ async def get_rewards_by_level(id: int,
 
     boss = await boss_repo.select_boss(id)
 
-    max_count = -1
-    count = -1
+    max_count = 0
+    count = 0
     if level == 1:
         if boss.item_id:
             max_count = await items_repo.get_by_id(boss.item_id, 'max_count')
@@ -303,6 +304,7 @@ async def buy_talants(req: BuyTalantRequest,
     user_id = payload['user_id']
 
     user_repo = UserRepository(session)
+    resources_repo = ResourcesRepository(session)
     
     talants = await user_repo.select_talants(user_id)
     bosses = await user_repo.select_bosses(user_id)
@@ -362,6 +364,9 @@ async def buy_talants(req: BuyTalantRequest,
         bosses['max_limit_attacks'] += 1
     elif stage == 9 and type == 3:
         bosses['max_limit_attacks'] += 1
+    elif (stage == 0 and type in [3, 4]) or (stage == 2 and type == 3) or (stage == 3 and type == 4) or (stage == 5 and type in [3, 4]) \
+            or (stage == 7 and type == 3) or (stage == 8 and type == 4):
+        await resources_repo.update_recources(user_id, {'max_energy': 1})
 
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
