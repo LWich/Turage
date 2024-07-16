@@ -9,4 +9,7 @@ class BossSession(db.Base):
     user_id = sa.Column('user_id', sa.Integer)
     hub_id = sa.Column('hub_id', sa.Integer)
     damage = sa.Column('damage', sa.BIGINT, default=0)
+    total_knife_damage = sa.Column('total_knife_damage', sa.BIGINT)
+    total_poison_damage = sa.Column('total_poison_damage', sa.BIGINT)
+    total_makeshift_damage = sa.Column('total_makeshift_damage', sa.BIGINT)
     

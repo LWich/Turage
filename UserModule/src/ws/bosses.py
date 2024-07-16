@@ -212,9 +212,9 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'makeshift': session.makeshift,
                 'strength': strength,
                 'knife': session.knife,
-                'knife_damage': knife_damage, 
-                'makeshift_damage': makeshift_damage, 
-                'poison_damage': poison_damage,
+                'knife_damage': session.total_knife_damage, 
+                'makeshift_damage': session.total_makeshift_damage, 
+                'poison_damage': session.total_poison_damage,
                 'total_talant_points': talants['total_talant_points'],
                 'talant_points': talants['talant_points'],
                 'total_damage': total_damage,
@@ -293,7 +293,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     session_obj = await boss_session_repo.select_session(user_id)
     await boss_session_hub_repo.get_damage(session_obj.hub_id, damage)
-
+    
+    await boss_session_repo.update_damage(user_id, damage, resource)
     await boss_session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
     talants['total_talant_points'] += new_points

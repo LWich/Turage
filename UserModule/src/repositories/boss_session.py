@@ -21,7 +21,8 @@ class BossSessionRepository:
         resources_tablename = Resources.__tablename__
 
         stmt = sa.text('''
-        SELECT {0}.id, {0}.hub_id, {0}.damage, {1}.makeshift, {1}.knife, {1}.poison 
+        SELECT {0}.id, {0}.total_knife_damage, {0}.total_poison_damage, {0}.total_makeshift_damage, 
+        {0}.hub_id, {0}.damage, {1}.makeshift, {1}.knife, {1}.poison 
         FROM {0}
         JOIN {1} ON {1}.user_id = {2}
         WHERE {0}.user_id={2}
@@ -72,14 +73,21 @@ class BossSessionRepository:
 
         return rows.first()[0]
         
-    async def update_damage(self, user_id: int, damage: int):
+    async def update_damage(self, user_id: int, damage: int, type: str=None):
         boss_tablename = BossSession.__tablename__
 
-        stmt = sa.text('''
-        UPDATE {0}
-        SET damage=damage+{1}
-        WHERE user_id={2}
-        '''.format(boss_tablename, damage, user_id))
+        if not type:
+            stmt = sa.text('''
+            UPDATE {0}
+            SET damage=damage+{1}
+            WHERE user_id={2}
+            '''.format(boss_tablename, damage, user_id))
+        else:
+            stmt = sa.text('''
+            UPDATE {0}
+            SET total_{3}_damage=total_{3}_damage+{1}
+            WHERE user_id={2}
+            '''.format(boss_tablename, damage, user_id, type))
         
         await self.session.execute(stmt)
     
