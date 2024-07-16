@@ -4,6 +4,8 @@ from typing import Any
 
 class BossResponse(BaseModel):
     id: int 
+    limit: int 
+    max_limit: int
     image: str
     name: str
     poison: int

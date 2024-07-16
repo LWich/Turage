@@ -101,6 +101,10 @@ async def get_bossess(type: str,
     boss_keys_repo = BossKeysRepository(session)
     items_repo = ItemsRepository(session)
     user_items_repo = UsersItemsRepository(session)
+    user_repo = UserRepository(session)
+    boss_user_repo = BossUserRepository(session)
+    
+    user = await user_repo.select_user_by_id(user_id)
 
     bosses = await repo.select_bosses(user_id, type)
     
@@ -124,7 +128,14 @@ async def get_bossess(type: str,
             else:
                 count = item.amount
 
+        boss_user = await boss_user_repo.get_boss_user(boss.id, user_id)
+        limit = 6
+        if boss_user:
+            limit = boss_user.boss_limit
+
         response.append(BossResponse(id=boss.id,
+                                     limit=limit,
+                                     max_limit=user.max_limit,
                                      name=boss.name,
                                      max_count=max_count,
                                      count=count,
