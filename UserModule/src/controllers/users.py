@@ -395,6 +395,15 @@ async def get_user_by_id(id: int,
     for common in commons:
         has_commons[common.common_id-1] = True
     talants = await users_repo.select_talants(id)
+    
+    keys = await users_items_repo.get_keys(id)
+
+    keys_status = 0
+
+    if keys and keys.active and keys.expires:
+        keys_status = 2
+    elif keys and not keys.active:
+        keys_status = 1
 
     return users.UserInfoResponse(
         image=user.image,
@@ -402,6 +411,6 @@ async def get_user_by_id(id: int,
         last_name=user.last_name,
         talant_points=talants['total_talant_points'],
         inventory=items_list,
-        has_keys=True,
+        keys_status=keys_status,
         has_commons=has_commons
     ).model_dump()

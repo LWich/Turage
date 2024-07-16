@@ -45,4 +45,4 @@ class UserInfoResponse(BaseModel):
     inventory: List[IventoryItem]
     talant_points: int
     has_commons: List[bool]
-    has_keys: bool
+    keys_status: int
