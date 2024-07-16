@@ -18,7 +18,7 @@ class UserView(ModelView, model=user.User):
                    user.User.last_name,
                    user.User.image,
                    user.User.has_zapret,
-                   user.User.bosses,
+                   user.User.max_limit,
                    user.User.quest,
                    user.User.take_zapret,
                    user.User.take_crow,

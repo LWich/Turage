@@ -72,9 +72,7 @@ async def take_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
         case 'damage':
             await user_repo.update_damage(user_id, value)
         case 'limit':
-            bosses = await user_repo.select_bosses(user_id)
-            bosses['max_limit_attacks'] += 1
-            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
+            await user_repo.plus_field(user_id, 'max_limit')
         case 'common':
             await commons_user_repo.add_days_to_common(user_id, 5)
     

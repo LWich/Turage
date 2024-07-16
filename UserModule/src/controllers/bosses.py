@@ -181,8 +181,8 @@ async def start_session(id: int,
         members = await brigades_repo.get_members(brigade_id)
         users_ids =  list(x.user_id for x in members)
 
-    bosses = await user_repo.select_bosses(user_id)
-    if bosses['limit_attacks'] <= 0:
+    boss_user = await boss_user_repo.get_boss_user(id, user_id)
+    if boss_user.boss_limit <= 0:
         raise HTTPException(400, 'limit is enough')
 
     hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type)
@@ -219,12 +219,10 @@ async def start_session(id: int,
                 raise HTTPException(400, 'user has not enough keys')
             await boss_keys_repo.substract_keys(id, user_id)
 
-        bosses['limit_attacks'] -= 1
+        await boss_user_repo.update_limit(id, user_id, boss_user.boss_limit-1)
 
         await session_repo.setup_boss_session(user_id, hub_id)
     await boss_user_repo.setup_boss_user(id, user_id)
-    bosses['last_fight'] = datetime.today().strftime('%Y-%m-%d')
-    await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
 
     await session.commit()
 
@@ -246,7 +244,7 @@ async def get_rewards_by_level(id: int,
     user_items_repo = UsersItemsRepository(session)
 
     boss = await boss_repo.select_boss(id)
-
+    
     max_count = 0
     count = 0
     if level == 1:
@@ -257,7 +255,10 @@ async def get_rewards_by_level(id: int,
                 count = 0
             else:
                 count = item.amount
-        return BossRewardsResponse(toilet_paper=boss.toilet_paper,
+        return BossRewardsResponse(knife=boss.knife,
+                                   makeshift=boss.makeshift,
+                                   poison=boss.poison,
+                                   toilet_paper=boss.toilet_paper,
                                    cigarettes=boss.cigarettes,
                                    authority=boss.authority,
                                    sugar=boss.sugar,
@@ -271,7 +272,10 @@ async def get_rewards_by_level(id: int,
                 count = 0
         else:
             count = item.amount
-    return BossRewardsResponse(toilet_paper=getattr(boss, f'toilet_paper_{level}'),
+    return BossRewardsResponse(knife=getattr(boss, f'knife_{level}'),
+                               makeshift=getattr(boss, f'makeshift_{level}'),
+                               poison=getattr(boss, f'poison_{level}'),
+                               toilet_paper=getattr(boss, f'toilet_paper_{level}'),
                                cigarettes=getattr(boss, f'cigarettes_{level}'),
                                authority=getattr(boss, f'authority_{level}'),
                                sugar=getattr(boss, f'sugar_{level}'),
@@ -307,7 +311,6 @@ async def buy_talants(req: BuyTalantRequest,
     resources_repo = ResourcesRepository(session)
     
     talants = await user_repo.select_talants(user_id)
-    bosses = await user_repo.select_bosses(user_id)
 
     need_points = 0
     if stage in (0, 5):
@@ -352,25 +355,14 @@ async def buy_talants(req: BuyTalantRequest,
     talants['stages'][stage][type] += need_points
     talants['talant_points'] -= need_points
 
-    if stage == 0 and type == 6:
-        bosses['max_limit_attacks'] += 1
-    elif stage == 3 and type == 2:
-        bosses['max_limit_attacks'] += 1
-    elif stage == 4 and type == 3:
-        bosses['max_limit_attacks'] += 1
-    elif stage == 5 and type == 6:
-        bosses['max_limit_attacks'] += 1 
-    elif stage == 8 and type == 2:
-        bosses['max_limit_attacks'] += 1
-    elif stage == 9 and type == 3:
-        bosses['max_limit_attacks'] += 1
+    if (stage == 0 and type == 6) or (stage == 3 and type == 2) or (stage == 5 and type == 6) or (stage == 8 and type == 2) \
+            or (stage == 9 and type == 3):
+        await user_repo.plus_field(user_id, 'max_limit')
     elif (stage == 0 and type in [3, 4]) or (stage == 2 and type == 3) or (stage == 3 and type == 4) or (stage == 5 and type in [3, 4]) \
             or (stage == 7 and type == 3) or (stage == 8 and type == 4):
         await resources_repo.update_recources(user_id, {'max_energy': 1})
 
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
-
-    await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
 
     await session.commit()
 

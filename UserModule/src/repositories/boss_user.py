@@ -21,7 +21,6 @@ class BossUserRepository:
     
     async def update_boss_user(self, id: int, user_id: int, level: int):
         boss_tablename = BossUser.__tablename__
-        boss_session_tablename = BossSession.__tablename__
 
         stmt = sa.text('''
         UPDATE {0}
@@ -30,5 +29,16 @@ class BossUserRepository:
         WHERE boss_id={3} AND user_id={2}
         '''.format(boss_tablename, level, user_id, id))
 
+        await self.session.execute(stmt)
+
+    async def get_boss_user(self, id: int, user_id: int):
+        stmt = sa.select(BossUser).where(BossUser.id == id, BossUser.user_id == user_id)
+        scalar = await self.session.scalar(stmt)
+        return scalar
+    
+    async def update_limit(self, id: int, user_id: int, limit: int):
+        stmt = sa.update(BossUser).values({
+            'boss_limit': limit
+        }).where(BossUser.id == id, BossUser.user_id == user_id)
         await self.session.execute(stmt)
     

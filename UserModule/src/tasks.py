@@ -217,14 +217,12 @@ def clear_limit_attacks():
 
     cur = conn.cursor()
 
-    cur.execute('SELECT id, bosses FROM users')
+    cur.execute('SELECT id FROM users')
     users = cur.fetchall()
 
     for user in users:
-        bosses = json.loads(user[1])
-        bosses['limit_attacks'] = bosses['max_limit_attacks']
-        bosses = json.dumps(bosses)
-        cur.execute(f'UPDATE users SET bosses=\'{bosses}\' WHERE id={user[0]}')
+        id = user[0]
+        cur.execute(f'UPDATE bosses_users SET boss_limit=(SELECT max_limit FROM users WHERE id={id} LIMIT 1) WHERE user_id={id}')
 
     conn.commit()
     conn.close()

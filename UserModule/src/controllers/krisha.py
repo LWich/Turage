@@ -97,9 +97,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             item_id = await items_repo.get_by_name('donat_arms_wine', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 4:
-            bosses = await user_repo.select_bosses(user_id)
-            bosses['max_limit_attacks'] += 1
-            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
+            await user_repo.plus_field(user_id, 'max_limit')
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:
@@ -112,9 +110,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
             item_id = await items_repo.get_by_name('donat_arms_chain', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 6:
-            bosses = await user_repo.select_bosses(user_id)
-            bosses['max_limit_attacks'] += 1
-            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
+            await user_repo.plus_field(user_id, 'max_limit')
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:
@@ -129,9 +125,7 @@ async def get_rewards_for_krisha(request: KrishaRequest,
         case 8:
             await resources_repo.update_recources(user_id, {'energy': 500, 'max_energy': 500})
             await user_repo.update_damage(user_id, 5000)
-            bosses = await user_repo.select_bosses(user_id)
-            bosses['max_limit_attacks'] += 2
-            await user_repo.update(user_id, {'bosses': json.dumps(bosses)})
+            await user_repo.plus_field(user_id, 'max_limit', 2)
             if not await common_user_repo.has_common(user_id, 4):
                 await common_user_repo.insert_common(user_id, 4, 30)
             else:

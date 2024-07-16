@@ -9,6 +9,7 @@ class BossUser(db.Base):
     user_id = sa.Column('user_id', sa.Integer)
     boss_id = sa.Column('boss_id', sa.Integer)
     victories = sa.Column('victories', sa.Integer, default=0)
+    boss_limit = sa.Column('boss_limit', sa.Integer, default=6)
     achievements_1 = sa.Column('achievements_1', sa.Integer, default=0)
     achievements_2 = sa.Column('achievements_2', sa.Integer, default=0)
     achievements_3 = sa.Column('achievements_3', sa.Integer, default=0)

@@ -228,12 +228,6 @@ class UserRepository:
             'quest': json.dumps(quest)
         }).where(user.User.id == id)
         await self.session.execute(stmt)
-
-    async def select_bosses(self, id: int):
-        stmt = sa.select(user.User.bosses).where(user.User.id == id)
-        rows = await self.session.execute(stmt)
-        quest = rows.first()[0]
-        return json.loads(quest)
         
     async def select_talants(self, id: int):
         stmt = sa.select(user.User.talants).where(user.User.id == id)
@@ -259,6 +253,11 @@ class UserRepository:
         rows = await self.session.execute(stmt)
         row = rows.first()[0]
         return json.loads(row)
+    
+    async def plus_field(self, id: int, field: str, amount: int=1):
+        tablename = user.User.__tablename__
+        stmt = sa.text(f'UPDATE {tablename} SET {field}={field}+{amount} WHERE id={id}')
+        await self.session.execute(stmt)
     
     async def update(self, id: int, values: dict):
         stmt = sa.update(user.User).values(values).where(user.User.id == id)

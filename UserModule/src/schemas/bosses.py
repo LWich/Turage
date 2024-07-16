@@ -25,6 +25,9 @@ class BossResponse(BaseModel):
 
 
 class BossRewardsResponse(BaseModel):
+    knife: int 
+    makeshift: int
+    poison: int
     cigarettes: int
     authority: int
     toilet_paper: int
