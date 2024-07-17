@@ -27,7 +27,7 @@ import ws.ws as ws
 
 from admin import ( UserView, UsersCommonView, UsersItemsView, 
                     ResourcesView, ItemsView, PokerView, KatalaView, 
-                    CommonView, AdminAuth, BossView, QuestView )
+                    CommonView, AdminAuth, BossView, QuestView, UpgradesView )
 
 from sqladmin import Admin
 
@@ -88,6 +88,7 @@ admin.add_view(UsersItemsView)
 admin.add_view(CommonView)
 admin.add_view(BossView)
 admin.add_view(QuestView)
+admin.add_view(UpgradesView)
 
 
 @app.on_event('startup')
