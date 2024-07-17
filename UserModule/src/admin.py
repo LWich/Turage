@@ -1,5 +1,6 @@
 from models import items, poker, katala, user, users_and_items, resources, common, commons_user, boss, quest
 from sqladmin import ModelView
+from models.upgrades import Upgrades
 import config
 from sqladmin.authentication import AuthenticationBackend
 import jwt
@@ -12,7 +13,40 @@ class QuestView(ModelView, model=quest.Quest):
                    quest.Quest.type]
 
 
+class UpgradesView(ModelView, model=Upgrades):
+    can_delete = False 
+    
+    column_list = [
+        Upgrades.user_id,
+        Upgrades.boss_krit_rub,
+        Upgrades.boss_krit_2rub,
+        Upgrades.boss_krit_3rub,
+        Upgrades.boss_time_soap,
+        Upgrades.boss_time_2soap,
+        Upgrades.damage_knife_sugar,
+        Upgrades.damage_knife_2sugar,
+        Upgrades.damage_makeshift_paper,
+        Upgrades.damage_makeshift_2paper,
+        Upgrades.damage_poison_cig,
+        Upgrades.damage_poison_2cig,
+        Upgrades.damage_poison_3cig,
+        Upgrades.energy_milk,
+        Upgrades.energy_2milk,
+        Upgrades.energy_3milk,
+        Upgrades.second_energy,
+        Upgrades.second_knife,
+        Upgrades.second_makeshift,
+        Upgrades.second_makeshift_poison,
+        Upgrades.second_poison,
+        Upgrades.second_time
+    ]
+
 class UserView(ModelView, model=user.User):
+    form_include_pk = True
+
+    column_sortable_list = [user.User.id]
+    column_searchable_list = [user.User.first_name, user.User.last_name, user.User.id]
+
     column_list = [user.User.id, 
                    user.User.first_name,
                    user.User.last_name,
