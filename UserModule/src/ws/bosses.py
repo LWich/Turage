@@ -218,9 +218,9 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'makeshift': session.makeshift,
                 'strength': strength,
                 'knife': session.knife,
-                'knife_damage': session.total_knife_damage, 
-                'makeshift_damage': session.total_makeshift_damage, 
-                'poison_damage': session.total_poison_damage,
+                'knife_damage': knife_damage, 
+                'makeshift_damage': makeshift_damage, 
+                'poison_damage': poison_damage,
                 'total_talant_points': talants['total_talant_points'],
                 'talant_points': talants['talant_points'],
                 'total_damage': talant_damage,
@@ -318,12 +318,14 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
 
     strength = await resources_repo.select_resources_by_user_id(user_id, Resources.strength)
     session_obj = await session_repo.select_session(user_id)
-    await boss_session_hub.get_damage(session_obj.hub_id, strength)
+    hub = await boss_session_hub.select_hub(session_obj.hub_id)
+    damage = min(hub.health, strength)
+    await boss_session_hub.get_damage(session_obj.hub_id, damage)
     
-    await resources_repo.update_recources(user_id, {'strength': 0})
+    await resources_repo.update_recources(user_id, {'strength': -damage})
 
-    await session_repo.update_damage(user_id, strength)
-    await user_repo.update_total_damage(user_id, strength)
+    await session_repo.update_damage(user_id, damage)
+    await user_repo.update_total_damage(user_id, damage)
 
     return await get_info(user_id, boss_id, session, data)
 
