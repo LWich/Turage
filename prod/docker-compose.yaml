@@ -154,6 +154,7 @@ services:
       - "443:443"
     volumes:
       - /etc/letsencrypt/:/etc/letsencrypt/
+      - /root/Turaga/prod/add_users:/add_users
       - /root/Turaga/TuragaGameBuild:/usr/share/nginx/html
       - /root/Turaga/UserModule/media:/media/media
     environment:

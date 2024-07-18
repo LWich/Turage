@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Костыль для добавления пользователей [УДАЛИТЬ]</title>
+    <style>
+        *, ** {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        input {
+            border: 1px solid black;
+        }
+    </style>
+</head>
+<body>
+    <h1>Это костыль для добавления пользоватлей</h1>
+    <p>после использования следует удалить!</p>
+    <p><b>Можете вводить айди через запятую (Например 13999193, 1201044 и тд)</b></p>
+    <input type="text">
+    <button>Создать</button>
+
+    <script>
+        const accessToken = 'vk1.a.nfhh9jKitfboITS5YwUo8zaObjiR7TcSyzDY9sbOcWVMwjiay0f51QL6FnDgfcVYXAo8-DOzoWo0Z1y7Q2XU5GCumvajiWNsXknsNN_n7N4vYrynVjxOw31egut5WmWncLxJsk8cJECSq-wXx_Kyc1Jj5e-tDn1K8nZb-6zl2eJQTBKmQsuP_O3gyQikJnxg9No924JvOE4aviHLmmjgOw';
+
+        const ipt = document.querySelector('input');
+        const btn = document.querySelector('button');
+
+        btn.addEventListener('click', () => {
+            const ids = ipt.value;
+
+            fetch(`https://api.vk.com/method/users.get?access_token=${accessToken}&user_ids=${ids}&fields=photo_200&v=5.199`) 
+                .then(response => response.json()).then(data => {
+                    const users = data.response;
+                    for (user of users) {
+                        const body = {
+                            id: user.id,
+                            first_name: user.first_name,
+                            last_name: user.last_name,
+                            image: user.photo_200
+                        }
+                        fetch('https://prisons-day.ru/users', {
+                            method: 'POST',
+                            body: JSON.stringify(body)
+                        })
+                    }
+                });
+        });
+    </script>
+</body>
+</html>

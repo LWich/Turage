@@ -197,8 +197,12 @@ async def create_user(user: users.UserRequest,
         await resources_repo.insert_resources(user.id)
         await upgrades_repo.setup_table(user.id)
         # ----End User Setup----
+    else:
+        await user_repo.update(user.id, {
+            'image': user.image
+        })
 
-        await session.commit()
+    await session.commit()
 
     return base.BaseResponse(message='OK').model_dump()
 
