@@ -445,7 +445,8 @@ async def websocket_endpoint(websocket: WebSocket,
                 'level': hub.level,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'top': top,
-                'damage': session_obj.damage
+                'damage': session_obj.damage,
+                'type': hub.type
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
@@ -468,7 +469,8 @@ async def websocket_endpoint(websocket: WebSocket,
                 'level': hub.level,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'top': top,
-                'damage': session_obj.damage
+                'damage': session_obj.damage,
+                'type': hub.type
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
@@ -524,7 +526,8 @@ async def websocket_endpoint(websocket: WebSocket,
                 'level': hub.level,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'top': top,
-                'damage': session_obj.damage
+                'damage': session_obj.damage,
+                'type': hub.type
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 

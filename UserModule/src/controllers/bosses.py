@@ -54,7 +54,8 @@ async def has_session(payload=Depends(get_payload),
             'id': hub.boss_id,
             'level': hub.level,
             'top': [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users],
-            'damage': session_obj.damage
+            'damage': session_obj.damage,
+            'type': hub.type
         }
         if hub.health <= 0:
             await boss_session_hub_repo.delete_hub(session_obj.hub_id)
@@ -335,6 +336,8 @@ async def buy_talants(req: BuyTalantRequest,
         elif type in (5, 6):
             need_points = 2
         elif type in (7, 8, 9):
+            need_points = 20
+        else:
             need_points = 20
     elif stage in (1, 6):
         if type in (0, 1, 2):
