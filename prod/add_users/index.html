@@ -31,23 +31,8 @@
 
         btn.addEventListener('click', () => {
             const ids = ipt.value;
-
-            fetch(`https://api.vk.com/method/users.get?access_token=${accessToken}&user_ids=${ids}&fields=photo_200&v=5.199`) 
-                .then(response => response.json()).then(data => {
-                    const users = data.response;
-                    for (user of users) {
-                        const body = {
-                            id: user.id,
-                            first_name: user.first_name,
-                            last_name: user.last_name,
-                            image: user.photo_200
-                        }
-                        fetch('https://prisons-day.ru/users', {
-                            method: 'POST',
-                            body: JSON.stringify(body)
-                        })
-                    }
-                });
+            fetch(`https://prisons-day.ru/users/add_users?ids=${ids}`) 
+                .then(response => response.json());
         });
     </script>
 </body>
