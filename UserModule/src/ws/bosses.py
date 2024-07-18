@@ -316,7 +316,7 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
     
     await resources_repo.update_recources(user_id, {'strength': 0})
 
-    await session_repo.update_damage(boss_id, user_id, strength)
+    await session_repo.update_damage(user_id, strength)
     await user_repo.update_total_damage(user_id, strength)
 
     return await get_info(user_id, boss_id, session, data)

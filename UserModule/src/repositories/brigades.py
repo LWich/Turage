@@ -32,6 +32,11 @@ class Brigades:
         stmt = sa.text('''INSERT INTO {0} (brigade_id, news, date) VALUES ({1}, '{2}', '{3}');'''.format(
             tablename, brigade_id, news, date))
         await self.session.execute(stmt)
+
+    async def change_max_members(self, brigade_id):
+        tablename = brigades.Brigades.__tablename__
+        stmt = sa.text('''UPDATE {0} SET max_members=max_members+1 WHERE id={1};'''.format(tablename, brigade_id))
+        await self.session.execute(stmt)
     
     async def create_new(self, name, icon='', arms='', requirements='{}'):
         tablename = brigades.Brigades.__tablename__

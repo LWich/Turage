@@ -122,6 +122,7 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
     if talent not in ["a", "b", "c"]:
         return JSONResponse(content=base.BaseResponse(message="Invalid talent name").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     user_id = payload["user_id"]
+    user_repo = user_repository.UserRepository(session)
     resource_repo = resource_repository.ResourcesRepository(session)
     brigade_repo = brigades_repository.Brigades(session)
     if not await resource_repo.has_enough_resources(user_id, {"soap": 50}):
@@ -130,6 +131,10 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
     talent_num = getattr(upgrades, f"talent_{talent}")
     if talent_num >= 30:
         return JSONResponse(content=base.BaseResponse(message="It is max").model_dump(), status_code=status.HTTP_400_BAD_REQUEST) 
+    if talent == 'a':
+        await brigade_repo.change_max_members(brigade_id)
+    elif talent == 'c':
+        await user_repo.plus_field(user_id, 'max_limit')
     await resource_repo.update_recources(user_id, {"soap": -50})
     await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
