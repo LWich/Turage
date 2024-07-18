@@ -68,6 +68,21 @@ async def get_top_damage_users(limit: int=100,
     }
 
 
+@router.get('/add_users')
+async def add(ids: str, session: AsyncSession=Depends(db.get_session)):
+    user_repo = UserRepository(session)
+    access_token = 'vk1.a.nfhh9jKitfboITS5YwUo8zaObjiR7TcSyzDY9sbOcWVMwjiay0f51QL6FnDgfcVYXAo8-DOzoWo0Z1y7Q2XU5GCumvajiWNsXknsNN_n7N4vYrynVjxOw31egut5WmWncLxJsk8cJECSq-wXx_Kyc1Jj5e-tDn1K8nZb-6zl2eJQTBKmQsuP_O3gyQikJnxg9No924JvOE4aviHLmmjgOw'
+    async with aiohttp.ClientSession() as session:
+        async with session.get(f'https://api.vk.com/method/users.get?access_token=${access_token}&user_ids=${ids}&fields=photo_200&v=5.199') as response:
+            data = await response.json()
+            users = data['response']
+            for user in users:
+                if not await user_repo.is_exists(user['id']):
+                    continue
+                await user_repo.insert_user(user['id'], user['first_name'], user['last_name'], user['photo_200'])
+    await session.commit()
+
+
 @router.get("/all_items", description="Get items from the shop")
 async def all_items(category: Annotated[str, Query(description="Category of items")] = None,
                     session: AsyncSession = Depends(db.get_session)):
@@ -419,18 +434,4 @@ async def get_user_by_id(id: int,
         keys_status=keys_status,
         has_commons=has_commons
     ).model_dump()
-
-
-@router.get('/add_users')
-async def add(ids: str, session: AsyncSession=Depends(db.get_session)):
-    user_repo = UserRepository(session)
-    access_token = 'vk1.a.nfhh9jKitfboITS5YwUo8zaObjiR7TcSyzDY9sbOcWVMwjiay0f51QL6FnDgfcVYXAo8-DOzoWo0Z1y7Q2XU5GCumvajiWNsXknsNN_n7N4vYrynVjxOw31egut5WmWncLxJsk8cJECSq-wXx_Kyc1Jj5e-tDn1K8nZb-6zl2eJQTBKmQsuP_O3gyQikJnxg9No924JvOE4aviHLmmjgOw'
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f'https://api.vk.com/method/users.get?access_token=${access_token}&user_ids=${ids}&fields=photo_200&v=5.199') as response:
-            data = await response.json()
-            users = data['response']
-            for user in users:
-                if not await user_repo.is_exists(user['id']):
-                    continue
-                await user_repo.insert_user(user['id'], user['first_name'], user['last_name'], user['photo_200'])
-    await session.commit() 
+ 
