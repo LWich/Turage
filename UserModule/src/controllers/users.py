@@ -133,15 +133,15 @@ async def buy_item(item_id: Annotated[int, Query(description="ID of item which u
     response = base.BaseResponse(message='')
     user_id = payload["user_id"]
     items_repo = ItemsRepository(session)
-    user_repo = UserRepository(session)
     src_repo = ResourcesRepository(session)
     users_and_items_repo = UsersItemsRepository(session)
     cost = json.loads(await items_repo.get_by_id(item_id, "cost"))
-    if not await src_repo.has_enough_resources(user_id, cost):
+    if cost and not await src_repo.has_enough_resources(user_id, cost):
         response.message = 'not enough cost'
         return JSONResponse(response.model_dump(), 400)
-    cost = {key: -value for key, value in cost.items()}
-    await src_repo.update_recources(user_id, cost)
+    if cost:
+        cost = {key: -value for key, value in cost.items()}
+        await src_repo.update_recources(user_id, cost)
     await users_and_items_repo.add_item(user_id, item_id)
     await session.commit()
     response.message = 'OK'

@@ -310,7 +310,7 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
     user_repo = UserRepository(session)
     boss_session_hub = BossSessionHubRepository(session)
 
-    strength = await resources_repo.select_resources_by_user_id(user_id, 'strength')
+    strength = await resources_repo.select_resources_by_user_id(user_id, Resources.strength)
     session_obj = await session_repo.select_session(user_id)
     await boss_session_hub.get_damage(session_obj.hub_id, strength)
     
