@@ -55,7 +55,9 @@ async def has_session(payload=Depends(get_payload),
             'level': hub.level,
             'top': [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users],
             'damage': session_obj.damage,
-            'type': hub.type
+            'type': hub.type,
+            'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+            'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }
         if hub.health <= 0:
             await boss_session_hub_repo.delete_hub(session_obj.hub_id)

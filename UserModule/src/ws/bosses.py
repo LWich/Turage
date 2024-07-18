@@ -205,6 +205,12 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     hub = await boss_session_hub.select_hub(session.hub_id)
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
+    talant_damage = total_damage
+    i = 0
+    while talant_damage - int(5000 * (1.01 ** (i + 1))) > 0:
+        talant_damage -= int(5000 * (1.01 ** i))
+        i += 1
+
     response = {'id': user_id,
                 'health': hub.health,
                 'poison': session.poison,
@@ -217,7 +223,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'poison_damage': session.total_poison_damage,
                 'total_talant_points': talants['total_talant_points'],
                 'talant_points': talants['talant_points'],
-                'total_damage': total_damage,
+                'total_damage': talant_damage,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'start_time': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'need_damage': int(5000 * (1.01 ** talants['total_talant_points']))}
@@ -438,17 +444,22 @@ async def websocket_endpoint(websocket: WebSocket,
             session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_hub_repo.delete_hub(session_obj.hub_id)
 
-            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
-            last_fight_info['status'] = 102
-            last_fight_info['info'] = {
-                'id': id,
-                'level': hub.level,
-                'time': hub.time.strftime('%H:%M:%S'),
-                'top': top,
-                'damage': session_obj.damage,
-                'type': hub.type
-            }
-            await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
+            users_ids = await boss_session_repo.select_users_ids(user_id)
+            for user_id in users_ids:
+                last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+                last_fight_info['status'] = 102
+                last_fight_info['info'] = {
+                    'id': id,
+                    'level': hub.level,
+                    'time': hub.time.strftime('%H:%M:%S'),
+                    'top': top,
+                    'damage': session_obj.damage,
+                    'type': hub.type,
+                    'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                    'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+                }
+                await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
             await session.commit()
             await websocket.close(reason='102')
@@ -470,7 +481,9 @@ async def websocket_endpoint(websocket: WebSocket,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'top': top,
                 'damage': session_obj.damage,
-                'type': hub.type
+                'type': hub.type,
+                'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
@@ -527,7 +540,9 @@ async def websocket_endpoint(websocket: WebSocket,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'top': top,
                 'damage': session_obj.damage,
-                'type': hub.type
+                'type': hub.type,
+                'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
