@@ -10,8 +10,10 @@ networks:
   common:
 
 configs:
-  nginx:
+  nginx-default:
     file: default.conf
+  nginx:
+    file: nginx.conf
 
 services:
   database:
@@ -141,8 +143,10 @@ services:
       - users
       - auth
     configs:
-      - source: nginx
+      - source: nginx-default
         target: "/etc/nginx/conf.d/default.conf"
+      - source: nginx
+        target: "/etc/nginx/nginx.conf"
     networks:
       - common
     ports:
