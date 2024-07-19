@@ -69,11 +69,11 @@ async def get_top_damage_users(limit: int=100,
 
 
 @router.get('/add_users')
-async def add(ids: str, session: AsyncSession=Depends(db.get_session)):
+async def add(ids: str, payload: dict[str, Any]=Depends(depends.get_payload), session: AsyncSession=Depends(db.get_session)):
+    vk_token = payload['vk_token']
     user_repo = UserRepository(session)
-    access_token = 'vk1.a.nfhh9jKitfboITS5YwUo8zaObjiR7TcSyzDY9sbOcWVMwjiay0f51QL6FnDgfcVYXAo8-DOzoWo0Z1y7Q2XU5GCumvajiWNsXknsNN_n7N4vYrynVjxOw31egut5WmWncLxJsk8cJECSq-wXx_Kyc1Jj5e-tDn1K8nZb-6zl2eJQTBKmQsuP_O3gyQikJnxg9No924JvOE4aviHLmmjgOw'
     async with aiohttp.ClientSession() as session:
-        async with session.get(f'https://api.vk.com/method/users.get?access_token=${access_token}&user_ids=${ids}&fields=photo_200&v=5.199') as response:
+        async with session.get(f'https://api.vk.com/method/users.get?access_token=${vk_token}&user_ids=${ids}&fields=photo_200&v=5.199') as response:
             data = await response.json()
             users = data['response']
             for user in users:
