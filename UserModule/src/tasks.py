@@ -216,14 +216,7 @@ def clear_limit_attacks():
     )
 
     cur = conn.cursor()
-
-    cur.execute('SELECT id FROM users')
-    users = cur.fetchall()
-
-    for user in users:
-        id = user[0]
-        cur.execute(f'UPDATE bosses_users SET boss_limit=(SELECT max_limit FROM users WHERE id={id} LIMIT 1) WHERE user_id={id}')
-
+    cur.execute('UPDATE bosses_users SET boss_limit=u.max_limit FROM users u WHERE bosses_users.user_id = u.id')
     conn.commit()
     conn.close()
 
@@ -247,7 +240,7 @@ def setup_periodic_tasks(sender, **kwargs):
                              name='update users quest every day')
     sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_interaction.s(),
-                             name='add limits of attacks')
+                             name='clear interactions')
     sender.add_periodic_task(300.0,
                              add_energy.s(),
                              name='add energy')
