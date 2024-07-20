@@ -136,10 +136,10 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
         await brigade_repo.change_max_members(brigade_id)
     elif talent == 'b':
         for id in members:
-            await resource_repo.update_recources(id, {'max_energy': 1})
+            await resource_repo.update_recources(id[0], {'max_energy': 1})
     elif talent == 'c':
         for id in members:
-            await user_repo.plus_field(id, 'max_limit')
+            await user_repo.plus_field(id[0], 'max_limit')
     await resource_repo.update_recources(user_id, {"soap": -50})
     await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)

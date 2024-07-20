@@ -6,6 +6,7 @@ class BossResponse(BaseModel):
     id: int 
     limit: int 
     max_limit: int
+    background: str
     image: str
     name: str
     poison: int

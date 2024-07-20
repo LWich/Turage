@@ -132,7 +132,7 @@ async def get_bossess(type: str,
                 count = item.amount
 
         boss_user = await boss_user_repo.get_boss_user(boss.id, user_id)
-        limit = 6
+        limit = user.max_limit
         if boss_user:
             limit = boss_user.boss_limit
 
@@ -154,6 +154,7 @@ async def get_bossess(type: str,
                                      keys=boss.keys,
                                      user_keys=boss.user_keys,
                                      victories=boss.victories,
+                                     background=boss.background or '',
                                      achievements_1=boss.achievements_1,
                                      achievements_2=boss.achievements_2,
                                      achievements_3=boss.achievements_3).model_dump())

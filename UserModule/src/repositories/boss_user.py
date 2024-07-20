@@ -2,6 +2,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from models.boss_user import BossUser
+from models.user import User
 from models.boss_session import BossSession
 
 
@@ -11,11 +12,12 @@ class BossUserRepository:
 
     async def setup_boss_user(self, id: int, user_id: int):
         tablename = BossUser.__tablename__
+        user_tablename = User.__tablename__
         stmt = sa.text('''
-        INSERT INTO {0} (user_id, boss_id) 
-        SELECT {1}, {2} WHERE NOT EXISTS (SELECT 1 
+        INSERT INTO {0} (user_id, boss_id, boss_limit) 
+        SELECT {1}, {2}, (SELECT max_limit FROM {3} WHERE id={1} LIMIT 1) WHERE NOT EXISTS (SELECT 1 
         FROM {0} WHERE user_id={1} AND boss_id={2})
-        '''.format(tablename, user_id, id))
+        '''.format(tablename, user_id, id, user_tablename))
 
         await self.session.execute(stmt)
     

@@ -43,3 +43,4 @@ class Boss(db.Base):
     item_id_2 = sa.Column('item_id_2', sa.Integer)
     item_id_3 = sa.Column('item_id_3', sa.Integer)
     image = sa.Column('image', FileType(FileSystemStorage(path=config.MEDIA_PATH)))
+    background = sa.Column('background', FileType(FileSystemStorage(path=config.MEDIA_PATH)))
