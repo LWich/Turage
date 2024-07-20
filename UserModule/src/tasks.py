@@ -63,7 +63,7 @@ def generate_jail_id():
 
     cur = conn.cursor()
     cur.execute('''
-    UPDATE users SET has_zapret=false, zapret_type=0, take_date=NULL;
+    UPDATE users SET has_zapret=false, zapret_type=0, take_zapret=NULL;
     ''')
     conn.commit()
     conn.close()
