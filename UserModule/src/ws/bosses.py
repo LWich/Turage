@@ -171,12 +171,16 @@ async def calculate_damage(user_id: int, session: AsyncSession):
         if upgrades.second_damage_poison_cig == 42:
             poison_damage += 1000       
 
-    if await user_repo.has_zapret(user_id):
-        zapret = await user_repo.get_zapret(user_id)
-        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
+    import logging
+    zapret = await user_repo.get_zapret(user_id)
+    zapret_type = zapret.zapret_type
+    logging.info(zapret_type)
+    if zapret_type != 0:
+        logging.info(zapret.take_zapret)
+        logging.info((datetime.now() - zapret.take_zapret).total_seconds() // 3600)
+        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 < 0:
             await user_repo.update_zapret(user_id)
         else:
-            zapret_type = zapret.zapret_type
             match zapret_type:
                 case 1:
                     knife_damage *= 1.5
@@ -546,6 +550,23 @@ async def websocket_endpoint(websocket: WebSocket,
                 'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
+
+            zapret = await user_repo.get_zapret(user_id)
+            zapret_type = zapret.zapret_type
+            if zapret_type != 0:
+                if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
+                    await user_repo.update_zapret(user_id)
+                else:
+                    resource = ''
+                    match zapret_type:
+                        case 1:
+                            resource = 'knife'
+                        case 2:
+                            resource = 'makeshift'
+                        case 3:
+                            resource = 'poison'
+                    await resources_repo.update_recources(user_id, {resource: 250})
+
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
 
         await boss_session_hub_repo.delete_hub(hub.id)
