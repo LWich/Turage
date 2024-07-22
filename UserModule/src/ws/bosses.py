@@ -171,13 +171,9 @@ async def calculate_damage(user_id: int, session: AsyncSession):
         if upgrades.second_damage_poison_cig == 42:
             poison_damage += 1000       
 
-    import logging
     zapret = await user_repo.get_zapret(user_id)
     zapret_type = zapret.zapret_type
-    logging.info(zapret_type)
     if zapret_type != 0:
-        logging.info(zapret.take_zapret)
-        logging.info((datetime.now() - zapret.take_zapret).total_seconds() // 3600)
         if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 < 0:
             await user_repo.update_zapret(user_id)
         else:

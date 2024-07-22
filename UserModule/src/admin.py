@@ -15,6 +15,8 @@ class QuestView(ModelView, model=quest.Quest):
 
 class UpgradesView(ModelView, model=Upgrades):
     can_delete = False 
+
+    form_include_pk = True
     
     column_list = [
         Upgrades.user_id,
