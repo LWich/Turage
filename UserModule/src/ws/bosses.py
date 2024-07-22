@@ -196,6 +196,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     user_repo = UserRepository(session)
     boss_session_hub = BossSessionHubRepository(session)
     resources_repo = ResourcesRepository(session)
+    boss_repo = BossRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     total_damage = await user_repo.select_user_info_for_boss(user_id)
@@ -215,10 +216,15 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
         talant_damage -= int(5000 * (1.01 ** i))
         i += 1
 
+    boss = await boss_repo.select_boss(hub.boss_id)
+
+    cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
+
     response = {'id': user_id,
                 'health': hub.health,
                 'poison': session.poison,
                 'top': top,
+                'max_hp': boss.health * cof,
                 'makeshift': session.makeshift,
                 'strength': strength,
                 'knife': session.knife,
