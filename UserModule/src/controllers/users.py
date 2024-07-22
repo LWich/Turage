@@ -85,8 +85,12 @@ async def add(ids: str, payload: dict[str, Any]=Depends(depends.get_payload), se
 
 @router.get("/all_items", description="Get items from the shop")
 async def all_items(category: Annotated[str, Query(description="Category of items")] = None,
+                    payload: dict[str, Any]=Depends(depends.get_payload),
                     session: AsyncSession = Depends(db.get_session)):
+    user_id = payload['user_id']
+
     items_repo = ItemsRepository(session)
+    user_items_repo = UsersItemsRepository(session)
     if category is None:
         res = await items_repo.get_all_items()
     else:
@@ -96,8 +100,14 @@ async def all_items(category: Annotated[str, Query(description="Category of item
             res = await items_repo.get_items_by_category(f"('{category}')")
     ls = list()
     for item in res:
+        max_count = await items_repo.get_by_id(item.id, 'max_count')
+        item_obj = await user_items_repo.get_item_by_id(user_id, item.id)
+        if not item_obj:
+            count = 0
+        else:
+            count = item_obj.amount
         ls.append({"id": item.id, "type": item.type, "name": item.name, "image": item.image,
-                "cost": item.cost, "damage": item.damage, "energy": item.energy, "time": item.time,
+                "cost": item.cost, "damage": item.damage, "max_count": max_count, "count": count, "energy": item.energy, "time": item.time,
                 "acquire_method": item.acquire_method, "description": item.description})
     return ls
 
