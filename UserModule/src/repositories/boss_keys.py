@@ -23,7 +23,6 @@ class BossKeysRepository:
     async def has_enough_keys(self, id: int, user_id: int):
         boss_tablename = Boss.__tablename__
         boss_keys_tablename = BossKeys.__tablename__
-        
         stmt = sa.text('''
         SELECT (ABS({0}.amount) - ABS({1}.keys)) AS keys
         FROM {0}

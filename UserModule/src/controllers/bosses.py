@@ -171,7 +171,7 @@ async def start_session(id: int,
     """
     Start fight session, get values like health for boss by his level
     """
-    if req.level not in (1, 2, 3):
+    if req.level not in (1, 2, 3, 4):
         raise HTTPException(400, 'unknown boss` level')
     
     user_id = payload['user_id']
@@ -181,20 +181,24 @@ async def start_session(id: int,
     session_repo = BossSessionRepository(session)
     boss_user_repo = BossUserRepository(session)
     user_repo = UserRepository(session)
+    boss_repo = BossRepository(session)
     users_items_repo = UsersItemsRepository(session)
     brigades_repo = Brigades(session)
 
     users_ids = []
-    if req.type == 'common':
-        endpoint = vk.VKEndpoint(client)
-        frineds_ids = await endpoint.get_friend(payload['vk_token'])
-        users_ids = frineds_ids['response']['items']
-    elif req.type == 'brigade':
-        brigade_id, = await brigades_repo.get_brigade(user_id)
-        if not brigade_id:
-            raise HTTPException(400, 'has not brigade')
-        members = await brigades_repo.get_members(brigade_id)
-        users_ids =  list(x.user_id for x in members)
+    if req.level != 4:
+        if req.type == 'common':
+            endpoint = vk.VKEndpoint(client)
+            frineds_ids = await endpoint.get_friend(payload['vk_token'])
+            users_ids = frineds_ids['response']['items']
+        elif req.type == 'brigade':
+            brigade_id, = await brigades_repo.get_brigade(user_id)
+            if not brigade_id:
+                raise HTTPException(400, 'has not brigade')
+            members = await brigades_repo.get_members(brigade_id)
+            users_ids =  list(x.user_id for x in members)
+    else:
+        users_ids.append(user_id)
 
     boss_user = await boss_user_repo.get_boss_user(id, user_id)
     if boss_user and boss_user.boss_limit <= 0:
@@ -233,7 +237,8 @@ async def start_session(id: int,
             if (keys.expires - datetime.today()).days <= 0:
                 await users_items_repo.delete_item(user_id, keys.item_id)
         else:
-            if not await boss_keys_repo.has_enough_keys(id, user_id):
+            boss_obj = await boss_repo.select_boss(id)
+            if boss_obj.keys != 0 and not await boss_keys_repo.has_enough_keys(id, user_id):
                 raise HTTPException(400, 'user has not enough keys')
             await boss_keys_repo.substract_keys(id, user_id)
 
@@ -253,7 +258,7 @@ async def get_rewards_by_level(id: int,
                                payload=Depends(get_payload),
                                session: AsyncSession=Depends(get_session)):
     """
-    level start from 1 to 3
+    level start from 1 to 4
     """
     user_id = payload['user_id']
 
