@@ -4,6 +4,76 @@ from models.upgrades import Upgrades
 import config
 from sqladmin.authentication import AuthenticationBackend
 import jwt
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import  RedirectResponse, Response
+from sqladmin.authentication import login_required
+from sqladmin import Admin
+
+
+
+class PrisonsDayAdmin(Admin):
+    @login_required
+    async def edit(self, request: Request) -> Response:
+        """Edit model endpoint."""
+
+        await self._edit(request)
+
+        identity = request.path_params["identity"]
+        model_view = self._find_model_view(identity)
+        
+        model = await model_view.get_object_for_edit(request)
+        if not model:
+            raise HTTPException(status_code=404)
+
+        Form = await model_view.scaffold_form()
+        context = {
+            "obj": model,
+            "model_view": model_view,
+            "form": Form(obj=model, data=self._normalize_wtform_data(model)),
+        }
+
+        if request.method == "GET":
+            return await self.templates.TemplateResponse(
+                request, model_view.edit_template, context
+            )
+
+        form_data = await self._handle_form_data(request, model)
+        form = Form(form_data)
+        if not form.validate():
+            context["form"] = form
+            return await self.templates.TemplateResponse(
+                request, model_view.edit_template, context, status_code=400
+            )
+
+        form_data_dict = self._denormalize_wtform_data(form.data, model)
+        try:
+            if model_view.save_as and form_data.get("save") == "Save as new":
+                obj = await model_view.insert_model(request, form_data_dict)
+            else:
+                import logging
+                logging.info(form_data_dict)
+                logging.info(model.image.__str__())
+                if form_data.get("image") and form_data_dict['image'].filename == model.image.__str__().replace('media/', ''):
+                    del form_data_dict["image"]
+                if form_data.get("background") and form_data_dict['background'].filename == model.background.__str__().replace('media/', ''):
+                    del form_data_dict["background"]
+                obj = await model_view.update_model(
+                    request, pk=request.path_params["pk"], data=form_data_dict
+                )
+        except Exception as e:
+            context["error"] = str(e)
+            return await self.templates.TemplateResponse(
+                request, model_view.edit_template, context, status_code=400
+            )
+
+        url = self.get_save_redirect_url(
+            request=request,
+            form=form_data,
+            obj=obj,
+            model_view=model_view,
+        )
+        return RedirectResponse(url=url, status_code=302)
 
 
 class QuestView(ModelView, model=quest.Quest):
@@ -171,6 +241,8 @@ class KatalaView(ModelView, model=katala.Katala):
 
 
 class CommonView(ModelView, model=common.Common):
+    can_delete = False 
+    can_create = False
     column_list = [common.Common.id,
                    common.Common.price,
                    common.Common.energy,
@@ -188,9 +260,11 @@ class CommonView(ModelView, model=common.Common):
 class UsersCommonView(ModelView, model=commons_user.CommonsUser):
     name_plural = "Users commons"
     name = name_plural
+    form_include_pk = True
     column_list = [commons_user.CommonsUser.id,
                    commons_user.CommonsUser.common_id,
                    commons_user.CommonsUser.days,
+                   commons_user.CommonsUser.user_id,
                    commons_user.CommonsUser.take_date]
 
 

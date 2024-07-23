@@ -25,11 +25,9 @@ import controllers.crow as crow
 import controllers.yard as yard
 import ws.ws as ws
 
-from admin import ( UserView, UsersCommonView, UsersItemsView, 
+from admin import ( PrisonsDayAdmin, UserView, UsersCommonView, UsersItemsView, 
                     ResourcesView, ItemsView, PokerView, KatalaView, 
                     CommonView, AdminAuth, BossView, QuestView, UpgradesView )
-
-from sqladmin import Admin
 
 
 if not os.path.exists("logs"):
@@ -77,7 +75,7 @@ app.include_router(keys.router)
 
 engine = storage.db.get_engine()
 authentication_backend = AdminAuth(secret_key="...")
-admin = Admin(app=app, engine=engine, authentication_backend=authentication_backend)
+admin = PrisonsDayAdmin(app=app, engine=engine, authentication_backend=authentication_backend)
 admin.add_view(UserView)
 admin.add_view(PokerView)
 admin.add_view(KatalaView)
