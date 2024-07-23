@@ -37,6 +37,7 @@ class BossRewardsResponse(BaseModel):
     toilet_paper: int
     sugar: int
     max_count: int | None 
+    rubles: int
     count: int | None
 
 class BossSessionRequest(BaseModel):

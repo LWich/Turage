@@ -120,6 +120,8 @@ async def get_rewards_from_box(id: int,
         case 'set':
             item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
             await user_items_repo.add_item(user_id, item_id)
+            item = await user_items_repo.get_item_by_id(user_id, item_id)
+            value = item.amount
         case _:
             await resources_repo.update_recources(user_id, {reward: value})
 

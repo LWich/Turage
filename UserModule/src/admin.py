@@ -51,9 +51,6 @@ class PrisonsDayAdmin(Admin):
             if model_view.save_as and form_data.get("save") == "Save as new":
                 obj = await model_view.insert_model(request, form_data_dict)
             else:
-                import logging
-                logging.info(form_data_dict)
-                logging.info(model.image.__str__())
                 if form_data.get("image") and form_data_dict['image'].filename == model.image.__str__().replace('media/', ''):
                     del form_data_dict["image"]
                 if form_data.get("background") and form_data_dict['background'].filename == model.background.__str__().replace('media/', ''):

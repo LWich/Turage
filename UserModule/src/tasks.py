@@ -88,7 +88,7 @@ def add_energy():
 
     cur = conn.cursor()
 
-    cur.execute('UPDATE resources SET energy=LEAST(energy+1, max_energy)')
+    cur.execute('UPDATE resources SET energy=CASE WHEN energy + 1 < max_energy THEN energy + 1 ELSE energy END')
 
     cur.close()
     conn.commit()
@@ -241,7 +241,7 @@ def setup_periodic_tasks(sender, **kwargs):
     sender.add_periodic_task(crontab(minute=0, hour=0),
                              clear_interaction.s(),
                              name='clear interactions')
-    sender.add_periodic_task(300.0,
+    sender.add_periodic_task(180.0,
                              add_energy.s(),
                              name='add energy')
     sender.add_periodic_task(

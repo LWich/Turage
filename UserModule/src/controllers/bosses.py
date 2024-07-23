@@ -287,6 +287,7 @@ async def get_rewards_by_level(id: int,
                                    authority=boss.authority,
                                    sugar=boss.sugar,
                                    max_count=max_count,
+                                   rubles=boss.rubles,
                                    count=count).model_dump()
     item_id = getattr(boss, f'item_id_{level}')
     if item_id:
@@ -304,7 +305,8 @@ async def get_rewards_by_level(id: int,
                                authority=getattr(boss, f'authority_{level}'),
                                sugar=getattr(boss, f'sugar_{level}'),
                                max_count=max_count,
-                               count=count).model_dump()
+                               count=count,
+                               rubles=getattr(boss, f'rubles_{level}')).model_dump()
 
 
 @router.get('/talants', response_model=List[int])

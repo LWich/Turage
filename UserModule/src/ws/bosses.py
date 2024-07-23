@@ -515,6 +515,7 @@ async def websocket_endpoint(websocket: WebSocket,
                 'makeshift': boss.makeshift,
                 'poison': boss.poison,
                 'toilet_paper': boss.toilet_paper,
+                'rubles': boss.rubles
             }
             if level != 1:
                 resources = {
@@ -525,6 +526,7 @@ async def websocket_endpoint(websocket: WebSocket,
                     'makeshift': getattr(boss, f'makeshift_{level}'),
                     'poison': getattr(boss, f'poison_{level}'),
                     'toilet_paper': getattr(boss, f'toilet_paper_{level}'),
+                    'rubles': getattr(boss, f'rubles_{level}')
                 }
             await resources_repo.update_recources(user_id, resources)
 
