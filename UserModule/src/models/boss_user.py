@@ -13,3 +13,4 @@ class BossUser(db.Base):
     achievements_1 = sa.Column('achievements_1', sa.Integer, default=0)
     achievements_2 = sa.Column('achievements_2', sa.Integer, default=0)
     achievements_3 = sa.Column('achievements_3', sa.Integer, default=0)
+    achievements_4 = sa.Column('achievements_4', sa.Integer, default=0)

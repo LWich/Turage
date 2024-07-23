@@ -157,7 +157,8 @@ async def get_bossess(type: str,
                                      background=boss.background or '',
                                      achievements_1=boss.achievements_1,
                                      achievements_2=boss.achievements_2,
-                                     achievements_3=boss.achievements_3).model_dump())
+                                     achievements_3=boss.achievements_3,
+                                     achievements_4=boss.achievements_4).model_dump())
 
     return response
 

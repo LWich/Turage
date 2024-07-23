@@ -88,7 +88,7 @@ def add_energy():
 
     cur = conn.cursor()
 
-    cur.execute('UPDATE resources SET energy=energy+1')
+    cur.execute('UPDATE resources SET energy=LEAST(energy+1, max_energy)')
 
     cur.close()
     conn.commit()
