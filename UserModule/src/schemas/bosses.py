@@ -25,6 +25,7 @@ class BossResponse(BaseModel):
     achievements_1: int 
     achievements_2: int 
     achievements_3: int 
+    achievements_4: int 
 
 
 class BossRewardsResponse(BaseModel):
