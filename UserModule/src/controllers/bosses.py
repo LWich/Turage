@@ -10,7 +10,7 @@ from fastapi import ( APIRouter, Depends, HTTPException )
 from storage.db import get_session
 from utils.depends import get_payload
 
-from schemas.bosses import ( BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse, LastFightInfo )
+from schemas.bosses import ( BuySkill, BossResponse, BossRewardsResponse, BossSessionRequest, BuyTalantRequest, HasSessionResponse, LastFightInfo, SkillsRespose )
 from schemas.base import BaseResponse
 import lib.vk as vk
 import utils.depends as depends
@@ -248,6 +248,60 @@ async def start_session(id: int,
 
         await session_repo.setup_boss_session(user_id, hub_id)
 
+    await session.commit()
+
+    return BaseResponse(message='OK').model_dump()
+
+
+@router.get('/skills', response_model=SkillsRespose)
+async def get_skills(payload=Depends(get_payload),
+                     session: AsyncSession=Depends(get_session)):
+    user_id = payload['user_id']
+
+    user_repo = UserRepository(session)
+    skills = await user_repo.select_json(user_id, 'skills')
+
+    response = {}
+
+    for i in range(1, 4):
+        response[f'skill_{i}'] = True
+        if not skills[f'skill_{i}']:
+            response[f'skill_{i}'] = False
+            continue
+        skill = datetime.strptime(skills[f'skill_{i}'], '%Y-%m-%d %H:%M:%S')
+        if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+            skills[f'skill_{i}'] = ''
+            response[f'skill_{i}'] = False
+
+    await user_repo.update(user_id, {'skills': json.dumps(skills)})
+
+    await session.commit()
+
+    return response
+
+
+@router.post('/skills', response_model=BaseResponse)
+async def buy_skill(req: BuySkill, 
+                    payload=Depends(get_payload),
+                    session: AsyncSession=Depends(get_session)):
+    user_id = payload['user_id']
+
+    if req.skill_id not in (1, 2, 3):
+        raise HTTPException(400, 'wrong skill id')
+
+    user_repo = UserRepository(session)
+    session_repo = BossSessionRepository(session)
+    hub_repo = BossSessionHubRepository(session)
+
+    skills = await user_repo.select_json(user_id, 'skills')
+
+    if req.skill_id == 3:
+        session_obj = await session_repo.select_session(user_id)
+        hub = await hub_repo.select_hub(session_obj.hub_id)
+        await hub_repo.get_damage(session_obj.hub_id, hub.health * 0.25)
+    skills[f'skill_{req.skill_id}'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    await user_repo.update(user_id, {'skills': json.dumps(skills)})
+    
     await session.commit()
 
     return BaseResponse(message='OK').model_dump()

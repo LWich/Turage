@@ -57,6 +57,16 @@ class BuyTalantRequest(BaseModel):
     talant_type: int
 
 
+class SkillsRespose(BaseModel):
+    skill_1: bool
+    skill_2: bool
+    skill_3: bool
+
+
+class BuySkill(BaseModel):
+    skill_id: int
+
+
 class LastFightInfo(BaseModel):
     status: int 
     info: dict[str, Any]

@@ -169,7 +169,18 @@ async def calculate_damage(user_id: int, session: AsyncSession):
             makeshift_damage += 1000
         
         if upgrades.second_damage_poison_cig == 42:
-            poison_damage += 1000       
+            poison_damage += 1000   
+
+    skills = await user_repo.select_json(user_id, 'skills')
+    if skills['skill_3']:
+        skill = datetime.strptime(skills[f'skill_3'], '%Y-%m-%d %H:%M:%S')
+        if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+            skills[f'skill_3'] = ''
+            await user_repo.update(user_id, {'skills': json.dumps(skills)})
+        else:
+            poison_damage += 1000
+            knife_damage += 1000
+            makeshift_damage += 1000
 
     zapret = await user_repo.get_zapret(user_id)
     zapret_type = zapret.zapret_type
@@ -290,7 +301,18 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     await resources_repo.update_recources(user_id, {resource: -resource_amount})
 
     if randint(1, 100) <= chance:
-        damage *= 2
+        skills = await user_repo.select_json(user_id, 'skills')
+
+        if not skills['skill_1']:
+            damage *= 2
+        else:
+            skill = datetime.strptime(skills[f'skill_1'], '%Y-%m-%d %H:%M:%S')
+            if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+                skills[f'skill_1'] = ''
+                damage *= 2
+                await user_repo.update(user_id, {'skills': json.dumps(skills)})
+            else:
+                damage *= 4
     
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 

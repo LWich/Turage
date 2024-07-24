@@ -36,6 +36,13 @@ class ResourcesRepository:
                 return False
         return True
     
+    async def update_energy(self, user_id: int):
+        tablename = resources_model.Resources.__tablename__
+        stmt = sa.text('''
+        UPDATE {0} SET energy=max_energy WHERE user_id={1}
+        '''.format(tablename, user_id))
+        await self.session.execute(stmt)
+    
     async def update_recources(self, user_id: int, resources: Dict[str, int]):
         tablename = resources_model.Resources.__tablename__
         whereclause = ','.join(f'{resource}={resource}{'+' + str(value) if value >= 0 else value}' for resource, value in resources.items())

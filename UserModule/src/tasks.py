@@ -1,7 +1,7 @@
 import os
 import json
 from random import randint
-from datetime import datetime, timedelta, time
+from datetime import datetime, time
 
 from celery import Celery
 from celery.schedules import crontab

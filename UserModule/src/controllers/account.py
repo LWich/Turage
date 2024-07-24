@@ -3,7 +3,7 @@ from typing import ( Any, List )
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, Request )
+from fastapi import ( APIRouter, Depends, Request, HTTPException )
 
 import lib.vk as vk
 import utils.depends as depends
@@ -16,8 +16,6 @@ import schemas.users as users_schemas
 import schemas.base as base
 from repositories.cards import CardsRepository
 from schemas.jail import UserCards
-
-from utils.decorators import set_news_format
 
 
 router = APIRouter(prefix='/account')
@@ -68,6 +66,23 @@ async def update_account(account: users_schemas.UpdateAccount,
 
     repo = user_repository.UserRepository(session)
     await repo.update(user_id, {'first_name': account.first_name, 'last_name': account.last_name})
+
+    await session.commit()
+
+    return base.BaseResponse(message='OK').model_dump()
+
+
+@router.post('/buy_energy', response_model=base.BaseResponse)
+async def buy_energy(payload: dict[str, Any]=Depends(depends.get_payload),
+                     session: AsyncSession=Depends(db.get_session)):
+    user_id = payload['user_id']
+
+    resources_repo = resources_repository.ResourcesRepository(session)
+    if not await resources_repo.has_enough_resources(user_id, {'soap': 50}):
+        raise HTTPException(400, 'has not enough soap')
+    await resources_repo.update_recources(user_id, {'soap': -50})
+    
+    await resources_repo.update_energy(user_id)
 
     await session.commit()
 
