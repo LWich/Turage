@@ -9,8 +9,8 @@ class BossKeysRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
     
-    async def setup_boss_keys(self, id: int, user_id: int):
-        stmt = sa.insert(BossKeys).values({'boss_id': id, 'user_id': user_id})
+    async def setup_boss_keys(self, id: int, user_id: int, amount: int=0):
+        stmt = sa.insert(BossKeys).values({'boss_id': id, 'user_id': user_id, 'amount': amount})
         await self.session.execute(stmt)
     
     async def has_boss_keys(self, id: int, user_id: int):
@@ -54,7 +54,7 @@ class BossKeysRepository:
         boss_keys_tablename = BossKeys.__tablename__
         stmt = sa.text('''
         UPDATE {0}
-        SET amount=amount+(SELECT keys FROM {1} WHERE boss_id={2} LIMIT 1)
+        SET amount=amount+1
         WHERE user_id={3} AND boss_id={2}
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
         await self.session.execute(stmt)

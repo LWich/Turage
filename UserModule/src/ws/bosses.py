@@ -552,8 +552,14 @@ async def websocket_endpoint(websocket: WebSocket,
                 }
             await resources_repo.update_recources(user_id, resources)
 
-            if await boss_repo.select_boss(boss.id+1):
-                await boss_keys_repo.get_keys(boss.id+1, user_id)
+            boss = await boss_repo.select_boss(id)
+            if boss.boss_id_key:
+                next_boss = await boss_repo.select_boss(boss.boss_id_key)
+                if next_boss and next_boss.keys != 0:
+                    if not boss_keys_repo.has_boss_keys(boss.boss_id_key, user_id):
+                        await boss_keys_repo.setup_boss_keys(boss.boss_id_key, user_id, 1)
+                    else:
+                        await boss_keys_repo.get_keys(boss.boss_id_key, user_id)
             if level == 1 and boss.item_id:
                 await users_items_repo.add_item(user_id, boss.item_id)
             elif level == 2 and boss.item_id_2:

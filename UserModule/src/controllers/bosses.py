@@ -142,7 +142,7 @@ async def get_bossess(type: str,
                                      name=boss.name,
                                      max_count=max_count,
                                      count=count,
-                                     image=boss.image,
+                                     image=boss.image or '',
                                      poison=boss.poison,
                                      makeshift=boss.makeshift,
                                      health=boss.health,
@@ -295,7 +295,7 @@ async def buy_skill(req: BuySkill,
 
     skills = await user_repo.select_json(user_id, 'skills')
 
-    if req.skill_id == 3:
+    if req.skill_id == 2:
         session_obj = await session_repo.select_session(user_id)
         hub = await hub_repo.select_hub(session_obj.hub_id)
         await hub_repo.get_damage(session_obj.hub_id, hub.health * 0.25)
