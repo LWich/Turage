@@ -39,6 +39,7 @@ class BossRewardsResponse(BaseModel):
     max_count: int | None 
     rubles: int
     count: int | None
+    soap: int
 
 class BossSessionRequest(BaseModel):
     level: int

@@ -43,7 +43,7 @@ class BossKeysRepository:
 
         stmt = sa.text('''
         UPDATE {0}
-        SET amount=amount-(SELECT keys FROM {1} WHERE boss_id={2} LIMIT 1)
+        SET amount=0
         WHERE user_id={3} AND boss_id={2}
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
 
