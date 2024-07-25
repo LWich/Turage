@@ -112,7 +112,6 @@ async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     if in_process:
         cards_, changes = await katala_repo.get_characteristic(user_id, "cards", "changes")
         return JSONResponse(content=cards.KatalaCardsAndChangesResponse(cards=cards_, changes=changes).model_dump(), status_code=status.HTTP_200_OK)
-    return JSONResponse(content=cards.KatalaCardsAndChangesResponse(error="No game in process").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
 
 
 @router.get("/switch", response_model=cards.KatalaCardsResponse, description="Switch card with a given number, if enough changes left")
