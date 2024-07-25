@@ -556,7 +556,7 @@ async def websocket_endpoint(websocket: WebSocket,
             if boss.boss_id_key:
                 next_boss = await boss_repo.select_boss(boss.boss_id_key)
                 if next_boss and next_boss.keys != 0:
-                    if not boss_keys_repo.has_boss_keys(boss.boss_id_key, user_id):
+                    if not await boss_keys_repo.has_boss_keys(boss.boss_id_key, user_id):
                         await boss_keys_repo.setup_boss_keys(boss.boss_id_key, user_id, 1)
                     else:
                         await boss_keys_repo.get_keys(boss.boss_id_key, user_id)

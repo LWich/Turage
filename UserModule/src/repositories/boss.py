@@ -24,7 +24,7 @@ class BossRepository:
         LEFT JOIN {1} ON {1}.boss_id = {0}.id AND {1}.user_id = {3}
         LEFT JOIN {2} ON {2}.boss_id = {0}.id AND {1}.user_id = {3}
         WHERE {0}.type='{4}'
-        ORDER BY {0}.id
+        ORDER BY {0}.id, {2}.amount DESC
         '''.format(boss_tablename, boss_user_tablename, boss_keys_tablename, user_id, type))
   
         rows = await self.session.execute(stmt)
