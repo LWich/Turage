@@ -182,8 +182,12 @@ async def take_all_rewards(payload: dict[str, Any]=Depends(depends.get_payload),
     Get rewards for all cards
     """
     user_id = payload['user_id']
+    resources_repo = ResourcesRepository(session)
     repo = CardsUsersRepository(session)
-    await repo.get_all_rewards(user_id)
+    values = await repo.get_min_values(user_id)
+    for obj in values:
+        await repo.update_amount(obj.id, obj.min_value)
+        await resources_repo.update_recources(user_id, {'sugar': obj.sugar * obj.min_value, 'cigarettes': obj.cigarettes * obj.min_value})
     await session.commit()
     return BaseResponse(message='OK').model_dump()
 

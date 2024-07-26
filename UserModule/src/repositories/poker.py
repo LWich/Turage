@@ -20,6 +20,22 @@ DATE_FMT = "%Y-%m-%d"
 class PokerRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
+
+    async def update_combination(self, user_id: int, combimation: int):
+        stmt = sa.update(poker_table.Poker).values({
+            'combination': combimation, 
+            'last_take_combination': datetime.now()
+        }).where(poker_table.Poker.user_id == user_id)
+        await self.session.execute(stmt)
+
+    async def last_best_combination(self):
+        tablename = poker_table.Poker.__tablename__
+        stmt = sa.text('SELECT user_id FROM {0} WHERE combination != 0 ORDER BY combination DESC, last_take_combination DESC'.format(tablename))
+        rows = await self.session.execute(stmt)
+        row = rows.first()
+        if not row:
+            return None 
+        return row[0]
     
     async def get_characteristic(self, user_id: int, *characteristics: tuple[str]) -> int:
         tablename = poker_table.Poker.__tablename__

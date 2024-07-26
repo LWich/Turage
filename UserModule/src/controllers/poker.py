@@ -28,7 +28,6 @@ router = APIRouter(prefix='/poker')
 DATE_FMT = "%Y-%m-%d"
 CROW_ID = 0
 KEYS_ID = 1
-LAST_AA = ""
 
 GRADES = {"J": 11, "Q": 12, "K": 13, "A": 14}
 GRADES.update({str(x): x for x in range(2, 11)})
@@ -101,10 +100,8 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     sorted_cards = ",".join(sorted(cards_.split()))
     if re.match("10.,J.,Q.,K.,A.", sorted_cards):
         await items_repo.add_item(user_id, CROW_ID)
-        user_repo = user_repository.UserRepository(session)
         item_, resource_ = CROW_ID, None
-        global LAST_AA
-        LAST_AA = await user_repo.select_image(user_id)
+        await poker_repo.update_combination(user_id, 9)
     elif len(set(suit)) == 1 and check_street(value):
         await news_repo.add_news('выйграл в покере флеш рояль', user_id)
         keys = await items_repo.get_keys(user_id)
@@ -117,29 +114,38 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
                                     active=True,
                                     expires=expires.strftime('%Y-%m-%d %H:%M:%S'))
         item_, resource_ = KEYS_ID, None
+        await poker_repo.update_combination(user_id, 8)
     elif 4 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"soap": 1000})
+        await poker_repo.update_combination(user_id, 4)
         item_, resource_ = None, json.dumps({"soap": 1000})
     elif len(set(value)) == 2:
         await resources_repo.update_recources(user_id, {"poison": 50000})
+        await poker_repo.update_combination(user_id, 7)
         item_, resource_ = None, json.dumps({"poison": 50000})
     elif len(set(suit)) == 1:
         await resources_repo.update_recources(user_id, {"soap": 100})
+        await poker_repo.update_combination(user_id, 2)
         item_, resource_ = None, json.dumps({"soap": 100})
     elif check_street(value):
         await resources_repo.update_recources(user_id, {"makeshift": 20000})
+        await poker_repo.update_combination(user_id, 6)
         item_, resource_ = None, json.dumps({"makeshift": 20000})
     elif 3 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"match": 300})
+        await poker_repo.update_combination(user_id, 3)
         item_, resource_ = None, json.dumps({"match": 300})
     elif len(set(value)) == 3:
         await resources_repo.update_recources(user_id, {"knife": 10000})
+        await poker_repo.update_combination(user_id, 5)
         item_, resource_ = None, json.dumps({"knife": 10000})
     elif len(set(value)) == 4:
         await resources_repo.update_recources(user_id, {"tickets": 50})
+        await poker_repo.update_combination(user_id, 1)
         item_, resource_ = None, json.dumps({"tickets": 50})
     else:
         await resources_repo.update_recources(user_id, {"match": 50})
+        await poker_repo.update_combination(user_id, 1)
         item_, resource_ = None, json.dumps({"match": 50})
     await poker_repo.stop_game(user_id)
     await session.commit()
@@ -174,7 +180,13 @@ async def get_game(payload: Dict[str, Any] = Depends(depends.get_payload),
 
 @router.get("/player", response_model=base.BaseResponse, description="Returns image of last lyckiest player")
 async def get_framed(session: AsyncSession = Depends(db.get_session)):
-    return JSONResponse(content=base.BaseResponse(message=LAST_AA).model_dump(), status_code=status.HTTP_200_OK)
+    poker_repo = poker_repository.PokerRepository(session)
+    user_repo = user_repository.UserRepository(session)
+    user_id = await poker_repo.last_best_combination()
+    image = ''
+    if user_id:
+        image = await user_repo.select_image(user_id)
+    return JSONResponse(content=base.BaseResponse(message=image).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get("/level", response_model=base.BaseResponse, description="Returns level of player")

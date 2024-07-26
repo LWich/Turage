@@ -12,3 +12,5 @@ class Poker(db.Base):
     cards = sa.Column('cards', sa.String, nullable=False)
     changes = sa.Column('changes', sa.Integer, nullable=False)
     in_process = sa.Column('in_process', sa.Boolean)
+    combination = sa.Column('combination', sa.Integer)
+    last_take_combination = sa.Column('last_take_combination', sa.DateTime)
