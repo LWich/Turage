@@ -28,7 +28,6 @@ PRIZES = {"A,A": {"authority": 10000}, "K,K": {"authority": 7000},
 HAT_ID = 3
 CARDS_ID = 2
 PANTS_ID = 4
-LAST_AA = ""
 
 router = APIRouter(prefix='/katala')
 
@@ -81,9 +80,7 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
             await resources_repo.update_recources(user_id, PRIZES["A,A"])
             await items_repo.add_item(user_id, CARDS_ID)
             item_, resource_ = CARDS_ID, json.dumps(PRIZES["A,A"])
-            user_repo = user_repository.UserRepository(session)
-            global LAST_AA
-            LAST_AA = await user_repo.select_image(user_id)
+            await katala_repo.update_last_jackpot(user_id)
         case "K,K":
             await resources_repo.update_recources(user_id, PRIZES["K,K"])
             await items_repo.add_item(user_id, HAT_ID)
@@ -130,7 +127,13 @@ async def switch_card(num: Annotated[int, Query(description="Number of replaced 
 
 @router.get("/player", response_model=base.BaseResponse, description="Returns image of last lyckiest player")
 async def get_framed(session: AsyncSession = Depends(db.get_session)):
-    return JSONResponse(content=base.BaseResponse(message=LAST_AA).model_dump(), status_code=status.HTTP_200_OK)
+    user_repo = user_repository.UserRepository(session)
+    katala_repo = katala_repository.KatalaRepository(session)
+    user_id = await katala_repo.select_user_id_last_jackpot()
+    image = ''
+    if user_id:
+        image = await user_repo.select_image(user_id)
+    return JSONResponse(content=base.BaseResponse(message=image).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.get("/level", response_model=base.BaseResponse, description="Returns level of player")

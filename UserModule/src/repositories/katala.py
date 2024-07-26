@@ -31,6 +31,21 @@ class KatalaRepository:
                                                                   user_id))
         await self.session.execute(stmt)
     
+    async def update_last_jackpot(self, user_id: int):
+        stmt = sa.update(katala_table.Katala).values({
+            'last_take_jackpot': datetime.now()
+        }).where(katala_table.Katala.user_id == user_id)
+        await self.session.execute(stmt)
+    
+    async def select_user_id_last_jackpot(self):
+        tablename = katala_table.Katala.__tablename__
+        stmt = sa.text('SELECT user_id FROM {0} ORDER BY last_take_jackpot DESC LIMIT 1'.format(tablename))
+        rows = await self.session.execute(stmt)
+        user_id = rows.first()
+        if not user_id:
+            return None 
+        return user_id[0]
+    
     async def setup_table(self, user_id: int):
         tablename = katala_table.Katala.__tablename__
         stmt = sa.text('''INSERT INTO {0} (user_id, in_process)

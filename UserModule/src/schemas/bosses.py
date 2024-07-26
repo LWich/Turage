@@ -17,6 +17,8 @@ class BossResponse(BaseModel):
     toilet_paper: int
     health: int
     sugar: int
+    soap: int 
+    rubles: int
     max_count: int | None
     count: int | None
     keys: int

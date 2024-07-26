@@ -17,7 +17,7 @@ class BossRepository:
         
         stmt = sa.text('''
         SELECT {0}.id, {0}.background, {0}.health, {0}.name, {0}.poison, {0}.makeshift, {0}.knife, {0}.toilet_paper, 
-        {0}.sugar, {0}.cigarettes, {0}.authority, {0}.image, {0}.item_id,
+        {0}.sugar, {0}.cigarettes, {0}.authority, {0}.image, {0}.item_id, {0}.soap, {0}.rubles,
         {0}.keys, COALESCE({1}.victories, 0) AS victories, COALESCE({1}.achievements_1, 0) AS achievements_1, 
         COALESCE({1}.achievements_2, 0) AS achievements_2, COALESCE({1}.achievements_3, 0) AS achievements_3, 
         COALESCE({1}.achievements_4, 0) AS achievements_4, COALESCE({2}.amount, 0) AS user_keys FROM {0} 
