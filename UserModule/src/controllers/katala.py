@@ -1,4 +1,3 @@
-import aiohttp
 from typing import Any, Dict, Annotated
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
