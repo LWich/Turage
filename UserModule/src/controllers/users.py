@@ -275,6 +275,7 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
     user_id = payload["user_id"]
     brigade_repo = Brigades(session)
     user_repo = UserRepository(session)
+    resources_repo = ResourcesRepository(session)
     brigade_id, = await brigade_repo.get_brigade(user_id)
     if brigade_id is None:
         return JSONResponse(content=base.BaseResponse(message="User not in brigade").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
@@ -284,6 +285,10 @@ async def delete_brigade(payload: Dict = Depends(depends.get_payload),
     await brigade_repo.add_news(brigade_id, f"{usr.first_name} {usr.last_name} вышел из бригады", datetime.now().strftime("%Y-%m-%d"))
     if len(left) == 0:
         await brigade_repo.delete_brigade(brigade_id)
+    talents = await brigade_repo.get_levels(brigade_id)
+    await resources_repo.update_recources(user_id, {'max_energy': -1 * talents.talent_b})
+    await user_repo.plus_field(user_id, 'max_limit', -1 * talents.talent_c)
+    await session.commit()
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 

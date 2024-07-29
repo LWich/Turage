@@ -152,9 +152,10 @@ async def calculate_damage(user_id: int, session: AsyncSession):
 
     items = await users_items_repo.get_inventory(user_id)
     for item in items:
-        knife_damage += item.damage
-        poison_damage += item.damage
-        makeshift_damage += item.damage
+        if item.active:
+            knife_damage += item.damage
+            poison_damage += item.damage
+            makeshift_damage += item.damage
 
     if upgrades:
         if upgrades.damage_knife_sugar == 42:
@@ -313,17 +314,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
                 await user_repo.update(user_id, {'skills': json.dumps(skills)})
             else:
                 damage *= 4
-    
-    total_damage = await user_repo.select_user_info_for_boss(user_id)
 
     talants = await user_repo.select_talants(user_id)
-
-    new_points = 0
-    talant_damage = damage + total_damage
-
-    while talant_damage > 0:
-        talant_damage -= int(5050 * (1.01 ** talants['total_talant_points']))
-        new_points += 1
 
     session_obj = await boss_session_repo.select_session(user_id)
     await boss_session_hub_repo.get_damage(session_obj.hub_id, damage)
@@ -331,6 +323,19 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     await boss_session_repo.update_damage(user_id, damage, resource)
     await boss_session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
+
+    current_talant_points = talants['total_talant_points']
+    new_points = 0
+    while True:
+        required_damage = 5000 * (1.01 ** current_talant_points)
+
+        if damage >= required_damage:
+            damage -= required_damage
+            new_points += 1
+            current_talant_points += 1
+        else:
+            break
+
     talants['total_talant_points'] += new_points
     talants['talant_points'] += new_points
     

@@ -47,9 +47,16 @@ async def increase(param: Annotated[str | None, Query(description=f"""The field 
     upgrades_repo = upgrades_repository.UpgradesRepository(session)
     if not await resource_repo.has_enough_resources(user_id, resource):
         return JSONResponse(content=base.BaseResponse(message="Not enough resources").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
-    if param.startswith('energy'):
-        mul = int(param[-1:])
-        await resource_repo.update_recources(user_id, {'max_energy': 100 * mul})
+    if param.startswith('energy') or param == 'second_energy':
+        upgrades = await upgrades_repo.get_levels(user_id, ['energy_milk', 'energy_2milk', 'energy_3milk',
+                                                            'second_energy_milk'])
+        name = PARAMS[param][0]
+        if not name.startswith('second'):
+            if getattr(upgrades, name) + 1 == 60:
+                await resource_repo.update_recources(user_id, {'max_energy': 100})
+        else:
+            if getattr(upgrades, name) + 1 == 42:
+                await resource_repo.update_recources(user_id, {'max_energy': 150})
     resource = {x: -y for x, y in resource.items()}
     await resource_repo.update_recources(user_id, resource)
     await upgrades_repo.upgrade(user_id, field)
