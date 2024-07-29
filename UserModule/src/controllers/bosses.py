@@ -116,8 +116,12 @@ async def get_bossess(type: str,
     for boss in bosses:
         if boss.id in already_exists:
             continue
+        amount = 0
         if not await boss_keys_repo.has_boss_keys(boss.id, user_id):
             await boss_keys_repo.setup_boss_keys(boss.id, user_id)
+        else:
+            boss_keys = await boss_keys_repo.select_boss_keys(boss.id, user_id)
+            amount = boss_keys.amount
 
         already_exists.append(boss.id)
 
@@ -133,8 +137,18 @@ async def get_bossess(type: str,
 
         boss_user = await boss_user_repo.get_boss_user(boss.id, user_id)
         limit = user.max_limit
+        achievements_1 = 0
+        achievements_2 = 0
+        achievements_3 = 0
+        achievements_4 = 0
+        victories = 0
         if boss_user:
             limit = boss_user.boss_limit
+            achievements_1 = boss_user.achievements_1
+            achievements_2 = boss_user.achievements_2
+            achievements_3 = boss_user.achievements_3
+            achievements_4 = boss_user.achievements_4
+            victories = boss_user.victories
 
         response.append(BossResponse(id=boss.id,
                                      limit=limit,
@@ -154,13 +168,13 @@ async def get_bossess(type: str,
                                      authority=boss.authority,
                                      sugar=boss.sugar,
                                      keys=boss.keys,
-                                     user_keys=boss.user_keys,
-                                     victories=boss.victories,
+                                     user_keys=amount,
+                                     victories=victories,
                                      background=boss.background or '',
-                                     achievements_1=boss.achievements_1,
-                                     achievements_2=boss.achievements_2,
-                                     achievements_3=boss.achievements_3,
-                                     achievements_4=boss.achievements_4).model_dump())
+                                     achievements_1=achievements_1,
+                                     achievements_2=achievements_2,
+                                     achievements_3=achievements_3,
+                                     achievements_4=achievements_4).model_dump())
 
     return response
 

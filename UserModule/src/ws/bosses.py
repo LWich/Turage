@@ -243,7 +243,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'knife_damage': knife_damage, 
                 'makeshift_damage': makeshift_damage, 
                 'poison_damage': poison_damage,
-                'total_talant_points': total_talant_points+1,
+                'total_talant_points': total_talant_points,
                 'talant_points': talants['talant_points'],
                 'total_damage': talant_damage,
                 'time': hub.time.strftime('%H:%M:%S'),

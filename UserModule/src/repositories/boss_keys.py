@@ -48,6 +48,11 @@ class BossKeysRepository:
         '''.format(boss_keys_tablename, boss_tablename, id, user_id))
 
         await self.session.execute(stmt)
+    
+    async def select_boss_keys(self, id: int, user_id: int):
+        stmt = sa.select(BossKeys).where(BossKeys.boss_id == id, BossKeys.user_id == user_id)
+        scalar = await self.session.scalar(stmt)
+        return scalar
 
     async def get_keys(self, id: int, user_id: int):
         boss_tablename = Boss.__tablename__
