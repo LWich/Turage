@@ -219,10 +219,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
     talant_damage = total_damage
-    i = 0
-    while talant_damage - int(5000 * (1.01 ** (i + 1))) > 0:
+    for i in range(talants['total_talant_points']+1):
         talant_damage -= int(5000 * (1.01 ** i))
-        i += 1
 
     boss = await boss_repo.select_boss(hub.boss_id)
 
