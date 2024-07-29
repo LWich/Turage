@@ -329,8 +329,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     current_talant_points = talants['total_talant_points']
     new_points = 0
-    while sum_damage >= 5000 * (1.01 ** new_points):
-        sum_damage -= 5000 * (1.01 ** new_points)
+    while sum_damage >= int(5000 * (1.01 ** new_points)):
+        sum_damage -= int(5000 * (1.01 ** new_points))
         new_points += 1
 
         if current_talant_points < new_points:
