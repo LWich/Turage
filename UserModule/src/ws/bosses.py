@@ -324,7 +324,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     await boss_session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
 
-    total_damage = user_repo.select_user_info_for_boss(user_id)
+    total_damage = await user_repo.select_user_info_for_boss(user_id)
     sum_damage = damage + total_damage
 
     current_talant_points = talants['total_talant_points']
