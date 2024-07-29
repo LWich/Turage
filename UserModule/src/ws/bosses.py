@@ -228,6 +228,9 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
 
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
 
+    total_talant_points = talants['total_talant_points']
+    if data['is_new_point']:
+        total_talant_points -= 1
     response = {'id': user_id,
                 'health': hub.health,
                 'poison': session.poison,
@@ -239,12 +242,12 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'knife_damage': knife_damage, 
                 'makeshift_damage': makeshift_damage, 
                 'poison_damage': poison_damage,
-                'total_talant_points': talants['total_talant_points'],
+                'total_talant_points': total_talant_points+1,
                 'talant_points': talants['talant_points'],
                 'total_damage': talant_damage,
                 'time': hub.time.strftime('%H:%M:%S'),
                 'start_time': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
-                'need_damage': int(5000 * (1.01 ** talants['total_talant_points']))}
+                'need_damage': int(5000 * (1.01 ** total_talant_points))}
     
     return {'data': response}
 
