@@ -329,18 +329,13 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     current_talant_points = talants['total_talant_points']
     new_points = 0
-    while True:
-        required_damage = 5000 * (1.01 ** current_talant_points)
+    while sum_damage >= 5000 * (1.01 ** new_points):
+        sum_damage -= 5000 * (1.01 ** new_points)
+        new_points += 1
 
-        if sum_damage >= required_damage:
-            sum_damage -= required_damage
-            new_points += 1
-            current_talant_points += 1
-        else:
-            break
-
-    talants['total_talant_points'] += new_points
-    talants['talant_points'] += new_points
+        if current_talant_points < new_points:
+            talants['total_talant_points'] += 1
+            talants['talant_points'] += 1
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
