@@ -229,7 +229,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
 
     total_talant_points = talants['total_talant_points']
-    if data['is_new_point']:
+    is_new_point = data.get('is_new_point')
+    if is_new_point:
         total_talant_points -= 1
     response = {'id': user_id,
                 'health': hub.health,
@@ -339,6 +340,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
             current_talant_points += 1
             talants['total_talant_points'] += 1
             talants['talant_points'] += 1
+            data['is_new_point'] = True
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
