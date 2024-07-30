@@ -56,7 +56,7 @@ class BossSessionHubRepository:
 
         stmt = sa.text('''
         INSERT INTO {0} (boss_id, owner_id, health, time, level, type, start_fight) 
-        SELECT {2} AS boss_id, {1} AS owner_id, (health*{3}) AS health, time + INTERVAL '30 minutes' + INTERVAL '{9} seconds' * {6} AS time, {5} AS level, \'{7}\' AS type, \'{8}\' AS start_fight
+        SELECT {2} AS boss_id, {1} AS owner_id, (health*{3}) AS health, time + INTERVAL '30 minutes' * {6} + INTERVAL '{9} seconds' AS time, {5} AS level, \'{7}\' AS type, \'{8}\' AS start_fight
         FROM {4}
         WHERE id={2}
         RETURNING id, health, time
