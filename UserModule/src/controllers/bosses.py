@@ -230,7 +230,7 @@ async def start_session(id: int,
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
         time_count = 0
         if time_upgrades:
-            time_count = time_upgrades.boss_time_soap + time_upgrades.boss_time_2soap
+            time_count = sum([time_upgrades.boss_time_soap == 60, time_upgrades.boss_time_2soap == 60])
 
         talants = await user_repo.select_talants(user_id)
         stages = talants['stages']
