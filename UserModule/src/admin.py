@@ -53,6 +53,12 @@ class PrisonsDayAdmin(Admin):
             else:
                 if form_data.get("image") and form_data_dict['image'].filename == model.image.__str__().replace('media/', ''):
                     del form_data_dict["image"]
+                if form_data.get("image_2") and form_data_dict['image_2'].filename == model.image_2.__str__().replace('media/', ''):
+                    del form_data_dict["image_2"]
+                if form_data.get("image_3") and form_data_dict['image_3'].filename == model.image_3.__str__().replace('media/', ''):
+                    del form_data_dict["image_3"]
+                if form_data.get("image_4") and form_data_dict['image_4'].filename == model.image_4.__str__().replace('media/', ''):
+                    del form_data_dict["image_4"]
                 if form_data.get("background") and form_data_dict['background'].filename == model.background.__str__().replace('media/', ''):
                     del form_data_dict["background"]
                 obj = await model_view.update_model(

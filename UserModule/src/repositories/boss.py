@@ -17,7 +17,8 @@ class BossRepository:
         
         stmt = sa.text('''
         SELECT id, background, health, name, poison, makeshift, knife, toilet_paper, 
-        sugar, cigarettes, authority, image, item_id, soap, rubles, keys
+        sugar, cigarettes, authority, image, image_2, image_3, image_4,
+        item_id, soap, rubles, keys
         FROM {0}
         WHERE type='{4}'
         ORDER BY id

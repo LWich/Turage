@@ -8,6 +8,9 @@ class BossResponse(BaseModel):
     max_limit: int
     background: str
     image: str
+    image_2: str 
+    image_3: str 
+    image_4: str
     name: str
     poison: int
     makeshift: int

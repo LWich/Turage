@@ -38,7 +38,8 @@ async def calculate_damage(user_id: int, session: AsyncSession):
                                                'damage_poison_cig', 'damage_poison_2cig', 'damage_poison_3cig',
                                                'damage_makeshift_paper', 'damage_makeshift_2paper',
                                                'second_damage_knife_sugar', 'second_damage_knife_sugar',
-                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig'])
+                                               'second_damage_makeshift_rubles', 'second_damage_poison_cig', 
+                                               'second_makeshift_poison'])
 
     if upgrades:
         knife_damage += 2500 * sum([upgrades.damage_knife_sugar == 60,
@@ -160,6 +161,10 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     if upgrades:
         if upgrades.damage_knife_sugar == 42:
             knife_damage += 2500
+            makeshift_damage += 2500
+            poison_damage += 2500
+        
+        if upgrades.second_makeshift_poison == 42:
             makeshift_damage += 2500
             poison_damage += 2500
 

@@ -157,6 +157,9 @@ async def get_bossess(type: str,
                                      max_count=max_count,
                                      count=count,
                                      image=boss.image or '',
+                                     image_2=boss.image_2 or '',
+                                     image_3=boss.image_3 or '',
+                                     image_4=boss.image_4 or '',
                                      poison=boss.poison,
                                      soap=boss.soap,
                                      rubles=boss.rubles,
@@ -227,10 +230,11 @@ async def start_session(id: int,
     hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type)
     if not hub_id:
         upgrades_repo = UpgradesRepository(session)
-        time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap'])
+        time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap', 'second_boss_time_soap'])
         time_count = 0
         if time_upgrades:
             time_count = sum([time_upgrades.boss_time_soap == 60, time_upgrades.boss_time_2soap == 60])
+            time_count += 2 * sum([time_upgrades.second_boss_time_soap == 42])
 
         talants = await user_repo.select_talants(user_id)
         stages = talants['stages']
@@ -243,7 +247,8 @@ async def start_session(id: int,
         items = await users_items_repo.get_inventory(user_id)
 
         for item in items:
-            seconds += item.time
+            if item.active: 
+                seconds += item.time
 
         hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, time_count, req.type, seconds)
     hub_id = hub_id[0]
