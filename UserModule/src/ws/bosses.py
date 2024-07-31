@@ -142,16 +142,13 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
     talant_damage = total_damage
-    i = 0
-    while talant_damage - int(5000 * (1.01 ** (i+1))) > 0:
+    total_talant_points = talants['total_talant_points']
+    for i in range(total_talant_points):
         talant_damage -= int(5000 * (1.01 ** i))
-        i += 1
 
     boss = await boss_repo.select_boss(hub.boss_id)
 
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
-
-    total_talant_points = talants['total_talant_points']
  
     response = {'id': user_id,
                 'health': hub.health,
@@ -257,6 +254,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     while sum_damage >= int(5000 * (1.01 ** new_points)):
         sum_damage -= int(5000 * (1.01 ** new_points))
         new_points += 1
+
         if current_talant_points < new_points:
             current_talant_points += 1
             talants['total_talant_points'] += 1
