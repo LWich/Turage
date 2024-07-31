@@ -172,6 +172,17 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     
     return {'data': response}
 
+def calculate_talant_points(damage, cur_points=0):
+    new_points = 0
+    while damage >= 5000 * (1.01 ** new_points):
+        damage -= 5000 * (1.01 ** new_points)
+        new_points += 1
+
+        if cur_points < new_points:
+            cur_points += 1
+        
+    return new_points, cur_points
+
 async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     ability_type = data.get('ability_type')
     ability_id = data.get('ability_id')
@@ -250,16 +261,8 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
     total_damage = await user_repo.select_user_info_for_boss(user_id)
     sum_damage = damage + total_damage
 
-    current_talant_points = talants['total_talant_points']
-    new_points = 0
-    while sum_damage >= int(5000 * (1.01 ** new_points)):
-        sum_damage -= int(5000 * (1.01 ** new_points))
-        new_points += 1
-
-        if current_talant_points < new_points:
-            current_talant_points += 1
-            talants['total_talant_points'] += 1
-            talants['talant_points'] += 1
+    talants['total_talant_points'] = calculate_talant_points(sum_damage)[0]
+    talants['talant_points'] += calculate_talant_points(damage, talants['total_talant_points'])[1]
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
