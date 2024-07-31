@@ -56,100 +56,18 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     stages = talants['stages']
 
     stage1 = stages[0]
-    if stage1[0] == 10:
-        knife_damage += 50
-    if stage1[1] == 10:
-        makeshift_damage += 50
-    if stage1[2] == 10:
-        poison_damage += 50
-    if stage1[8] == 20:
-        knife_damage += 50
-    if stage1[9] == 20:
-        makeshift_damage += 50
-    if stage1[10] == 20:
-        poison_damage += 50
-    
     stage2 = stages[1]
-    if stage2[0] == 20:
-        knife_damage += 25
-    if stage2[1] == 20:
-        makeshift_damage += 25
-    if stage2[2] == 20:
-        poison_damage += 25
-
     stage3 = stages[2]
-    if stage3[0] == 20:
-        poison_damage += 25
-    if stage3[1] == 30:
-        poison_damage += 25
-    if stage3[2] == 4:
-        poison_damage += 50
-
     stage4 = stages[3]
-    if stage4[0] == 100:
-        knife_damage += 50
-        poison_damage += 50
-        makeshift_damage += 50
-    if stage4[5] == 100:
-        poison_damage += 50
-        makeshift_damage += 50
-        knife_damage += 50
-
     stage5 = stages[4]
-    if stage5[0] == 35:
-        knife_damage += 100
-    if stage5[1] == 35:
-        makeshift_damage += 100
-    if stage5[2] == 35:
-        poison_damage += 100
-
     stage6 = stages[5]
-    if stage6[0] == 10:
-        knife_damage += 50
-    if stage6[1] == 10:
-        makeshift_damage += 50
-    if stage6[2] == 10:
-        poison_damage += 50
-    if stage6[8] == 20:
-        knife_damage += 50
-    if stage6[9] == 20:
-        makeshift_damage += 50
-    if stage6[10] == 20:
-        poison_damage += 50
-
     stage7 = stages[6]
-    if stage7[0] == 20:
-        knife_damage += 25
-    if stage7[1] == 20:
-        makeshift_damage += 25
-    if stage7[2] == 20:
-        poison_damage += 25
-
     stage8 = stages[7]
-    if stage8[0] == 20:
-        poison_damage += 25
-    if stage8[1] == 30:
-        poison_damage += 25
-    if stage8[2] == 4:
-        poison_damage += 50
-
     stage9 = stages[8]
-    if stage9[0] == 100:
-        knife_damage += 50
-        poison_damage += 50
-        makeshift_damage += 50
-    if stage9[5] == 100:
-        poison_damage += 50
-        makeshift_damage += 50
-        knife_damage += 50
-
     stage10 = stages[9]
-    if stage10[0] == 35:
-        knife_damage += 100
-    if stage10[1] == 35:
-        makeshift_damage += 100
-    if stage10[2] == 35:
-        poison_damage += 100
+    knife_damage += (stage9[5] + stage9[0] + stage6[8] + stage1[0] + stage1[8] + stage4[0] + stage4[5] +  stage6[0]) * 50 + (stage8[0] + stage7[0] + stage2[0] + stage3[0]) * 25 + (stage5[0] + stage10[0]) * 100
+    makeshift_damage += (stage9[5] + stage9[0] + stage6[9] + stage1[1] + stage1[9] + stage4[0] + stage6[1] + stage4[5]) * 50 + (stage8[1] + stage7[1] + stage2[1] + stage3[1]) * 25 + (stage5[1] + stage10[1]) * 100
+    poison_damage += (stage9[5] + stage9[0] + stage6[10] + stage1[2] + stage1[10] + stage6[2] + stage4[0] + stage4[5]) * 50 + (stage8[2] + stage7[2] + stage2[2] + stage3[2]) * 25 + (stage5[2] + stage10[2]) * 100
 
     items = await users_items_repo.get_inventory(user_id)
     for item in items:
@@ -290,10 +208,10 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
         chance += 2 * sum([upgrades.boss_krit_rub == 60,
                            upgrades.boss_krit_2rub == 60,
                            upgrades.boss_krit_3rub == 60,
-                           stages[0][7] == 2,
-                           stages[3][1] == 3,
-                           stages[5][7] == 2,
-                           stages[8][1] == 3])
+                           stages[0][7],
+                           stages[3][1],
+                           stages[5][7],
+                           stages[8][1]])
 
     match ability_type:
         case 1:
@@ -338,7 +256,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     current_talant_points = talants['total_talant_points']
     new_points = 0
-    while sum_damage >= int(5000 * (1.01 ** new_points)):
+    while sum_damage >= int(5000 * (1.01 ** new_points+1)):
         sum_damage -= int(5000 * (1.01 ** new_points))
         new_points += 1
         if current_talant_points < new_points:

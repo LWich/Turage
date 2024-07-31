@@ -239,10 +239,7 @@ async def start_session(id: int,
         talants = await user_repo.select_talants(user_id)
         stages = talants['stages']
 
-        seconds = 2 * 60 * sum([stages[0][5] == 30,
-                                stages[1][3] == 90,
-                                stages[5][5] == 30,
-                                stages[6][3] == 30])
+        seconds = 2 * 60 * sum([stages[0][5], stages[1][3],stages[5][5], stages[6][3]])
 
         items = await users_items_repo.get_inventory(user_id)
 
