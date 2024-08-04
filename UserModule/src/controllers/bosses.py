@@ -113,6 +113,8 @@ async def get_bossess(type: str,
     
     already_exists = []
     response = []
+    krisha = await user_repo.select_krisha(user_id)
+    keys_sub = sum([1 in krisha, 2 in krisha])
     for boss in bosses:
         if boss.id in already_exists:
             continue
@@ -149,6 +151,7 @@ async def get_bossess(type: str,
             achievements_3 = boss_user.achievements_3
             achievements_4 = boss_user.achievements_4
             victories = boss_user.victories
+        keys = max(0, boss.keys - keys_sub)
 
         response.append(BossResponse(id=boss.id,
                                      limit=limit,
@@ -170,7 +173,7 @@ async def get_bossess(type: str,
                                      cigarettes=boss.cigarettes,
                                      authority=boss.authority,
                                      sugar=boss.sugar,
-                                     keys=boss.keys,
+                                     keys=keys,
                                      user_keys=amount,
                                      victories=victories,
                                      background=boss.background or '',
@@ -256,8 +259,10 @@ async def start_session(id: int,
             if (keys.expires - datetime.today()).days <= 0:
                 await users_items_repo.delete_item(user_id, keys.item_id)
         else:
+            krisha = await user_repo.select_krisha(user_id)
+            keys_sub = sum([1 in krisha, 2 in krisha])
             boss_obj = await boss_repo.select_boss(id)
-            if boss_obj.keys != 0 and not await boss_keys_repo.has_enough_keys(id, user_id):
+            if boss_obj.keys != 0 and not await boss_keys_repo.has_enough_keys(id, user_id, keys_sub):
                 raise HTTPException(400, 'user has not enough keys')
             await boss_keys_repo.substract_keys(id, user_id)
 

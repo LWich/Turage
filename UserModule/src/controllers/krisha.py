@@ -83,12 +83,10 @@ async def get_rewards_for_krisha(request: KrishaRequest,
     match request.type:
         case 1:
             await user_repo.update_damage(user_id, 200)
-            await boss_keys_repo.get_keys_for_all_bosses(user_id)
             item_id = await items_repo.get_by_name('arms_butterfly', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 2:
             await user_repo.update_damage(user_id, 200)
-            await boss_keys_repo.get_keys_for_all_bosses(user_id)
             item_id = await items_repo.get_by_name('donat_arms_money', 'id')
             await user_items_repo.add_item(user_id, item_id, 1)
         case 3:

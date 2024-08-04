@@ -20,22 +20,23 @@ class BossKeysRepository:
         rows = await self.session.execute(stmt)
         return rows.first()[0]
 
-    async def has_enough_keys(self, id: int, user_id: int):
+    async def has_enough_keys(self, id: int, user_id: int, keys_sub: int=0):
         boss_tablename = Boss.__tablename__
         boss_keys_tablename = BossKeys.__tablename__
         stmt = sa.text('''
-        SELECT (ABS({0}.amount) - ABS({1}.keys)) AS keys
+        SELECT (ABS({0}.amount - {4}) - ABS({1}.keys)) AS keys
         FROM {0}
         JOIN {1} ON {1}.id={0}.boss_id
         WHERE {0}.user_id = {2} AND {0}.boss_id = {3}
-        '''.format(boss_keys_tablename, boss_tablename, user_id, id))
+        '''.format(boss_keys_tablename, boss_tablename, user_id, id, keys_sub))
 
         rows = await self.session.execute(stmt)
         
         first = rows.first()
         if not first:
             return None 
-        return first[0] >= 0
+        first = max(0, first)
+        return first >= 0
     
     async def substract_keys(self, id: int, user_id: int):
         boss_tablename = Boss.__tablename__
