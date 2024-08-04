@@ -35,7 +35,7 @@ class BossKeysRepository:
         first = rows.first()
         if not first:
             return None 
-        first = max(0, first)
+        first = max(0, first[0])
         return first >= 0
     
     async def substract_keys(self, id: int, user_id: int):
