@@ -1,6 +1,7 @@
 from models import items, poker, katala, user, users_and_items, resources, common, commons_user, boss, quest
 from sqladmin import ModelView
 from models.upgrades import Upgrades
+from models.rewards import Reward
 import config
 from sqladmin.authentication import AuthenticationBackend
 import jwt
@@ -84,6 +85,13 @@ class QuestView(ModelView, model=quest.Quest):
                    quest.Quest.date,
                    quest.Quest.name,
                    quest.Quest.type]
+
+
+class RewardView(ModelView, model=Reward):
+    can_delete = False 
+    can_create = False
+    column_list = [Reward.soap,
+                   Reward.damage]
 
 
 class UpgradesView(ModelView, model=Upgrades):

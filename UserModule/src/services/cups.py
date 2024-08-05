@@ -3,13 +3,11 @@ from random import choice, randint, uniform
 
 def generate_cups() -> dict:
     rewards = [
-        {'name': 'soap', 'chance': 5, 'amount': randint(30, 60)},
-        {'name': 'common', 'chance': 5, 'amount': 0},
-        {'name': 'keys', 'chance': 25, 'amount': 0},
-        {'name': 'x3','chance': 5, 'amount': 0},
-        {'name': 'sc', 'chance': 20, 'amount': [randint(2000, 4000), randint(2000, 4000)]},
-        {'name': 'damage', 'chance': 20, 'amount': randint(2000, 4000)},
-        {'name': 'ct', 'chance': 20, 'amount': [randint(500, 1000), randint(500, 1000)]},
+        {'name': 'keys', 'chance': 27, 'amount': 0},
+        {'name': 'x3','chance': 7, 'amount': 0},
+        {'name': 'sc', 'chance': 22, 'amount': [randint(2000, 4000), randint(2000, 4000)]},
+        {'name': 'damage', 'chance': 22, 'amount': randint(2000, 4000)},
+        {'name': 'ct', 'chance': 22, 'amount': [randint(500, 1000), randint(500, 1000)]},
     ]
 
     total_chance = sum(reward['chance'] for reward in rewards)

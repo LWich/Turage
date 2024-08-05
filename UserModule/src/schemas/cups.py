@@ -11,11 +11,9 @@ class CupsMenuResponse(BaseModel):
 
 
 class CupsResourcesResponse(BaseModel):
-    common: int
     keys: int
     sugar: int 
     cigarettes: int 
-    soap: int 
     poison: int 
     knife: int 
     makeshift: int

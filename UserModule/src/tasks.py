@@ -48,6 +48,48 @@ def update_resources():
     conn.close()
 
 
+@celery.task
+def get_rewards_for_top():
+    conn = psycopg2.connect(
+        host=os.environ.get('DB_HOST', 'localhost'),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        port=5432,
+        dbname=os.environ.get('DB_NAME')
+    )
+
+    cur = conn.cursor()
+
+    cur.execute('''WITH cte AS (
+                        SELECT id FROM users
+                        ORDER BY total_damage DESC 
+                        LIMIT 10
+                    ),
+                    updated_users_resources AS (
+                        UPDATE resources SET soap=(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
+                    )
+                    UPDATE users SET knife_damage=knife_damage+(SELECT damage FROM rewards LIMIT 1), 
+                    poison_damage=poison_damage+(SELECT damage FROM rewards LIMIT 1), makeshift_damage= makeshift_damage+(SELECT damage FROM rewards LIMIT 1)
+                    FROM cte
+                    WHERE users.id=cte.id;''')
+    cur.execute('''WITH cte AS (
+                        SELECT id FROM users
+                        ORDER BY total_spend_energy DESC 
+                        LIMIT 10
+                    ),
+                    updated_users_resources AS (
+                        UPDATE resources SET soap=(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
+                    )
+                    UPDATE users SET knife_damage=knife_damage+(SELECT damage FROM rewards LIMIT 1), 
+                    poison_damage=poison_damage+(SELECT damage FROM rewards LIMIT 1), makeshift_damage= makeshift_damage+(SELECT damage FROM rewards LIMIT 1)
+                    FROM cte
+                    WHERE users.id=cte.id;''')
+    cur.execute('UPDATE users SET total_damage=0, total_spend_energy=0')
+
+    cur.close()
+    conn.commit()
+
+
 @celery.task 
 def generate_jail_id():
     with open('data/data.json', 'r') as f:
@@ -223,6 +265,9 @@ def clear_limit_attacks():
 
 @celery.on_after_configure.connect
 def setup_periodic_tasks(sender, **kwargs):
+    sender.add_periodic_task(crontab(day_of_week=1, minute=0, hour=0),
+                             get_rewards_for_top.s(),
+                             name='get rewards every week for top users')
     sender.add_periodic_task(crontab(day_of_week=1, minute=0, hour=0), 
                              update_resources.s(), 
                              name='get rewards every week')

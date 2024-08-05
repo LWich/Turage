@@ -189,8 +189,6 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
             resources_data[resource] = 0
         
         match resource:
-            case 'soap':
-                resources_data[resource] += randint(30, 60)
             case 'sugar':
                 resources_data['sugar'] += randint(2000, 4000)
             case 'cigarettes': 
@@ -207,8 +205,6 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
                 resources_data[resource] += randint(2000, 4000)
             case 'keys':
                 resources_data[resource] += 1
-            case 'common':
-                resources_data[resource] += 1 
     
     if has_x3:
         resources_data = {key: value * 3 for key, value in resources_data.items()}
@@ -227,15 +223,6 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     if makeshift:
         await user_repo.update_damage(user_id, makeshift, 'makeshift')
         del resources_data['makeshift']
-    
-    common = resources_data.get('common')
-    if common:
-        days = common * 15
-        if not await user_common_repo.has_common(user_id, 4):
-            await user_common_repo.insert_common(user_id, 4, days)
-        else:
-            await user_common_repo.add_days_to_common(user_id, days)
-        del resources_data['common']
     
     keys_count = resources_data.get('keys')
     if keys_count:
@@ -258,9 +245,7 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     return CupsResourcesResponse(
         cigarettes=resources_data.get('cigarettes', 0),   
         sugar=resources_data.get('sugar', 0),
-        soap=resources_data.get('soap', 0),
         condensed_milk=resources_data.get('condensed_milk', 0),
-        common=common or 0,
         keys=keys_count or 0,
         knife=knife or 0,
         makeshift=makeshift or 0,
