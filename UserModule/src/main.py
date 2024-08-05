@@ -17,7 +17,7 @@ import controllers.cups as cups
 import controllers.news as news
 import controllers.krisha as krisha
 import controllers.brigade as brigade
-from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth
+from admin import UserView, UsersCommonView, UsersItemsView, ResourcesView, ItemsView, PokerView, KatalaView, CommonView, AdminAuth, RewardView
 import controllers.bosses as bosses
 import controllers.quests as quests
 import controllers.keys as keys
@@ -86,6 +86,7 @@ admin.add_view(UsersItemsView)
 admin.add_view(CommonView)
 admin.add_view(BossView)
 admin.add_view(QuestView)
+admin.add_view(RewardView)
 admin.add_view(UpgradesView)
 
 
