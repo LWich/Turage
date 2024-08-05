@@ -52,7 +52,7 @@ class PrisonsDayAdmin(Admin):
             if model_view.save_as and form_data.get("save") == "Save as new":
                 obj = await model_view.insert_model(request, form_data_dict)
             else:
-                if form_data.get("image") and form_data_dict['image'].filename == model.image.__str__().replace('media/', ''):
+                if form_data.get("image") and not isinstance(form_data_dict['image'], str) and form_data_dict['image'].filename == model.image.__str__().replace('media/', ''):
                     del form_data_dict["image"]
                 if form_data.get("image_2") and form_data_dict['image_2'].filename == model.image_2.__str__().replace('media/', ''):
                     del form_data_dict["image_2"]
@@ -185,7 +185,7 @@ class BossView(ModelView, model=boss.Boss):
 
 class ResourcesView(ModelView, model=resources.Resources):
     name_plural = "Resources"
-    can_create = False 
+    form_include_pk = True
     column_list = [resources.Resources.id, 
                    resources.Resources.user_id,
                    resources.Resources.energy,
