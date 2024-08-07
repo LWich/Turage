@@ -340,11 +340,32 @@ async def get_rewards_by_level(id: int,
     """
     user_id = payload['user_id']
 
+    user_repo = UserRepository(session)
     boss_repo = BossRepository(session)
     items_repo = ItemsRepository(session)
     user_items_repo = UsersItemsRepository(session)
 
     boss = await boss_repo.select_boss(id)
+
+    knife = 0
+    makeshift = 0
+    poison = 0
+
+    zapret = await user_repo.get_zapret(user_id)
+    zapret_type = zapret.zapret_type
+    if zapret_type != 0:
+        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
+            await user_repo.update_zapret(user_id)
+        else: 
+            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
+            if last_fight_info['status'] == 100:
+                match zapret_type:
+                    case 1:
+                        knife = 250
+                    case 2:
+                        makeshift = 250
+                    case 3:
+                        poison = 250
     
     max_count = 0
     count = 0
@@ -356,9 +377,9 @@ async def get_rewards_by_level(id: int,
                 count = 0
             else:
                 count = item.amount
-        return BossRewardsResponse(knife=boss.knife,
-                                   makeshift=boss.makeshift,
-                                   poison=boss.poison,
+        return BossRewardsResponse(knife=boss.knife+knife,
+                                   makeshift=boss.makeshift+makeshift,
+                                   poison=boss.poison+poison,
                                    toilet_paper=boss.toilet_paper,
                                    cigarettes=boss.cigarettes,
                                    authority=boss.authority,
@@ -375,9 +396,9 @@ async def get_rewards_by_level(id: int,
                 count = 0
         else:
             count = item.amount
-    return BossRewardsResponse(knife=getattr(boss, f'knife_{level}'),
-                               makeshift=getattr(boss, f'makeshift_{level}'),
-                               poison=getattr(boss, f'poison_{level}'),
+    return BossRewardsResponse(knife=getattr(boss, f'knife_{level}')+knife,
+                               makeshift=getattr(boss, f'makeshift_{level}')+makeshift,
+                               poison=getattr(boss, f'poison_{level}')+poison,
                                toilet_paper=getattr(boss, f'toilet_paper_{level}'),
                                cigarettes=getattr(boss, f'cigarettes_{level}'),
                                authority=getattr(boss, f'authority_{level}'),

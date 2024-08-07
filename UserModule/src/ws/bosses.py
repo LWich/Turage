@@ -153,7 +153,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
  
     response = {'id': user_id,
-                'health': hub.health,
+                'health': max(hub.health, 0),
                 'poison': session.poison,
                 'top': top,
                 'max_hp': boss.health * cof,

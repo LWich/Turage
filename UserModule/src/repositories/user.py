@@ -36,7 +36,7 @@ class UserRepository:
             '''.format(tablename, damage, id))
         else:
             stmt = sa.text('''
-            UPDATE {0} SET {3}_damage=poison_damage+{1}
+            UPDATE {0} SET {3}_damage={3}_damage+{1}
             WHERE id={2}
             '''.format(tablename, damage, id, type))
         await self.session.execute(stmt)

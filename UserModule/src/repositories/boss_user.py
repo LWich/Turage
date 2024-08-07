@@ -27,7 +27,7 @@ class BossUserRepository:
         stmt = sa.text('''
         UPDATE {0}
         SET victories=victories+1, 
-            achievements_{1}=1
+            achievements_{1}=achievements_{1}+1
         WHERE boss_id={3} AND user_id={2}
         '''.format(boss_tablename, level, user_id, id))
 
