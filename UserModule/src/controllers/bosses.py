@@ -357,15 +357,13 @@ async def get_rewards_by_level(id: int,
         if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
             await user_repo.update_zapret(user_id)
         else: 
-            last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
-            if last_fight_info['status'] == 100:
-                match zapret_type:
-                    case 1:
-                        knife = 250
-                    case 2:
-                        makeshift = 250
-                    case 3:
-                        poison = 250
+            match zapret_type:
+                case 1:
+                    knife = 250
+                case 2:
+                    makeshift = 250
+                case 3:
+                    poison = 250
     
     max_count = 0
     count = 0
