@@ -109,6 +109,7 @@ async def get_rewards_from_box(id: int,
     need_tickets = 10 + 5 * id
     if not await resources_repo.has_enough_resources(user_id, {'tickets': need_tickets}):
         raise HTTPException(400, 'not enough tickets')
+    await resources_repo.update_recources(user_id, {'tickets': -need_tickets})
     
     [reward, value] = get_rewards_from_boxes(id)
     match reward:

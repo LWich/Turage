@@ -252,6 +252,7 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     brigade_repo = Brigades(session)
     resource_repo = ResourcesRepository(session)
     news_repo = NewsRepository(session)
+    user_repo = UserRepository(session)
     brigade_info = await brigade_repo.get_brigade_info(brigade_id)
     if brigade_info == (None,):
         return JSONResponse(content=base.BaseResponse(message="No such brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
@@ -264,8 +265,12 @@ async def set_brigade(brigade_id: Annotated[int, Query(description="ID of brigad
     role, = await brigade_repo.get_role(brigade_id, user_id)
     if role is not None:
         return JSONResponse(content=base.BaseResponse(message="User already in brigade").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    talents = await brigade_repo.get_levels(brigade_id)
+    await resource_repo.update_recources(user_id, {'max_energy': 1 * talents.talent_b})
+    await user_repo.plus_field(user_id, 'max_limit', 1 * talents.talent_c)
     await news_repo.add_news('вступил в бригаду', user_id)
     await brigade_repo.user_join(brigade_id, user_id, "attendant")
+    await session.commit()
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 
 

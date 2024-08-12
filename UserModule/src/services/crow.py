@@ -16,7 +16,7 @@ def get_rewards_from_boxes(id: int):
     chance = randint(1, 100)
     if chance == 1 and id == 1:
         return 'crow', -1
-    elif chance < 15 and id <= 2:
+    elif chance < 15 and id >= 2:
         return 'soap', 50
     
     value = 1
