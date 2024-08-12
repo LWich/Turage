@@ -116,7 +116,7 @@ async def get_rewards_from_box(id: int,
             await user_items_repo.get_crow(user_id)
         case 'damage':
             reward = choice(['knife', 'poison', 'makeshift'])
-            await user_repo.update_damage(user_id, value, reward)
+            await resources_repo.update_recources(user_id, {reward: value})
         case 'set':
             item_id = await items_repo.get_by_name('tattoo_baryga', 'id')
             await user_items_repo.add_item(user_id, item_id)

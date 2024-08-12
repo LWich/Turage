@@ -46,7 +46,8 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
         amount = item.amount
 
     reward = get_reward()
-    if reward['name'] in ('energy', 'soap', 'tickets'):
+    if reward['name'] in ('energy', 'soap', 'tickets', 'damage'):
+        reward['name'] = choice(['knife', 'poison', 'makeshift'])
         await resources_repo.update_recources(user_id, {reward['name']: reward['amount']})
     elif reward['name'] in ('ct', 'sc'):
         resource1 = ''
@@ -61,9 +62,6 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
         return SellerResponse(reward1=resource1, value1=reward['amount'][0],
                               reward2=resource2, value2=reward['amount'][1],
                               count_of_set=amount).model_dump()
-    elif reward['name'] == 'damage':
-        reward['name'] = choice(['knife', 'poison', 'makeshift'])
-        await user_repo.update_damage(user_id, reward['amount'], reward['name'])
     elif reward['name'] == 'common':
         if not await commons_user_repo.has_common(user_id, 4):
             await commons_user_repo.get_user_common_by_id(4, user_id)
