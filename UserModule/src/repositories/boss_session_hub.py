@@ -48,6 +48,8 @@ class BossSessionHubRepository:
                         type: str,
                         seconds: int):
         cof = 3 * level - 3 if level > 1 else level
+        if level == 4:
+            cof = 1
 
         session_hub_table = BossSessionHub.__tablename__
         boss_table = Boss.__tablename__

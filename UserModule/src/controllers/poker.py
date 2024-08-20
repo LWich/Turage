@@ -258,12 +258,12 @@ async def open_tattoos(id: int,
 
         cards_list.append([category_id, card_id])
 
-    await user_repo.update_damage(user_id, damage, type_of_damage)
     await resources_repo.update_recources(user_id, {
         'sugar': sugar,
         'cigarettes': cigarettes,
         'authority': authority,
-        'match': -need_match
+        'match': -need_match, 
+        type_of_damage: damage
     })
 
     await session.commit()

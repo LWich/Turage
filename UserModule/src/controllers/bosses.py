@@ -292,7 +292,7 @@ async def get_skills(payload=Depends(get_payload),
             response[f'skill_{i}'] = False
             continue
         skill = datetime.strptime(skills[f'skill_{i}'], '%Y-%m-%d %H:%M:%S')
-        if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+        if (datetime.now() - skill).total_seconds() // 3600 >= 24:
             skills[f'skill_{i}'] = ''
             response[f'skill_{i}'] = False
 

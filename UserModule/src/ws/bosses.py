@@ -98,7 +98,7 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     skills = await user_repo.select_json(user_id, 'skills')
     if skills['skill_3']:
         skill = datetime.strptime(skills[f'skill_3'], '%Y-%m-%d %H:%M:%S')
-        if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+        if (datetime.now() - skill).total_seconds() // 3600 >= 24:
             skills[f'skill_3'] = ''
             await user_repo.update(user_id, {'skills': json.dumps(skills)})
         else:
@@ -243,7 +243,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
             damage *= 2
         else:
             skill = datetime.strptime(skills[f'skill_1'], '%Y-%m-%d %H:%M:%S')
-            if (datetime.now() - skill).total_seconds() // 3600 >= 1:
+            if (datetime.now() - skill).total_seconds() // 3600 >= 24:
                 skills[f'skill_1'] = ''
                 damage *= 2
                 await user_repo.update(user_id, {'skills': json.dumps(skills)})
@@ -496,6 +496,8 @@ async def websocket_endpoint(websocket: WebSocket,
                 await users_items_repo.add_item(user_id, boss.item_id_2)
             elif level == 3 and boss.item_id_3:
                 await users_items_repo.add_item(user_id, boss.item_id_3)
+            elif level == 4 and boss.item_id_4:
+                await users_items_repo.add_item(user_id, boss.item_id_4)
 
             session_obj = await boss_session_repo.select_session(user_id)
             await boss_session_repo.delete_session(session_obj.id)
