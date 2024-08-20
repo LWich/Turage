@@ -36,7 +36,7 @@ async def has_rewards(payload: Dict[str, Any] = Depends(depends.get_payload),
 
     if user.yard_rewards:
         delta = datetime.today() - user.yard_rewards
-        if (delta.days * 1440 + delta.seconds // 60) >= 10:
+        if (delta.total_seconds() // 60) >= 10:
             return StatusResponse(status=1).model_dump()
     else:
         return StatusResponse(status=1).model_dump()

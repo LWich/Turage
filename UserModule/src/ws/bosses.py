@@ -109,7 +109,7 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     zapret = await user_repo.get_zapret(user_id)
     zapret_type = zapret.zapret_type
     if zapret_type != 0:
-        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 < 0:
+        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 24:
             await user_repo.update_zapret(user_id)
         else:
             match zapret_type:
@@ -518,7 +518,7 @@ async def websocket_endpoint(websocket: WebSocket,
             zapret = await user_repo.get_zapret(user_id)
             zapret_type = zapret.zapret_type
             if zapret_type != 0:
-                if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
+                if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 24:
                     await user_repo.update_zapret(user_id)
                 else:
                     resource = ''
