@@ -151,6 +151,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     boss = await boss_repo.select_boss(hub.boss_id)
 
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
+    if hub.level == 4:
+        cof = 1
  
     response = {'id': user_id,
                 'health': max(hub.health, 0),
