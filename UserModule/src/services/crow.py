@@ -1,4 +1,4 @@
-from random import ( choice, randint )
+from random import ( choice, randint, uniform )
 
 
 def get_random_rewards():
@@ -13,23 +13,31 @@ def get_random_rewards():
 
 
 def get_rewards_from_boxes(id: int):
-    chance = randint(1, 100)
-    if chance == 1 and id == 1:
-        return 'crow', -1
-    elif chance < 15 and id >= 2:
-        return 'soap', 50
-    
-    value = 1
-    ch = choice(['damage', 'cigarettes', 'sugar', 'toilet_paper', 'condensed_milk', 'set'])
-    match ch:
-        case 'damage':
-            value = randint(150, 200)
-        case 'cigarettes':
-            value = randint(1000, 1500)
-        case 'sugar':
-            value = randint(1000, 1500)
-        case 'toilet_paper':
-            value = randint(20 ,50)
-        case 'condensed_milk':
-            value = randint(20, 50)
-    return ch, value
+    rewards = [
+        {'name': 'crow', 'chance': 1, 'amount': -1},
+        {'name': 'soap','chance': 0.1, 'amount': 50},
+        {'name': 'cigarettes', 'chance': 19.78, 'amount': randint(1000, 1500)},
+        {'name': 'damage', 'chance': 19.78, 'amount': randint(150, 200)},
+        {'name': 'sugar', 'chance': 19.78, 'amount': randint(1000, 1500)},
+        {'name': 'toilet_paper', 'chance': 19.78, 'amount': randint(20 ,50)},
+        {'name': 'condensed_milk', 'chance': 19.78, 'amount': randint(20 ,50)}
+    ]
+
+    if id == 1:
+        rewards = rewards[2:]
+        for reward in rewards:
+            reward['chance'] += 0.22 
+    elif id == 2:
+        rewards = rewards[1:]
+        for reward in rewards:
+            reward['chance'] += 0.17
+
+    total_chance = sum(reward['chance'] for reward in rewards)
+
+    rand = uniform(0, total_chance)
+
+    current_sum = 0
+    for reward in rewards:
+        current_sum += reward['chance']
+        if rand <= current_sum:
+            return reward['name'], reward['amount']

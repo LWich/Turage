@@ -12,11 +12,11 @@ class BossSessionHubRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session 
 
-    async def has_hub(self, user_id: int, ids: list[int], level, type):
+    async def has_hub(self, user_id: int, ids: list[int], level, type, boss_id):
         tablename = BossSessionHub.__tablename__
         stmt = sa.text('''
-        SELECT id FROM {0} WHERE (owner_id={1} OR owner_id IN ({2})) AND level={3} AND type=\'{4}\' LIMIT 1
-        '''.format(tablename, user_id, ', '.join(str(id) for id in ids), level, type))
+        SELECT id FROM {0} WHERE (owner_id={1} OR owner_id IN ({2})) AND level={3} AND type=\'{4}\' AND boss_id={5}  LIMIT 1
+        '''.format(tablename, user_id, ', '.join(str(id) for id in ids), level, type, boss_id))
         rows = await self.session.execute(stmt)
         return rows.first()
 

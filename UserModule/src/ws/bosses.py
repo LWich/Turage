@@ -71,7 +71,7 @@ async def calculate_damage(user_id: int, session: AsyncSession):
 
     items = await users_items_repo.get_inventory(user_id)
     for item in items:
-        if item.active:
+        if item.amount == item.max_count:
             knife_damage += item.damage
             poison_damage += item.damage
             makeshift_damage += item.damage
