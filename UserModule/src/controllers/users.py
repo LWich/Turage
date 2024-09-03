@@ -440,9 +440,9 @@ async def get_user_by_id(id: int,
 
     keys_status = 0
 
-    if keys and keys.active and keys.expires:
+    if keys and keys.expires:
         keys_status = 2
-    elif keys and not keys.active:
+    elif keys and not keys.expires:
         keys_status = 1
 
     return users.UserInfoResponse(

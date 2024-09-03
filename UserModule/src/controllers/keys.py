@@ -36,10 +36,10 @@ async def get_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
     
     keys = await user_items_repo.get_keys(user_id)
 
-    if keys and keys.active and keys.expires:
+    if keys and keys.expires:
         days = (keys.expires - datetime.now()).days
         status = 2
-    elif keys and not keys.active:
+    elif keys and not keys.expires:
         status = 1
 
     return KeysResponse(status=status, days=days).model_dump()
@@ -58,7 +58,7 @@ async def activate_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
 
     keys = await user_items_repo.get_keys(user_id)
 
-    if keys and keys.expires and keys.active:
+    if keys and keys.expires:
         raise HTTPException(400, 'already active')
     
     await resources_repo.update_recources(user_id, {'soap': -400})

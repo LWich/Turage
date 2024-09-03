@@ -255,7 +255,7 @@ async def start_session(id: int,
 
     if not await session_repo.has_session(user_id):
         keys = await users_items_repo.get_keys(user_id)
-        if keys and keys.expires and keys.active:
+        if keys and keys.expires:
             if (keys.expires - datetime.today()).days <= 0:
                 await users_items_repo.delete_item(user_id, keys.item_id)
         else:

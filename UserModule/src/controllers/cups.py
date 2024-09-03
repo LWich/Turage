@@ -212,11 +212,10 @@ async def stop_game(payload: dict[str, str]=Depends(depends.get_payload),
     keys_count = resources_data.get('keys')
     if keys_count:
         keys = await user_items_repo.get_keys(user_id)
-        if not (keys and keys.active):
+        if not keys:
             item_id = await items_repo.get_by_name('keys', 'id')
             await user_items_repo.add_item(user_id,
-                                           item_id, 
-                                           active=False)
+                                           item_id)
         del resources_data['keys']
         
     resources_repo = ResourcesRepository(session)

@@ -105,7 +105,7 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
     elif len(set(suit)) == 1 and check_street(value):
         await news_repo.add_news('выйграл в покере флеш рояль', user_id)
         keys = await items_repo.get_keys(user_id)
-        if keys.active:
+        if keys.expires:
             await items_repo.add_days_to_keys(user_id, 180)
         else:
             expires = datetime.today() + timedelta(days=180)
