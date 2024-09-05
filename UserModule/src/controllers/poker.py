@@ -36,9 +36,9 @@ def check_combo(users_cards: str, combo: str) -> bool:
     return sorted(users_cards.split(",")) == sorted(combo.split(","))
 
 def check_street(cards):
-    checked = list(map(lambda x: GRADES[x], cards))
-    for i in range(len(checked)):
-        if checked[i] - checked[0] != i:
+    checked = sorted(list(map(lambda x: GRADES[x], cards)))
+    for i in range(len(checked)-1):
+        if checked[i+1] - checked[i] != 1:
             return False
     return True
 
@@ -114,38 +114,29 @@ async def stop_game(payload: Dict[str, Any] = Depends(depends.get_payload),
                                     active=True,
                                     expires=expires.strftime('%Y-%m-%d %H:%M:%S'))
         item_, resource_ = KEYS_ID, None
-        await poker_repo.update_combination(user_id, 8)
     elif 4 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"soap": 1000})
-        await poker_repo.update_combination(user_id, 4)
         item_, resource_ = None, json.dumps({"soap": 1000})
     elif len(set(value)) == 2:
         await resources_repo.update_recources(user_id, {"poison": 50000})
-        await poker_repo.update_combination(user_id, 7)
         item_, resource_ = None, json.dumps({"poison": 50000})
     elif len(set(suit)) == 1:
         await resources_repo.update_recources(user_id, {"soap": 100})
-        await poker_repo.update_combination(user_id, 2)
         item_, resource_ = None, json.dumps({"soap": 100})
     elif check_street(value):
         await resources_repo.update_recources(user_id, {"makeshift": 20000})
-        await poker_repo.update_combination(user_id, 6)
         item_, resource_ = None, json.dumps({"makeshift": 20000})
     elif 3 in list(Counter(value).values()):
         await resources_repo.update_recources(user_id, {"match": 300})
-        await poker_repo.update_combination(user_id, 3)
         item_, resource_ = None, json.dumps({"match": 300})
     elif len(set(value)) == 3:
         await resources_repo.update_recources(user_id, {"knife": 10000})
-        await poker_repo.update_combination(user_id, 5)
         item_, resource_ = None, json.dumps({"knife": 10000})
     elif len(set(value)) == 4:
         await resources_repo.update_recources(user_id, {"tickets": 50})
-        await poker_repo.update_combination(user_id, 1)
         item_, resource_ = None, json.dumps({"tickets": 50})
     else:
         await resources_repo.update_recources(user_id, {"match": 50})
-        await poker_repo.update_combination(user_id, 1)
         item_, resource_ = None, json.dumps({"match": 50})
     await poker_repo.stop_game(user_id)
     await session.commit()
