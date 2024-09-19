@@ -66,7 +66,7 @@ def get_rewards_for_top():
                         LIMIT 10
                     ),
                     updated_users_resources AS (
-                        UPDATE resources SET soap=(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
+                        UPDATE resources SET soap=soap+(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
                     )
                     UPDATE users SET knife_damage=knife_damage+(SELECT damage FROM rewards LIMIT 1), 
                     poison_damage=poison_damage+(SELECT damage FROM rewards LIMIT 1), makeshift_damage= makeshift_damage+(SELECT damage FROM rewards LIMIT 1)
@@ -78,7 +78,7 @@ def get_rewards_for_top():
                         LIMIT 10
                     ),
                     updated_users_resources AS (
-                        UPDATE resources SET soap=(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
+                        UPDATE resources SET soap=soap+(SELECT soap FROM rewards LIMIT 1) FROM cte WHERE user_id=cte.id
                     )
                     UPDATE users SET knife_damage=knife_damage+(SELECT damage FROM rewards LIMIT 1), 
                     poison_damage=poison_damage+(SELECT damage FROM rewards LIMIT 1), makeshift_damage= makeshift_damage+(SELECT damage FROM rewards LIMIT 1)
