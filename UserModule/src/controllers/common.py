@@ -3,7 +3,7 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
-from fastapi import ( APIRouter, Depends, status )
+from fastapi import ( APIRouter, Depends, status, HTTPException )
 from fastapi.responses import JSONResponse
 
 import utils.depends as depends

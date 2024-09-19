@@ -61,6 +61,8 @@ async def activate_keys(payload: Dict[str, Any] = Depends(depends.get_payload),
     if keys and keys.expires:
         raise HTTPException(400, 'already active')
     
+    if not await resources_repo.has_enough_resources(user_id, {'soap': 400}):
+        raise HTTPException(400, 'has not enough soap')
     await resources_repo.update_recources(user_id, {'soap': -400})
     await user_items_repo.delete_item(user_id, keys.item_id)
     expires = datetime.today() + timedelta(days=30)
