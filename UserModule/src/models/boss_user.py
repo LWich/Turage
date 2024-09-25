@@ -8,6 +8,8 @@ class BossUser(db.Base):
     id = sa.Column('id', sa.Integer, primary_key=True, autoincrement=True)
     user_id = sa.Column('user_id', sa.Integer)
     boss_id = sa.Column('boss_id', sa.Integer)
+    time = sa.Column('time', sa.Time)
+    start_fight = sa.Column('start_fight', sa.DateTime)
     victories = sa.Column('victories', sa.Integer, default=0)
     boss_limit = sa.Column('boss_limit', sa.Integer, default=6)
     achievements_1 = sa.Column('achievements_1', sa.Integer, default=0)

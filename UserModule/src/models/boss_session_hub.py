@@ -10,6 +10,4 @@ class BossSessionHub(Base):
     boss_id = sa.Column('boss_id', sa.Integer)
     health = sa.Column('health', sa.BigInteger, default=0)
     level = sa.Column('level', sa.Integer)
-    time = sa.Column('time', sa.Time)
-    start_fight = sa.Column('start_fight', sa.DateTime)
     type = sa.Column('type', sa.String)

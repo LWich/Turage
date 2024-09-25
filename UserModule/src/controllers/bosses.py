@@ -44,19 +44,21 @@ async def has_session(payload=Depends(get_payload),
 
     boss_session_repo = BossSessionRepository(session)
     boss_session_hub_repo = BossSessionHubRepository(session)
+    boss_user_repo = BossUserRepository(session)
     user_repo = UserRepository(session)
 
     if await boss_session_repo.has_session(user_id):
         session_obj = await boss_session_repo.select_session(user_id)
         hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
-        users = await boss_session_repo .get_top_damage(hub.boss_id, session_obj.hub_id)
+        boss_user = await boss_user_repo.get_boss_user(hub.boss_id, user_id)
+        users = await boss_session_repo.get_top_damage(hub.boss_id, session_obj.hub_id)
         info = {
             'id': hub.boss_id,
             'level': hub.level,
             'top': [{'damage': user.damage, 'image': user.image, 'first_name': user.first_name} for user in users],
             'damage': session_obj.damage,
             'type': hub.type,
-            'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+            'start_fight': boss_user.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
             'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }
         if hub.health <= 0:
@@ -68,8 +70,8 @@ async def has_session(payload=Depends(get_payload),
             await session.commit()
             return HasSessionResponse(status=0, boss_id=0, level=0, type='').model_dump()
         else:
-            fight_time = hub.time
-            fight_end = hub.start_fight + \
+            fight_time = boss_user.time
+            fight_end = boss_user.start_fight + \
             timedelta(hours=fight_time.hour, 
                       minutes=fight_time.minute, 
                       seconds=fight_time.second)
@@ -229,7 +231,7 @@ async def start_session(id: int,
     
     if not boss_user:
         await boss_user_repo.setup_boss_user(id, user_id)
-
+    
     hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type, id)
     if not hub_id:
         upgrades_repo = UpgradesRepository(session)
@@ -250,7 +252,8 @@ async def start_session(id: int,
             if item.amount == item.max_count: 
                 seconds += item.time
 
-        hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, time_count, req.type, seconds)
+        await boss_user_repo.set_time_boss_user(user_id, id, time_count, seconds)
+        hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, req.type)
     hub_id = hub_id[0]
 
     if not await session_repo.has_session(user_id):

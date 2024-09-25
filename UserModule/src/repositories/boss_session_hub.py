@@ -44,9 +44,7 @@ class BossSessionHubRepository:
                         user_id: int, 
                         boss_id: int, 
                         level: int, 
-                        time_count: int, 
-                        type: str,
-                        seconds: int):
+                        type: str):
         cof = 3 * level - 3 if level > 1 else level
         if level == 4:
             cof = 1
@@ -54,15 +52,13 @@ class BossSessionHubRepository:
         session_hub_table = BossSessionHub.__tablename__
         boss_table = Boss.__tablename__
 
-        today = datetime.today().strftime('%Y-%m-%d %H:%M:%S')
-
         stmt = sa.text('''
-        INSERT INTO {0} (boss_id, owner_id, health, time, level, type, start_fight) 
-        SELECT {2} AS boss_id, {1} AS owner_id, (health*{3}) AS health, (time + INTERVAL '30 minutes' * {6} + INTERVAL '{9} seconds') AS time, {5} AS level, \'{7}\' AS type, \'{8}\' AS start_fight
+        INSERT INTO {0} (boss_id, owner_id, health, level, type) 
+        SELECT {2} AS boss_id, {1} AS owner_id, (health*{3}) AS health, {5} AS level, \'{6}\' AS type
         FROM {4}
         WHERE id={2}
-        RETURNING id, health, time
-        '''.format(session_hub_table, user_id, boss_id, cof, boss_table, level, time_count, type, today, seconds))
+        RETURNING id, health
+        '''.format(session_hub_table, user_id, boss_id, cof, boss_table, level, type))
 
         rows = await self.session.execute(stmt)
 
@@ -79,11 +75,3 @@ class BossSessionHubRepository:
 
         return rows.first()[0]
     
-    async def add_time(self, id: int, minutes: int=30):
-        tablename = BossSessionHub.__tablename__
-
-        stmt = sa.text('''
-        UPDATE {0} SET time=time+INTERVAL '{1} minutes' WHERE id={2}
-        '''.format(tablename, minutes, id))
-
-        await self.session.execute(stmt)

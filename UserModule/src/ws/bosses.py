@@ -128,6 +128,7 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     boss_session_hub = BossSessionHubRepository(session)
     resources_repo = ResourcesRepository(session)
     boss_repo = BossRepository(session)
+    boss_user_repo = BossUserRepository(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     total_damage = await user_repo.select_user_info_for_boss(user_id)
@@ -153,6 +154,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     cof = 3 * hub.level - 3 if hub.level > 1 else hub.level
     if hub.level == 4:
         cof = 1
+    
+    boss_user = await boss_user_repo.get_boss_user(hub.boss_id, user_id)
  
     response = {'id': user_id,
                 'health': max(hub.health, 0),
@@ -168,8 +171,8 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
                 'total_talant_points': total_talant_points,
                 'talant_points': talants['talant_points'],
                 'total_damage': talant_damage,
-                'time': hub.time.strftime('%H:%M:%S'),
-                'start_time': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                'time': boss_user.time.strftime('%H:%M:%S'),
+                'start_time': boss_user.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'need_damage': int(5000 * (1.01 ** total_talant_points))}
     
     return {'data': response}
@@ -301,14 +304,12 @@ async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
 
 async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict):
     repo = ResourcesRepository(session)
-    boss_session_repo = BossSessionRepository(session)
-    boss_session_hub_repo = BossSessionHubRepository(session)
+    boss_user_repo = BossUserRepository(session)
 
     if not await repo.has_enough_resources(user_id, {'soap': 25}):
         return {'error': 'user has not enough resource'}
 
-    session_obj = await boss_session_repo.select_session(user_id)
-    await boss_session_hub_repo.add_time(session_obj.hub_id)
+    await boss_user_repo.add_time(user_id, boss_id)
 
     await repo.update_recources(user_id, {'soap': -25})
 
@@ -408,16 +409,17 @@ async def websocket_endpoint(websocket: WebSocket,
 
             users_ids = await boss_session_repo.select_users_ids(user_id)
             for user_id in users_ids:
+                boss_user = await boss_user_repo.get_boss_user(id, user_id)
                 last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
                 last_fight_info['status'] = 102
                 last_fight_info['info'] = {
                     'id': id,
                     'level': hub.level,
-                    'time': hub.time.strftime('%H:%M:%S'),
+                    'time': boss_user.time.strftime('%H:%M:%S'),
                     'top': top,
                     'damage': session_obj.damage,
                     'type': hub.type,
-                    'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                    'start_fight': boss_user.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                     'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
                 }
@@ -434,17 +436,17 @@ async def websocket_endpoint(websocket: WebSocket,
             if (users_count - 1) <= 0:
                 await boss_session_hub_repo.delete_hub(session_obj.hub_id)
             await boss_session_repo.delete_session(session_obj.id)
-
+            boss_user = await boss_user_repo.get_boss_user(id, user_id)
             last_fight_info = await user_repo.select_json(user_id, 'last_fight_info')
             last_fight_info['status'] = 101
             last_fight_info['info'] = {
                 'id': id,
                 'level': hub.level,
-                'time': hub.time.strftime('%H:%M:%S'),
+                'time': boss_user.time.strftime('%H:%M:%S'),
                 'top': top,
                 'damage': session_obj.damage,
                 'type': hub.type,
-                'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                'start_fight': boss_user.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             await user_repo.update(user_id, {'last_fight_info': json.dumps(last_fight_info)})
@@ -461,6 +463,7 @@ async def websocket_endpoint(websocket: WebSocket,
         for user_id in users_ids:
             user_id = user_id[0]
             await boss_user_repo.update_boss_user(id, user_id, level)
+            boss_user = await boss_user_repo.get_boss_user(id, user_id)
             resources = {
                 'authority': boss.authority,
                 'cigarettes': boss.cigarettes,
@@ -509,11 +512,11 @@ async def websocket_endpoint(websocket: WebSocket,
             last_fight_info['info'] = {
                 'id': id,
                 'level': hub.level,
-                'time': hub.time.strftime('%H:%M:%S'),
+                'time': boss_user.time.strftime('%H:%M:%S'),
                 'top': top,
                 'damage': session_obj.damage,
                 'type': hub.type,
-                'start_fight': hub.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
+                'start_fight': boss_user.start_fight.strftime('%Y-%m-%d %H:%M:%S'),
                 'stop_fight': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
 
