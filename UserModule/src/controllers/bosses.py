@@ -234,6 +234,10 @@ async def start_session(id: int,
     
     hub_id = await boss_session_hub.has_hub(user_id, users_ids, req.level, req.type, id)
     if not hub_id:
+        hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, req.type)
+    hub_id = hub_id[0]
+
+    if not await session_repo.has_session(user_id):
         upgrades_repo = UpgradesRepository(session)
         time_upgrades = await upgrades_repo.get_levels(user_id, ['boss_time_soap', 'boss_time_2soap', 'second_boss_time_soap'])
         time_count = 0
@@ -253,10 +257,7 @@ async def start_session(id: int,
                 seconds += item.time
 
         await boss_user_repo.set_time_boss_user(user_id, id, time_count, seconds)
-        hub_id = await boss_session_hub.setup_hub(user_id, id, req.level, req.type)
-    hub_id = hub_id[0]
 
-    if not await session_repo.has_session(user_id):
         keys = await users_items_repo.get_keys(user_id)
         if keys and keys.expires:
             if (keys.expires - datetime.today()).days <= 0:

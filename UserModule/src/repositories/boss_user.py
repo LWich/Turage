@@ -49,7 +49,7 @@ class BossUserRepository:
 
         stmt = sa.text('''
         UPDATE {0}
-        SET start_fight={1}, 
+        SET start_fight=\'{1}\', 
             time=(SELECT time FROM {2} WHERE id={3} LIMIT 1) + INTERVAL '30 minutes' * {4} + INTERVAL '{5} seconds'
         WHERE user_id={6} AND boss_id={3}
         '''.format(user_boss_table, today, boss_table, boss_id, time_count, seconds, user_id))
