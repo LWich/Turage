@@ -327,7 +327,7 @@ async def add_time(user_id: int, boss_id: int, vk_token: str, session: AsyncSess
 
     await repo.update_recources(user_id, {'soap': -25})
 
-    return await get_info(user_id, boss_id, vk_token session, data)
+    return await get_info(user_id, boss_id, vk_token, session, data)
 
 @router.websocket('/session')
 async def websocket_endpoint(websocket: WebSocket,
