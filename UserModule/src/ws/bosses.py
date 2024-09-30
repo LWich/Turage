@@ -285,7 +285,7 @@ async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSe
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
-    return await get_info(user_id, boss_id, session, data)
+    return await get_info(user_id, boss_id, vk_token, session, data)
     
 async def get_damage_by_kulak(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     session_repo = BossSessionRepository(session)
@@ -304,7 +304,7 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, vk_token: str, session
     await session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
 
-    return await get_info(user_id, boss_id, session, data)
+    return await get_info(user_id, boss_id, vk_token, session, data)
 
 async def quit(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     resources_repo = ResourcesRepository(session)
@@ -327,7 +327,7 @@ async def add_time(user_id: int, boss_id: int, vk_token: str, session: AsyncSess
 
     await repo.update_recources(user_id, {'soap': -25})
 
-    return await get_info(user_id, boss_id, session, data)
+    return await get_info(user_id, boss_id, vk_token session, data)
 
 @router.websocket('/session')
 async def websocket_endpoint(websocket: WebSocket,
