@@ -64,6 +64,7 @@ async def has_session(payload=Depends(get_payload),
                 raise HTTPException(400, 'has not brigade')
             members = await brigades_repo.get_members(brigade_id)
             users_ids =  list(x.user_id for x in members)
+        users_ids.append(user_id)
         users = await boss_session_repo.get_top_damage(users_ids)
         info = {
             'id': hub.boss_id,

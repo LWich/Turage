@@ -153,6 +153,7 @@ async def get_info(user_id: int, boss_id: int, vk_token: str, session: AsyncSess
         brigade_id, = await brigades_repo.get_brigade(user_id)
         members = await brigades_repo.get_members(brigade_id)
         users_ids =  list(x.user_id for x in members)
+    users_ids.append(user_id)
     users = await repo.get_top_damage(users_ids)
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
