@@ -36,7 +36,8 @@ router = APIRouter(
 
 @router.get('/has_session', response_model=HasSessionResponse)
 async def has_session(payload=Depends(get_payload),
-                      session: AsyncSession=Depends(get_session)):
+                      session: AsyncSession=Depends(get_session),
+                      client: aiohttp.ClientSession=Depends(depends.client_session)):
     """
     Has session is 1, has not session 0
     """
@@ -46,12 +47,24 @@ async def has_session(payload=Depends(get_payload),
     boss_session_hub_repo = BossSessionHubRepository(session)
     boss_user_repo = BossUserRepository(session)
     user_repo = UserRepository(session)
+    brigades_repo = Brigades(session)
 
     if await boss_session_repo.has_session(user_id):
         session_obj = await boss_session_repo.select_session(user_id)
         hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
         boss_user = await boss_user_repo.get_boss_user(hub.boss_id, user_id)
-        users = await boss_session_repo.get_top_damage(hub.boss_id, session_obj.hub_id)
+        users_ids = []
+        if hub.type == 'common':
+            endpoint = vk.VKEndpoint(client)
+            frineds_ids = await endpoint.get_friend(payload['vk_token'])
+            users_ids = frineds_ids['response']['items']
+        elif hub.type == 'brigade':
+            brigade_id, = await brigades_repo.get_brigade(user_id)
+            if not brigade_id:
+                raise HTTPException(400, 'has not brigade')
+            members = await brigades_repo.get_members(brigade_id)
+            users_ids =  list(x.user_id for x in members)
+        users = await boss_session_repo.get_top_damage(users_ids)
         info = {
             'id': hub.boss_id,
             'level': hub.level,

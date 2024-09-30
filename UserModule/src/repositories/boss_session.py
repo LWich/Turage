@@ -95,18 +95,16 @@ class BossSessionRepository:
         stmt = sa.delete(BossSession).where(BossSession.id == id)
         await self.session.execute(stmt)
 
-    async def get_top_damage(self, id: int, hub_id: int):
+    async def get_top_damage(self, users_ids: list[int]):
         boss_session_tablename = BossSession.__tablename__
         user_tablename = User.__tablename__
-        boss_session_hub_tablename = BossSessionHub.__tablename__
 
         stmt = sa.text('''
         SELECT {0}.damage, {1}.id, {1}.image, {1}.first_name FROM {0}
         JOIN {1} ON {1}.id = {0}.user_id
-        JOIN {3} ON {3}.id = {0}.hub_id
-        WHERE {3}.boss_id = {2} AND {0}.hub_id = {4}
+        WHERE {0}.user_id in ({2})
         ORDER BY {0}.damage DESC
-        '''.format(boss_session_tablename, user_tablename, id, boss_session_hub_tablename, hub_id))
+        '''.format(boss_session_tablename, user_tablename, ', '.join(str(id) for id in users_ids)))
 
         rows = await self.session.execute(stmt)
 

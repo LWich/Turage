@@ -1,6 +1,7 @@
 import json
 from random import randint
 from datetime import ( datetime, timedelta )
+import aiohttp
 
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -11,6 +12,7 @@ from storage.db import get_session_maker, get_session
 from services.boss import BossObserver
 from utils.token import decode_token
 from models.resources import Resources
+import lib.vk as vk
 
 from repositories.boss import BossRepository
 from repositories.boss_session import BossSessionRepository
@@ -22,6 +24,7 @@ from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_keys import BossKeysRepository
 from repositories.users_and_items import UsersItemsRepository
 from repositories.boss_session_hub import BossSessionHubRepository
+from repositories.brigades import Brigades
 
 
 router = APIRouter(prefix='/bosses')
@@ -122,13 +125,14 @@ async def calculate_damage(user_id: int, session: AsyncSession):
 
     return (knife_damage, makeshift_damage, poison_damage)
 
-async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+async def get_info(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     repo = BossSessionRepository(session)
     user_repo = UserRepository(session)
     boss_session_hub = BossSessionHubRepository(session)
     resources_repo = ResourcesRepository(session)
     boss_repo = BossRepository(session)
     boss_user_repo = BossUserRepository(session)
+    brigades_repo = Brigades(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     total_damage = await user_repo.select_user_info_for_boss(user_id)
@@ -138,8 +142,18 @@ async def get_info(user_id: int, boss_id: int, session: AsyncSession, data: dict
     strength = await resources_repo.select_resources_by_user_id(user_id, Resources.strength)
 
     session = await repo.select_session(user_id)
-    users = await repo.get_top_damage(boss_id, session.hub_id)
     hub = await boss_session_hub.select_hub(session.hub_id)
+    users_ids = []
+    if hub.type == 'common':
+        async with aiohttp.ClientSession() as client:
+            endpoint = vk.VKEndpoint(client)
+            frineds_ids = await endpoint.get_friend(vk_token)
+            users_ids = frineds_ids['response']['items']
+    elif hub.type == 'brigade':
+        brigade_id, = await brigades_repo.get_brigade(user_id)
+        members = await brigades_repo.get_members(brigade_id)
+        users_ids =  list(x.user_id for x in members)
+    users = await repo.get_top_damage(users_ids)
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
     
     talant_damage = total_damage
@@ -188,7 +202,7 @@ def calculate_talant_points(damage, cur_points=0):
         
     return new_points, cur_points
 
-async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     ability_type = data.get('ability_type')
     ability_id = data.get('ability_id')
 
@@ -273,7 +287,7 @@ async def get_damage(user_id: int, boss_id: int, session: AsyncSession, data: di
 
     return await get_info(user_id, boss_id, session, data)
     
-async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+async def get_damage_by_kulak(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     session_repo = BossSessionRepository(session)
     resources_repo = ResourcesRepository(session)
     user_repo = UserRepository(session)
@@ -292,7 +306,7 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, session: AsyncSession,
 
     return await get_info(user_id, boss_id, session, data)
 
-async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+async def quit(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     resources_repo = ResourcesRepository(session)
 
     if not await resources_repo.has_enough_resources(user_id, {'soap': 25}):
@@ -302,7 +316,7 @@ async def quit(user_id: int, boss_id: int, session: AsyncSession, data: dict):
 
     return {'message': 'QUIT'}
 
-async def add_time(user_id: int, boss_id: int, session: AsyncSession, data: dict):
+async def add_time(user_id: int, boss_id: int, vk_token: str, session: AsyncSession, data: dict):
     repo = ResourcesRepository(session)
     boss_user_repo = BossUserRepository(session)
 
@@ -327,6 +341,7 @@ async def websocket_endpoint(websocket: WebSocket,
         raise WebSocketException(status.WS_1007_INVALID_FRAME_PAYLOAD_DATA)
     
     user_id = payload['user_id']
+    vk_token = payload['vk_token']
 
     boss_session_repo = BossSessionRepository(session)
     boss_session_hub_repo = BossSessionHubRepository(session)
@@ -340,7 +355,7 @@ async def websocket_endpoint(websocket: WebSocket,
 
     await websocket.accept()
 
-    observer = BossObserver(user_id, id)
+    observer = BossObserver(user_id, vk_token, id)
 
     observer.add_command('get_info', get_info)
     observer.add_command('get_damage', get_damage)
