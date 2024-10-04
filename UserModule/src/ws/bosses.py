@@ -218,6 +218,7 @@ async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSe
     user_repo = UserRepository(session)
     upgrades_repo = UpgradesRepository(session)
     boss_session_hub_repo = BossSessionHubRepository(session)
+    brigades_repo = Brigades(session)
 
     [knife_damage, makeshift_damage, poison_damage] = await calculate_damage(user_id, session)
     
@@ -274,7 +275,21 @@ async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSe
 
     session_obj = await boss_session_repo.select_session(user_id)
 
-    await boss_session_hub_repo.get_damage(session_obj.hub_id, damage)
+    users_ids = []
+    hub = await boss_session_hub_repo.select_hub(session_obj.hub_id)
+    if hub.type == 'common':
+        async with aiohttp.ClientSession() as client:
+            endpoint = vk.VKEndpoint(client)
+            frineds_ids = await endpoint.get_friend(vk_token)
+            users_ids = frineds_ids['response']['items']
+    elif hub.type == 'brigade':
+        brigade_id, = await brigades_repo.get_brigade(user_id)
+        members = await brigades_repo.get_members(brigade_id)
+        users_ids =  list(x.user_id for x in members)
+    users_ids.append(user_id)
+
+    await boss_session_hub_repo.get_damage(users_ids, damage)
+
     await boss_session_repo.update_damage(user_id, damage)
     await user_repo.update_total_damage(user_id, damage)
 

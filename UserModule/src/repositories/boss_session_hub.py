@@ -29,14 +29,15 @@ class BossSessionHubRepository:
         scalar = await self.session.scalar(stmt)
         return scalar
 
-    async def get_damage(self, id: int, damage: int):
-        tablename = BossSessionHub.__tablename__
+    async def get_damage(self, users_ids, damage: int):
+        boss_session_hub_tablename = BossSessionHub.__tablename__
+        user_session_tablename = BossSession.__tablename__
 
         stmt = sa.text('''
         UPDATE {0}
-        SET health=health-{1}
-        WHERE id={2}
-        '''.format(tablename, damage, id))
+        SET health=health-{2}
+        WHERE id IN (SELECT DISTINCT hub_id FROM {1} WHERE user_id IN ({3}))
+        '''.format(boss_session_hub_tablename, user_session_tablename, damage, ', '.join(str(id) for id in users_ids)))
         
         await self.session.execute(stmt)
 
