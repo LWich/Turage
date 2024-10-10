@@ -15,12 +15,11 @@ def get_random_rewards():
 def get_rewards_from_boxes(id: int):
     rewards = [
         {'name': 'crow', 'chance': 1, 'amount': -1},
-        {'name': 'soap','chance': 0.1, 'amount': 50},
-        {'name': 'cigarettes', 'chance': 19.78, 'amount': randint(1000, 1500)},
-        {'name': 'damage', 'chance': 19.78, 'amount': randint(150, 200)},
-        {'name': 'sugar', 'chance': 19.78, 'amount': randint(1000, 1500)},
-        {'name': 'toilet_paper', 'chance': 19.78, 'amount': randint(20 ,50)},
-        {'name': 'condensed_milk', 'chance': 19.78, 'amount': randint(20 ,50)}
+        {'name': 'cigarettes', 'chance': 19.8, 'amount': randint(1000, 1500)},
+        {'name': 'damage', 'chance': 19.8, 'amount': randint(150, 200)},
+        {'name': 'sugar', 'chance': 19.8, 'amount': randint(1000, 1500)},
+        {'name': 'toilet_paper', 'chance': 19.8, 'amount': randint(20 ,50)},
+        {'name': 'condensed_milk', 'chance': 19.8, 'amount': randint(20 ,50)}
     ]
 
     if id == 1:

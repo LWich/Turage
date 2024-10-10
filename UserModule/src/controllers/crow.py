@@ -103,7 +103,6 @@ async def get_rewards_from_box(id: int,
 
     resources_repo = ResourcesRepository(session)
     user_items_repo = UsersItemsRepository(session)
-    user_repo = UserRepository(session)
     items_repo = ItemsRepository(session)
 
     need_tickets = 10 + 5 * (id - 1)

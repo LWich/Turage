@@ -36,7 +36,7 @@ class BossSessionHubRepository:
         stmt = sa.text('''
         UPDATE {0}
         SET health=health-{2}
-        WHERE id IN (SELECT DISTINCT hub_id FROM {1} WHERE user_id IN ({3})) AND type <> 4
+        WHERE id IN (SELECT DISTINCT hub_id FROM {1} WHERE user_id IN ({3})) AND level <> 4
         '''.format(boss_session_hub_tablename, user_session_tablename, damage, ', '.join(str(id) for id in users_ids)))
         
         await self.session.execute(stmt)

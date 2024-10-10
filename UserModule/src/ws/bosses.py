@@ -112,7 +112,7 @@ async def calculate_damage(user_id: int, session: AsyncSession):
     zapret = await user_repo.get_zapret(user_id)
     zapret_type = zapret.zapret_type
     if zapret_type != 0:
-        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 24:
+        if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
             await user_repo.update_zapret(user_id)
         else:
             match zapret_type:
@@ -297,7 +297,7 @@ async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSe
 
     past_talant_points = talants['total_talant_points']
     talants['total_talant_points'] = calculate_talant_points(total_damage)[0]
-    talants['talant_points'] += talants['total_talant_points'] - past_talant_points
+    talants['talant_points'] += min(0, talants['total_talant_points'] - past_talant_points)
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
@@ -554,7 +554,7 @@ async def websocket_endpoint(websocket: WebSocket,
             zapret = await user_repo.get_zapret(user_id)
             zapret_type = zapret.zapret_type
             if zapret_type != 0:
-                if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 24:
+                if zapret.take_zapret and (datetime.now() - zapret.take_zapret).total_seconds() // 3600 >= 1:
                     await user_repo.update_zapret(user_id)
                 else:
                     resource = ''

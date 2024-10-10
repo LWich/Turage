@@ -478,7 +478,7 @@ async def buy_talants(req: BuyTalantRequest,
         raise HTTPException(400, 'talant is maximum')
 
     talants['stages'][stage][type] += need_points
-    talants['talant_points'] -= need_points
+    talants['talant_points'] = min(0, talants['talant_points'] - need_points)
 
     if (stage == 0 and type == 6) or (stage == 3 and type == 2) or (stage == 5 and type == 6) or (stage == 8 and type == 2) \
             or (stage == 9 and type == 3):
