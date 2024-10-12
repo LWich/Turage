@@ -472,20 +472,20 @@ async def buy_talants(req: BuyTalantRequest,
         else:
             need_points = 3
 
-    need_points = min(need_points, talants['talant_points'])
+    value = min(need_points, talants['talant_points'])
     
-    if talants['stages'][stage][type] == need_points:
+    if value == need_points:
         raise HTTPException(400, 'talant is maximum')
 
-    talants['stages'][stage][type] += need_points
-    talants['talant_points'] = min(0, talants['talant_points'] - need_points)
+    talants['stages'][stage][type] += value
+    talants['talant_points'] = min(0, talants['talant_points'] - value)
 
     if (stage == 0 and type == 6) or (stage == 3 and type == 2) or (stage == 5 and type == 6) or (stage == 8 and type == 2) \
             or (stage == 9 and type == 3):
-        await user_repo.plus_field(user_id, 'max_limit', need_points)
+        await user_repo.plus_field(user_id, 'max_limit', value)
     elif (stage == 0 and type in [3, 4]) or (stage == 2 and type == 3) or (stage == 3 and type == 4) or (stage == 5 and type in [3, 4]) \
             or (stage == 7 and type == 3) or (stage == 8 and type == 4):
-        await resources_repo.update_recources(user_id, {'max_energy': need_points})
+        await resources_repo.update_recources(user_id, {'max_energy': value})
 
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
