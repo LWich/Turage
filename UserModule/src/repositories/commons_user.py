@@ -33,7 +33,7 @@ class CommonsUserRepository:
     async def has_common(self, user_id: int, common_id: int) -> bool:
         tablename = commons_user.CommonsUser.__tablename__
         stmt = sa.text('''
-        SELECT EXISTS (SELECT 1 FROM {0} WHERE user_id={1} AND common_id={2})
+        SELECT EXISTS (SELECT 1 FROM {0} WHERE user_id={1} AND common_id={2} AND days<>0)
         '''.format(tablename, user_id, common_id))
         row = await self.session.execute(stmt)
         return row.first()[0]
