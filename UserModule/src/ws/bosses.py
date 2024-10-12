@@ -308,13 +308,26 @@ async def get_damage_by_kulak(user_id: int, boss_id: int, vk_token: str, session
     session_repo = BossSessionRepository(session)
     resources_repo = ResourcesRepository(session)
     user_repo = UserRepository(session)
+    brigades_repo = Brigades(session)
     boss_session_hub = BossSessionHubRepository(session)
 
     strength = await resources_repo.select_resources_by_user_id(user_id, Resources.strength)
     session_obj = await session_repo.select_session(user_id)
     hub = await boss_session_hub.select_hub(session_obj.hub_id)
     damage = min(hub.health, strength)
-    await boss_session_hub.get_damage(session_obj.hub_id, damage)
+    users_ids = []
+    if hub.type != 4:
+        if hub.type == 'common':
+            async with aiohttp.ClientSession() as client:
+                endpoint = vk.VKEndpoint(client)
+                frineds_ids = await endpoint.get_friend(vk_token)
+                users_ids = frineds_ids['response']['items']
+        elif hub.type == 'brigade':
+            brigade_id, = await brigades_repo.get_brigade(user_id)
+            members = await brigades_repo.get_members(brigade_id)
+            users_ids =  list(x.user_id for x in members)
+    users_ids.append(user_id)
+    await boss_session_hub.get_damage(users_ids, damage)
     
     await resources_repo.update_recources(user_id, {'strength': -damage})
 
