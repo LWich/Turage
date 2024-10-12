@@ -482,10 +482,10 @@ async def buy_talants(req: BuyTalantRequest,
 
     if (stage == 0 and type == 6) or (stage == 3 and type == 2) or (stage == 5 and type == 6) or (stage == 8 and type == 2) \
             or (stage == 9 and type == 3):
-        await user_repo.plus_field(user_id, 'max_limit')
+        await user_repo.plus_field(user_id, 'max_limit', need_points)
     elif (stage == 0 and type in [3, 4]) or (stage == 2 and type == 3) or (stage == 3 and type == 4) or (stage == 5 and type in [3, 4]) \
             or (stage == 7 and type == 3) or (stage == 8 and type == 4):
-        await resources_repo.update_recources(user_id, {'max_energy': 1})
+        await resources_repo.update_recources(user_id, {'max_energy': need_points})
 
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
 
