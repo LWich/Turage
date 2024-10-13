@@ -474,7 +474,7 @@ async def buy_talants(req: BuyTalantRequest,
 
     value = min(need_points, talants['talant_points'])
     
-    if value == need_points:
+    if (talants['stages'][stage][type] + value) >= need_points:
         raise HTTPException(400, 'talant is maximum')
 
     talants['stages'][stage][type] += value

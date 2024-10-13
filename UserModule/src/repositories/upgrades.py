@@ -17,7 +17,9 @@ class UpgradesRepository:
     
     async def setup_table(self, user_id):
         tablename = upgrades_model.Upgrades.__tablename__
-        stmt = sa.text('''INSERT INTO {0} (user_id) VALUES ({1})'''.format(tablename, user_id))
+        stmt = sa.text('''INSERT INTO {0} (user_id)
+                          SELECT {1} WHERE NOT EXISTS (SELECT 1 
+                          FROM {0} WHERE user_id={1})'''.format(tablename, user_id))
         await self.session.execute(stmt)
 
     async def check_table(self, user_id):
