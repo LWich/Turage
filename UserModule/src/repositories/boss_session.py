@@ -12,8 +12,8 @@ class BossSessionRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session: AsyncSession = session
 
-    async def setup_boss_session(self, user_id: int, hub_id: int):
-        stmt = sa.insert(BossSession).values({'user_id': user_id, 'hub_id': hub_id})
+    async def setup_boss_session(self, user_id: int, hub_id: int, top: str):
+        stmt = sa.insert(BossSession).values({'user_id': user_id, 'hub_id': hub_id, 'past_damage': top})
         await self.session.execute(stmt)
 
     async def select_session(self, user_id: int):

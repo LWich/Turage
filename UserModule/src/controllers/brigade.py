@@ -124,8 +124,10 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
     user_id = payload["user_id"]
     user_repo = user_repository.UserRepository(session)
     resource_repo = resource_repository.ResourcesRepository(session)
-    brigade_repo = brigades_repository.Brigades(session)
-    if not await resource_repo.has_enough_resources(user_id, {"soap": 50}):
+    brigade_repo = brigades_repository.Brigades(session) 
+    if talent == 'c' and not await resource_repo.has_enough_resources(user_id, {'soap': 10_000}):
+        return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
+    elif talent in ['a', 'b'] and not await resource_repo.has_enough_resources(user_id, {"soap": 50}):
         return JSONResponse(content=base.BaseResponse(message="Not enough soap").model_dump(), status_code=status.HTTP_400_BAD_REQUEST)
     upgrades = await brigade_repo.get_levels(brigade_id)
     talent_num = getattr(upgrades, f"talent_{talent}")
@@ -140,7 +142,10 @@ async def pump_talents(brigade_id: Annotated[str, Query(description="ID of briga
     elif talent == 'c':
         for id in members:
             await user_repo.plus_field(id[0], 'max_limit')
-    await resource_repo.update_recources(user_id, {"soap": -50})
+    if talent == 'c':
+        await resource_repo.update_recources(user_id, {"soap": -10_000})
+    else:
+        await resource_repo.update_recources(user_id, {"soap": -50})
     await brigade_repo.upgrade(brigade_id, f"talent_{talent}")
     return JSONResponse(content=base.BaseResponse(message="OK").model_dump(), status_code=status.HTTP_200_OK)
 

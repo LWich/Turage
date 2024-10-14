@@ -286,8 +286,9 @@ async def start_session(id: int,
 
         
         await boss_user_repo.update_limit(id, user_id, 1)
-
-        await session_repo.setup_boss_session(user_id, hub_id)
+        users = await session_repo.get_top_damage(users_ids)
+        top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
+        await session_repo.setup_boss_session(user_id, hub_id, json.dumps(top))
 
     await session.commit()
 
