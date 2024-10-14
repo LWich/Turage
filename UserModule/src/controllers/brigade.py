@@ -111,7 +111,7 @@ async def get_talents(brigade_id: Annotated[str, Query(description="ID of brigad
                       payload: Dict = Depends(depends.get_payload)):
     brigade_repo = brigades_repository.Brigades(session)
     res = await brigade_repo.get_levels(brigade_id)
-    return JSONResponse(content=brigade.LevelsResponse(talent_a=res.talent_a, talent_b=res.talent_b, talent_c=res.talent_c).model_dump(), status_code=status.HTTP_200_OK)
+    return JSONResponse(content=brigade.LevelsResponse(talent_a=min(res.talent_a, 60), talent_b=min(res.talent_b, 30), talent_c=min(res.talent_c, 30)).model_dump(), status_code=status.HTTP_200_OK)
 
 
 @router.post('/talents', response_model=base.BaseResponse, description="Increase one of three existing talents")
@@ -219,6 +219,8 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
     res = await brigade_repo.get_brigade_info(brigade_id)
     if res.members == res.max_members:
         return JSONResponse(content=base.BaseResponse(message="Brigade is full").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
+    res = await brigade_repo.get_levels(brigade_id)
+    await users_repo.plus_field(user_id, 'max_limit', res.talent_c)
     await brigade_repo.update_role(brigade_id, user_id, "member")
     await brigade_repo.add_member(brigade_id)
     usr = await users_repo.select_user_by_id(user_id)
