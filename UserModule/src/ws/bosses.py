@@ -156,11 +156,12 @@ async def get_info(user_id: int, boss_id: int, vk_token: str, session: AsyncSess
     users_ids.append(user_id)
     users = await repo.get_top_damage(users_ids)
     top = [{'damage': user.damage, 'id': user.id, 'image': user.image, 'first_name': user.first_name} for user in users]
-    past_top = json.loads(session.past_damage)
-    old_data_dict = {user['id']: user['damage'] for user in past_top}
-    for user in top:
-        if user['id'] in old_data_dict:
-            user['damage'] -= old_data_dict[user['id']]
+    if session.past_damage:
+        past_top = json.loads(session.past_damage)
+        old_data_dict = {user['id']: user['damage'] for user in past_top}
+        for user in top:
+            if user['id'] in old_data_dict:
+                user['damage'] -= old_data_dict[user['id']]
     talant_damage = total_damage
     total_talant_points = talants['total_talant_points']
     i = 0
