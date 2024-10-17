@@ -168,7 +168,8 @@ async def get_info(user_id: int, boss_id: int, vk_token: str, session: AsyncSess
     while talant_damage - int(5000 * (1.01 ** i+1)) > 0:
         talant_damage -= int(5000 * (1.01 ** i))
         i += 1
-    talant_damage -= int(5000 * (1.01 ** i))
+    if talant_damage - int(5000 * (1.01 ** i)) > 0:
+        talant_damage -= int(5000 * (1.01 ** i))
 
     boss = await boss_repo.select_boss(hub.boss_id)
 
