@@ -29,3 +29,29 @@ class StatusResponse(BaseModel):
             ]
         }
     }
+
+
+class RewardResponse(BaseModel):
+    soap: int
+    knife: int 
+    makeshift: int 
+    poison: int
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "soap": 0,
+                    "knife": 200_000,
+                    "poison": 200_000,
+                    "makeshift": 200_000
+                },
+                {
+                    "soap": 1000,
+                    "knife": 1_000_000,
+                    "poison": 1_000_000,
+                    "makeshift": 1_000_000
+                }
+            ]
+        }
+    }

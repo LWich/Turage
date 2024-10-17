@@ -226,6 +226,7 @@ async def accept(user_id: Annotated[int, Query(description="ID of attendant")],
         return JSONResponse(content=base.BaseResponse(message="Brigade is full").model_dump(), status_code=status.HTTP_403_FORBIDDEN)
     res = await brigade_repo.get_levels(brigade_id)
     await users_repo.plus_field(user_id, 'max_limit', res.talent_c)
+    await resource_repository.update_recources(user_id, {'max_energy': res.talent_b})
     await brigade_repo.update_role(brigade_id, user_id, "member")
     await brigade_repo.add_member(brigade_id)
     usr = await users_repo.select_user_by_id(user_id)

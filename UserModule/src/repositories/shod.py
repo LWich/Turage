@@ -68,3 +68,10 @@ class ShodnyakRepository:
                        where done=TRUE group by brigades_and_tasks.brigade_id order by sorted_column desc limit 100''')
         result = await self.session.execute(stmt)
         return result.fetchall()
+    
+    async def upd_gathering_awards(self, value: bool):
+        stmt = sa.update(shodnyak.ShodEvent).values({
+            'awards_gathering': value
+        })
+        await self.session.execute(stmt)
+        

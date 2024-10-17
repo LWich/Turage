@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Query, Depends, status
+from fastapi import APIRouter, Query, Depends, status, HTTPException
 from fastapi.responses import JSONResponse
 from typing import Annotated, Dict
+from datetime import datetime
 import utils.depends as depends
 from storage import db
 from sqlalchemy.ext.asyncio.session import AsyncSession
 import repositories.shod as shod_repository
 import repositories.user as user_repository
 import repositories.brigades as brigades_repository
+import repositories.resources as resources_repository
 import schemas.shodnyak as shod_schema
 import schemas.base as base
 import json
@@ -92,5 +94,54 @@ async def get_top(session: AsyncSession = Depends(db.get_session)):
 async def get_status(session: AsyncSession = Depends(db.get_session)):
     shod_repo = shod_repository.ShodnyakRepository(session)
     res = await shod_repo.get_status()
+    if (datetime.now() - res.start_date).days % 7 == 0:
+        awards_gathering = True 
+    else:
+        awards_gathering = False
+    if res.awards_gathering != awards_gathering:
+        await shod_repo.upd_gathering_awards(awards_gathering)
+        await session.commit()
     return JSONResponse(content=shod_schema.StatusResponse(start_date=res.start_date.strftime("%Y-%m-%d %H:%M:%S"),
-                                                           awards_gathering=res.awards_gathering).model_dump(), status_code=status.HTTP_200_OK)
+                                                           awards_gathering=awards_gathering).model_dump(), status_code=status.HTTP_200_OK)
+
+awards = {
+    1: {'soap': 1000, 'knife': 1_000_000, 'poison': 1_000_000, 'makeshift': 1_000_000},
+    2: {'soap': 750, 'knife': 750_000, 'poison': 750_000, 'makeshift': 750_000},
+    3: {'soap': 500, 'knife': 500_000, 'poison': 500_000, 'makeshift': 750_000},
+    4: {'soap': 0, 'knife': 200_000, 'poison': 200_000, 'makeshift': 200_000},
+}
+
+@router.post("/rewards", response_model=shod_schema.RewardResponse, description="Issue reward by top")
+async def issue_reward(brigade_id: Annotated[int, Query(description="ID of the brigade")],
+                       payload: Dict = Depends(depends.get_payload),
+                       session: AsyncSession = Depends(db.get_session)):
+    user_id = payload['user_id']
+
+    shod_repo = shod_repository.ShodnyakRepository(session)
+    brigade_repo = brigades_repository.Brigades(session)
+    resources_repo = resources_repository.ResourcesRepository(session)
+
+    shod_top = await shod_repo.get_top()
+    brigade, = await brigade_repo.get_brigade(user_id)
+
+    if not brigade:
+        raise HTTPException(status=status.HTTP_400_BAD_REQUEST, detail="User is not in brigade")
+
+    if brigade != brigade_id:
+        raise HTTPException(status=status.HTTP_400_BAD_REQUEST, detail="User not in this brigade")
+    
+    place = 0
+    for i, obj in enumerate(shod_top):
+        if obj.brigade_id == brigade_id:
+            if (i + 1) > 3:
+                place = 4
+            else:
+                place = i + 1
+            break
+    
+    await resources_repo.update_recources(user_id, awards[place])
+    await session.commit()
+
+    return JSONResponse(content=shod_schema.RewardResponse(**awards[place]),
+                        status=status.HTTP_200_OK)
+    

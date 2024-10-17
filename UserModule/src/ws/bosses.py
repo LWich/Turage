@@ -302,7 +302,7 @@ async def get_damage(user_id: int, boss_id: int, vk_token: str, session: AsyncSe
     total_damage = await user_repo.select_user_info_for_boss(user_id)
 
     past_talant_points = talants['total_talant_points']
-    talants['total_talant_points'] = calculate_talant_points(total_damage)[0]
+    talants['total_talant_points'] = calculate_talant_points(total_damage, talants['total_talant_points'])[0]
     talants['talant_points'] += min(0, talants['total_talant_points'] - past_talant_points)
     
     await user_repo.update(user_id, {'talants': json.dumps(talants)})
