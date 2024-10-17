@@ -122,14 +122,18 @@ async def issue_reward(brigade_id: Annotated[int, Query(description="ID of the b
     resources_repo = resources_repository.ResourcesRepository(session)
 
     shod_top = await shod_repo.get_top()
+    status_obj = await shod_repo.get_status()
     brigade, = await brigade_repo.get_brigade(user_id)
 
     if not brigade:
-        raise HTTPException(status=status.HTTP_400_BAD_REQUEST, detail="User is not in brigade")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User is not in brigade")
 
     if brigade != brigade_id:
-        raise HTTPException(status=status.HTTP_400_BAD_REQUEST, detail="User not in this brigade")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User not in this brigade")
     
+    if not status_obj.awards_gathering:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="It is too early")
+
     place = 0
     for i, obj in enumerate(shod_top):
         if obj.brigade_id == brigade_id:
@@ -142,6 +146,6 @@ async def issue_reward(brigade_id: Annotated[int, Query(description="ID of the b
     await resources_repo.update_recources(user_id, awards[place])
     await session.commit()
 
-    return JSONResponse(content=shod_schema.RewardResponse(**awards[place]),
-                        status=status.HTTP_200_OK)
+    return JSONResponse(content=shod_schema.RewardResponse(**awards[place]).model_dump(),
+                        status_code=status.HTTP_200_OK)
     

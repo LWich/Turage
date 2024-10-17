@@ -44,6 +44,10 @@ async def buy_secret(payload: Dict = Depends(depends.get_payload),
     amount = 0
     if item:
         amount = item.amount
+        if amount % 50 == 0:
+            amount = 0
+        elif amount // 50 > 0:
+            amount -= 50 * (amount // 50)
 
     reward = get_reward()
     if reward['name'] in ('energy', 'soap', 'tickets', 'damage'):
