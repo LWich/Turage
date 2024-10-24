@@ -91,8 +91,11 @@ async def get_top(session: AsyncSession = Depends(db.get_session)):
 
 
 @router.get("/status", response_model=shod_schema.StatusResponse, description="Returns status of the event")
-async def get_status(session: AsyncSession = Depends(db.get_session)):
+async def get_status(payload: Dict = Depends(depends.get_payload), session: AsyncSession = Depends(db.get_session)):
+    user_id = payload["user_id"]
     shod_repo = shod_repository.ShodnyakRepository(session)
+    user_repo = user_repository.UserRepository(session)
+    user = await user_repo.select_user_by_id(user_id)
     res = await shod_repo.get_status()
     if (datetime.now() - res.start_date).days % 7 == 0:
         awards_gathering = True 
@@ -102,7 +105,8 @@ async def get_status(session: AsyncSession = Depends(db.get_session)):
         await shod_repo.upd_gathering_awards(awards_gathering)
         await session.commit()
     return JSONResponse(content=shod_schema.StatusResponse(start_date=res.start_date.strftime("%Y-%m-%d %H:%M:%S"),
-                                                           awards_gathering=awards_gathering).model_dump(), status_code=status.HTTP_200_OK)
+                                                           awards_gathering=awards_gathering,
+                                                           take_shod_reward=user.take_shod_reward).model_dump(), status_code=status.HTTP_200_OK)
 
 awards = {
     1: {'soap': 1000, 'knife': 1_000_000, 'poison': 1_000_000, 'makeshift': 1_000_000},
@@ -120,6 +124,7 @@ async def issue_reward(brigade_id: Annotated[int, Query(description="ID of the b
     shod_repo = shod_repository.ShodnyakRepository(session)
     brigade_repo = brigades_repository.Brigades(session)
     resources_repo = resources_repository.ResourcesRepository(session)
+    user_repo = user_repository.UserRepository()
 
     shod_top = await shod_repo.get_top()
     status_obj = await shod_repo.get_status()
@@ -133,6 +138,8 @@ async def issue_reward(brigade_id: Annotated[int, Query(description="ID of the b
     
     if not status_obj.awards_gathering:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="It is too early")
+
+    await user_repo.update(user_id, {'take_shod_reward': True})
 
     place = 0
     for i, obj in enumerate(shod_top):

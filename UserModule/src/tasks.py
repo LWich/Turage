@@ -226,6 +226,7 @@ def start_shodnyak_event():
     )
 
     cur = conn.cursor()
+    cur.execute("UPDATE users SET take_shod_reward=FALSE;")
     cur.execute("UPDATE brigades_and_tasks SET done=FALSE, user_id=NULL;")
     cur.execute(f"UPDATE shod_event SET start_date='{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}', awards_gathering=FALSE;")
     conn.commit()

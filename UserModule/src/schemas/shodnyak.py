@@ -18,13 +18,15 @@ class TasksResponse(BaseModel):
 class StatusResponse(BaseModel):
     start_date: str
     awards_gathering: bool
+    take_shod_reward: bool
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "start_date": "2024-06-21 00:00:00",
-                    "awards_gathering": False
+                    "awards_gathering": False,
+                    "take_shod_reward": False
                 }
             ]
         }

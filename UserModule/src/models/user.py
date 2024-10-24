@@ -26,3 +26,4 @@ class User(db.Base):
     last_fight_info = sa.Column('last_fight_info', sa.Text, default='{"status": 0, "info": {}}')
     max_limit = sa.Column('max_limit', sa.Integer, default=6)
     skills = sa.Column('skills', sa.Text, default='{"skill_1": "", "skill_2": "", "skill_3": ""}')
+    take_shod_reward = sa.Column('take_shod_reward', sa.Boolean, default=False)
